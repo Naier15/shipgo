@@ -3,11 +3,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from internal.routes.root import router as root_router 
 from internal.routes.auth import router_v1 as auth_router 
+from pkg.logger.logger import create_logger
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("App started")
+    create_logger()
     
     yield
 

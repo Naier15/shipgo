@@ -1,0 +1,29 @@
+__pycache__/
+.vscode/
+configs/backup/
+configs/db-data/
+
+# Distribution / packaging
+build/
+dist/
+wheels/
+MANIFEST
+*.log
+
+# Redis
+*.rdb
+*.aof
+*.pid
+
+# Environments
+.env
+.envrc
+.venv
+env/
+venv/
+ENV/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json

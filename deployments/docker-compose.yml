@@ -1,0 +1,46 @@
+services:
+  postgres-dev:
+    container_name: postgres-dev
+    image: postgres:15.3-alpine
+    restart: always
+    ports:
+      - 5432
+    volumes:
+      - ../configs/db-data:/var/lib/postgresql/data
+      - ../configs/backup:/var/lib/postgresql/backup
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    ports:
+      - 8001:80
+    volumes:
+      - ../configs/backup:/var/lib/pgadmin/backup
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${DB_PASS}
+
+  server:
+    container_name: server
+    build: 
+      context: ..
+      dockerfile: ./deployments/Dockerfile
+    restart: unless-stopped
+    ports:
+      - 8000:8000
+    volumes:
+      - ..:/app
+    depends_on:
+      - postgres-dev
+    environment:
+      DB_HOST:  ${DB_HOST}
+      DB_PORT:  ${DB_PORT}
+      DB_NAME:  ${DB_NAME}
+      DB_USER:  ${DB_USER}
+      DB_PASS:  ${DB_PASS}
+      LOG_FILE: ${LOG_FILE}
