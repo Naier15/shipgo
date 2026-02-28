@@ -1,0 +1,23 @@
+from sqlalchemy import Column, Integer, String
+from sqlalchemy.orm import relationship
+
+from internal.models.base import Base
+
+
+class Supplier(Base):
+    __tablename__ = "supplier"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    title = Column(String(255), nullable=False)
+    inn = Column(String(12), nullable=True)
+    kpp = Column(String(9), nullable=True)
+    orgn = Column(String(15), nullable=True)
+    bank_name = Column(String(255), nullable=True)
+    bank_account = Column(String(20), nullable=True)
+    bik = Column(String(9), nullable=True)
+    corr_account = Column(String(20), nullable=True)
+    address = Column(String(512), nullable=True)
+    phone = Column(String(50), nullable=True)
+    director = Column(String(255), nullable=True)
+
+    orders = relationship("Order", back_populates="supplier")

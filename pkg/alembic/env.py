@@ -1,6 +1,7 @@
 import asyncio
 import asyncpg
 from logging.config import fileConfig
+from urllib.parse import quote_plus
 
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
@@ -10,6 +11,7 @@ from alembic import context
 
 from internal.core.config import the_config
 from internal.models.base import Base
+from internal.models import *
 
 
 # this is the Alembic Config object, which provides
@@ -17,6 +19,17 @@ from internal.models.base import Base
 config = context.config
 
 section = config.config_ini_section
+config.set_section_option(section, "DB_HOST", the_config.DB_HOST)
+config.set_section_option(section, "DB_USER", the_config.DB_USER)
+config.set_section_option(section, "DB_PORT", the_config.DB_PORT)
+config.set_section_option(section, "DB_PASS", the_config.DB_PASS)
+config.set_section_option(section, "DB_NAME", the_config.DB_NAME)
+# Полный URL задаём здесь, чтобы не использовать %(DB_URL)s в alembic.ini (нет такой опции)
+db_url = (
+    f"postgresql+asyncpg://{the_config.DB_USER}:{quote_plus(the_config.DB_PASS)}"
+    f"@{the_config.DB_HOST}:{the_config.DB_PORT}/{the_config.DB_NAME}?async_fallback=True"
+)
+config.set_section_option(section, "sqlalchemy.url", db_url)
 
 
 # Interpret the config file for Python logging.
@@ -85,6 +98,7 @@ async def run_async_migrations() -> None:
 
 async def create_database():
     db_url = f'postgresql://{the_config.DB_URL}'
+    conn = None
     try:
         conn = await asyncpg.connect(f'{db_url}/{the_config.DB_NAME}')
         print('Database exists')
@@ -93,7 +107,8 @@ async def create_database():
         await conn.execute(f'CREATE DATABASE "{the_config.DB_NAME}";')
         print("Database's just created")
     finally:
-        await conn.close()
+        if conn is not None:
+            await conn.close()
 
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""

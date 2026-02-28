@@ -9,6 +9,7 @@ sqlalchemy = "*"
 alembic = "*"
 asyncpg = "*"
 uvicorn = {extras = ["standard"], version = "*"}
+greenlet = "*"
 
 [dev-packages]
 

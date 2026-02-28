@@ -1,0 +1,17 @@
+from sqlalchemy import Column, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import relationship
+
+from internal.models.base import Base
+
+
+class Order(Base):
+    __tablename__ = "order"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    title = Column(String(255), nullable=False)
+    description = Column(Text, nullable=True)
+    photos_id = Column(ARRAY(String), nullable=True)  # массив ID фото
+    supplier_id = Column(Integer, ForeignKey("supplier.id"), nullable=True)
+
+    supplier = relationship("Supplier", back_populates="order")
