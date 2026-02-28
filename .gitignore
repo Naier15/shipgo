@@ -27,3 +27,4 @@ ENV/
 .mypy_cache/
 .dmypy.json
 dmypy.json
+.DS_Store
