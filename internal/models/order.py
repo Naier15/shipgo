@@ -13,5 +13,4 @@ class Order(Base):
     description = Column(Text, nullable=True)
     photos_id = Column(ARRAY(String), nullable=True)  # массив ID фото
     supplier_id = Column(Integer, ForeignKey("supplier.id"), nullable=True)
-
-    supplier = relationship("Supplier", back_populates="order")
+    supplier = relationship("Supplier", back_populates="orders")

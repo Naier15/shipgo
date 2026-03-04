@@ -12,3 +12,6 @@ down:
 
 prod:
 	docker compose --env-file=configs/.env.prod -f deployments/docker-compose.yml up server --build
+
+migrate:
+	alembic revision --autogenerate -m "$(m)"

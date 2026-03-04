@@ -12,7 +12,7 @@ async def lifespan(app: FastAPI):
     create_logger()
     
     yield
-
+    
     print("App stopped")
 
 

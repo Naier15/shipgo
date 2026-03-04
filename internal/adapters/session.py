@@ -5,7 +5,7 @@ from internal.adapters.base import BaseCRUD
 from internal.models.session import Session as SessionModel
 
 
-class SessionCRUD(BaseCRUD[SessionModel]):
+class Session(BaseCRUD[SessionModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, SessionModel)
 

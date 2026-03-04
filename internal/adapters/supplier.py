@@ -5,7 +5,7 @@ from internal.adapters.base import BaseCRUD
 from internal.models.supplier import Supplier
 
 
-class SupplierCRUD(BaseCRUD[Supplier]):
+class Supplier(BaseCRUD[Supplier]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, Supplier)
 

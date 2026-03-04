@@ -14,6 +14,11 @@ class Config:
 
     DB_NAME: str = field(default_factory=lambda: environ["DB_NAME"])
     LOG_FILE: str = field(default_factory=lambda: environ.get("LOG_FILE", "test.log"))
+    JWT_SECRET: str = field(default_factory=lambda: environ.get("JWT_SECRET", "CHANGE_ME"))
+    JWT_ALGORITHM: str = field(default_factory=lambda: environ.get("JWT_ALGORITHM", "HS256"))
+    JWT_ACCESS_TOKEN_EXPIRES_MIN: int = field(
+        default_factory=lambda: int(environ.get("JWT_ACCESS_TOKEN_EXPIRES_MIN", "60"))
+    )
 
     @property
     def DB_URL(self) -> str:

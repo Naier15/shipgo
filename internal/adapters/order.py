@@ -5,7 +5,7 @@ from internal.adapters.base import BaseCRUD
 from internal.models.order import Order
 
 
-class OrderCRUD(BaseCRUD[Order]):
+class Order(BaseCRUD[Order]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, Order)
 

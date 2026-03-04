@@ -1,18 +1,21 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from internal.adapters.base import BaseCRUD
-from internal.models.user import User
+from internal.models.user import User as UserModel
 
 
-class UserCRUD(BaseCRUD[User]):
+class User(BaseCRUD[UserModel]):
     def __init__(self, session: AsyncSession):
-        super().__init__(session, User)
+        super().__init__(session, UserModel)
 
-    async def get_by_email(self, email: str) -> User | None:
-        result = await self.session.execute(select(User).where(User.email == email))
+    async def get_by_email(self, email: str) -> UserModel | None:
+        result = await self.session.execute(
+            select(UserModel).where(UserModel.email == email)
+        )
         return result.scalar_one_or_none()
 
-    async def get_by_phone(self, phone: str) -> User | None:
-        result = await self.session.execute(select(User).where(User.phone == phone))
+    async def get_by_phone(self, phone: str) -> UserModel | None:
+        result = await self.session.execute(
+            select(UserModel).where(UserModel.phone == phone)
+        )
         return result.scalar_one_or_none()
