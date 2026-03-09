@@ -12,7 +12,7 @@ class Session(Base):
     user_id = Column(Integer, ForeignKey("user.id"), nullable=False)
     datetime = Column(DateTime, nullable=False, default=lambda: datetime.datetime.now())
     expire_at = Column(Integer, nullable=False)
-    refresh_token_hash = Column(String(255), nullable=False, unique=True)
+    refresh_token = Column(String(255), nullable=False, unique=True)
     revoked = Column(Boolean, nullable=False, default=False)
 
     user = relationship("User", back_populates="sessions")
