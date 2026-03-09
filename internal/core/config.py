@@ -17,7 +17,10 @@ class Config:
     JWT_SECRET: str = field(default_factory=lambda: environ.get("JWT_SECRET", "CHANGE_ME"))
     JWT_ALGORITHM: str = field(default_factory=lambda: environ.get("JWT_ALGORITHM", "HS256"))
     JWT_ACCESS_TOKEN_EXPIRES_MIN: int = field(
-        default_factory=lambda: int(environ.get("JWT_ACCESS_TOKEN_EXPIRES_MIN", "60"))
+        default_factory=lambda: int(environ.get("JWT_ACCESS_TOKEN_EXPIRES_MIN", "60")) # 1 hour
+    )
+    JWT_REFRESH_TOKEN_EXPIRES_MIN: int = field(
+        default_factory=lambda: int(environ.get("JWT_REFRESH_TOKEN_EXPIRES_MIN", "20160")) # 14 days
     )
 
     @property

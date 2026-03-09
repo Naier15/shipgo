@@ -10,6 +10,7 @@ class SignupInput(BaseModel):
     email: str | None = None
     password: str
 
+
 class SignupOutput(BaseModel):
     id: int
 
@@ -19,6 +20,13 @@ class SigninInput(BaseModel):
     phone: str | None = None
     password: str
 
+
+class RefreshInput(BaseModel):
+    refresh_token: str
+
+
 class SigninOutput(BaseModel):
     access_token: str
+    refresh_token: str
+    expired_in: int
     token_type: str = "bearer"

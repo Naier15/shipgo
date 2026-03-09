@@ -11,14 +11,35 @@ crypto = CryptContext(schemes=["sha256_crypt"], deprecated="auto")
 def hash_password(password: str) -> str:
     return crypto.hash(password)
 
+
 def verify_password(password: str, password_hash: str) -> bool:
     return crypto.verify(password, password_hash)
 
+
+def get_access_token_expires_in() -> int:
+    """
+    Returns access token lifetime in seconds.
+    """
+    return the_config.JWT_ACCESS_TOKEN_EXPIRES_MIN * 60
+
 def create_access_token(*, subject: str | int, extra: dict[str, Any] | None = None) -> str:
-    expires = timedelta(minutes=the_config.JWT_ACCESS_TOKEN_EXPIRES_MIN)
+    expire_at = datetime.now(timezone.utc) + timedelta(minutes=the_config.JWT_ACCESS_TOKEN_EXPIRES_MIN)
+
+    payload: dict[str, Any] = {"sub": str(subject), "exp": expire_at, "type": "access"}
+    if extra:
+        payload.update(extra)
+
+    return jwt.encode(payload, the_config.JWT_SECRET, algorithm=the_config.JWT_ALGORITHM)
+
+
+def create_refresh_token(*, subject: str | int, extra: dict[str, Any] | None = None) -> str:
+    # By default refresh token lives 14 days
+    expires = extra.get('exp')
+    if not expires:
+        expires = timedelta(days=the_config.JWT_REFRESH_TOKEN_EXPIRES_MIN)
     expire_at = datetime.now(timezone.utc) + expires
 
-    payload: dict[str, Any] = {"sub": str(subject), "exp": expire_at}
+    payload: dict[str, Any] = {"sub": str(subject), "exp": expire_at, "type": "refresh"}
     if extra:
         payload.update(extra)
 
@@ -30,7 +51,7 @@ def decode_token(token: str) -> dict[str, Any]:
         return jwt.decode(
             token,
             the_config.JWT_SECRET,
-            algorithms=[the_config.JWT_ALGORITHM],
+            algorithms=[the_config.JWT_ALGORITHM]
         )
     except JWTError as e:
         raise ValueError("Invalid token") from e
