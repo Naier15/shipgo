@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from internal.adapters.session import Session
 from internal.auth.dto import RefreshInput, SigninInput, SigninOutput, SignupInput, SignupOutput
 from internal.adapters.user import User
@@ -6,7 +8,9 @@ from internal.auth.domain import (
     create_refresh_token,
     decode_token,
     get_access_token_expires_in,
+    get_refresh_token_expire_at_ts,
     hash_password,
+    hash_refresh_token,
     verify_password,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -59,19 +63,23 @@ async def signin(payload: SigninInput, session: AsyncSession) -> SigninOutput:
         )
 
     access_token = create_access_token(
-        subject=user.id, 
-        extra={"email": user.email} if user.email else None
+        subject=user.id,
+        extra={"email": user.email} if user.email else None,
     )
     refresh_token = create_refresh_token(subject=user.id)
     expires_in = get_access_token_expires_in()
 
-    await Session(session).create(user_id=user.id)
+    await Session(session).create(
+        user_id=user.id,
+        expire_at=get_refresh_token_expire_at_ts(),
+        refresh_token_hash=hash_refresh_token(refresh_token),
+    )
     await session.commit()
 
     return SigninOutput(
         access_token=access_token,
         refresh_token=refresh_token,
-        expired_in=expires_in
+        expired_in=expires_in,
     )
 
 
@@ -100,6 +108,32 @@ async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> Signin
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    token_hash = hash_refresh_token(payload.refresh_token)
+    session_repo = Session(session)
+    session_model = await session_repo.get_by_refresh_token_hash(token_hash)
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+
+    if session_model is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if session_model.revoked:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token revoked",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if session_model.expire_at < now_ts:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token expired",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     user_repository = User(session)
     user = await user_repository.get(int(user_id))
     if user is None:
@@ -109,18 +143,28 @@ async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> Signin
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # Rotate refresh token: revoke old and issue new
+    await session_repo.update(
+        session_model.id,
+        revoked=True,
+    )
+
     access_token = create_access_token(
-        subject=user.id, 
-        extra={"email": user.email} if user.email else None
+        subject=user.id,
+        extra={"email": user.email} if user.email else None,
     )
-    refresh_token = create_refresh_token(
-        subject=user.id, 
-        extra={'exp': data.get("exp")}
-    )
+    new_refresh_token = create_refresh_token(subject=user.id)
     expires_in = get_access_token_expires_in()
+
+    await session_repo.create(
+        user_id=user.id,
+        expire_at=get_refresh_token_expire_at_ts(),
+        refresh_token_hash=hash_refresh_token(new_refresh_token),
+    )
+    await session.commit()
 
     return SigninOutput(
         access_token=access_token,
-        refresh_token=refresh_token,
-        expired_in=expires_in
+        refresh_token=new_refresh_token,
+        expired_in=expires_in,
     )

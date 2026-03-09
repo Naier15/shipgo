@@ -17,13 +17,31 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 def get_access_token_expires_in() -> int:
-    """
-    Returns access token lifetime in seconds.
-    """
+    """Returns access token lifetime in seconds."""
     return the_config.JWT_ACCESS_TOKEN_EXPIRES_MIN * 60
 
+
+def get_refresh_token_expires_in() -> int:
+    """Returns refresh token lifetime in seconds."""
+    return the_config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60
+
+
+def get_refresh_token_expire_at_ts() -> int:
+    """Returns unix timestamp (seconds) when refresh token expires."""
+    expire_at = datetime.now(timezone.utc) + timedelta(
+        minutes=the_config.JWT_REFRESH_TOKEN_EXPIRES_MIN
+    )
+    return int(expire_at.replace(tzinfo=timezone.utc).timestamp())
+
+
+def hash_refresh_token(token: str) -> str:
+    return hash_password(token)
+
+
 def create_access_token(*, subject: str | int, extra: dict[str, Any] | None = None) -> str:
-    expire_at = datetime.now(timezone.utc) + timedelta(minutes=the_config.JWT_ACCESS_TOKEN_EXPIRES_MIN)
+    expire_at = datetime.now(timezone.utc) + timedelta(
+        minutes=the_config.JWT_ACCESS_TOKEN_EXPIRES_MIN
+    )
 
     payload: dict[str, Any] = {"sub": str(subject), "exp": expire_at, "type": "access"}
     if extra:
@@ -33,11 +51,9 @@ def create_access_token(*, subject: str | int, extra: dict[str, Any] | None = No
 
 
 def create_refresh_token(*, subject: str | int, extra: dict[str, Any] | None = None) -> str:
-    # By default refresh token lives 14 days
-    expires = extra.get('exp')
-    if not expires:
-        expires = timedelta(days=the_config.JWT_REFRESH_TOKEN_EXPIRES_MIN)
-    expire_at = datetime.now(timezone.utc) + expires
+    expire_at = datetime.now(timezone.utc) + timedelta(
+        minutes=the_config.JWT_REFRESH_TOKEN_EXPIRES_MIN
+    )
 
     payload: dict[str, Any] = {"sub": str(subject), "exp": expire_at, "type": "refresh"}
     if extra:
@@ -51,7 +67,7 @@ def decode_token(token: str) -> dict[str, Any]:
         return jwt.decode(
             token,
             the_config.JWT_SECRET,
-            algorithms=[the_config.JWT_ALGORITHM]
+            algorithms=[the_config.JWT_ALGORITHM],
         )
     except JWTError as e:
         raise ValueError("Invalid token") from e

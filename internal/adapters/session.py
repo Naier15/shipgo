@@ -14,3 +14,9 @@ class Session(BaseCRUD[SessionModel]):
             select(SessionModel).where(SessionModel.user_id == user_id)
         )
         return list(result.scalars().all())
+
+    async def get_by_refresh_token_hash(self, token_hash: str) -> SessionModel | None:
+        result = await self.session.execute(
+            select(SessionModel).where(SessionModel.refresh_token_hash == token_hash)
+        )
+        return result.scalar_one_or_none()
