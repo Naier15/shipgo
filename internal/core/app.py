@@ -31,7 +31,7 @@ def create_app() -> FastAPI:
         allow_methods=['GET', 'POST', 'PUT', 'PATCH'],
         allow_headers=['*'],
     )
-    app.add_middleware(AuthMiddleware)
+    # app.add_middleware(AuthMiddleware)
 
     app.include_router(root_router)
     app.include_router(auth_router)
