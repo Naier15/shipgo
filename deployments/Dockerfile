@@ -10,4 +10,4 @@ RUN pipenv sync
 
 EXPOSE 8000
 
-CMD pipenv run prod
+CMD pipenv run dev
