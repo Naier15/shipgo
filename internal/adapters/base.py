@@ -23,6 +23,13 @@ class BaseCRUD(Generic[T]):
             .order_by(self.model.id)
         )
         return list(result.scalars().all())
+    
+    async def get_all(self) -> list[T]:
+        result = await self.session.execute(
+            select(T)
+            .order_by(T.id)
+        )
+        return list(result.scalars().all())
 
     async def create(self, **kwargs: Any) -> T:
         instance = self.model(**kwargs)
