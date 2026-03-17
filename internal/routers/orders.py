@@ -5,12 +5,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.database import get_session
 from internal.dto.orders import OrderOutput
-from internal.services.orders import get_order, get_orders
+from internal.usecases.orders import get_order, get_orders
 
 
 logger = logging.getLogger(__name__)
 
-router_v1 = APIRouter(prefix="/v1/orders", tags=["Orders"])
+router_v1 = APIRouter(
+    prefix="/v1/orders", 
+    tags=["Orders"]
+)
 
 
 @router_v1.get("", response_model=list[OrderOutput])

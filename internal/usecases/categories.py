@@ -10,9 +10,9 @@ from internal.dto.categories import CategoryOutput
 logger = logging.getLogger(__name__)
 
 
-async def get_categories(session: AsyncSession, skip: int = 0, limit: int = 10) -> list[CategoryOutput]:
+async def get_categories(session: AsyncSession) -> list[CategoryOutput]:
     repo = CategoryAdapter(session)
-    categories = await repo.get_some(skip=skip, limit=limit)
+    categories = await repo.get_all()
     return [CategoryOutput.model_validate(c) for c in categories]
 
 

@@ -13,8 +13,14 @@ down:
 prod:
 	docker compose --env-file=configs/.env.prod -f deployments/docker-compose.yml up server --build
 
-migrate:
+migrate_in_docker:
 	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec server pipenv run alembic revision --autogenerate -m "$(m)"
 
+apply_in_docker:
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec server alembic upgrade head
+
+migrate:
+	alembic revision --autogenerate -m "$(m)"
+
 apply:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec server pipenv run migrate
+	alembic upgrade head

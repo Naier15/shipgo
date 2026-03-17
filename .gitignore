@@ -2,6 +2,7 @@ __pycache__/
 .vscode/
 configs/backup/
 configs/db-data/
+pkg/alembic/versions/*
 
 # Distribution / packaging
 build/
