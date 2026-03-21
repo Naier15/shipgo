@@ -55,7 +55,7 @@ services:
     depends_on:
       - postgres-dev
     environment:
-      DB_HOST:  ${DB_HOST}
+      DB_HOST:  ${DB_HOST:-postgres-dev}
       DB_PORT:  ${DB_PORT:-5432}
       DB_NAME:  ${DB_NAME:-shipgo}
       DB_USER:  ${DB_USER:-postgres}
@@ -76,7 +76,7 @@ services:
     depends_on:
       - postgres-prod
     environment:
-      DB_HOST:  ${DB_HOST}
+      DB_HOST:  ${DB_HOST:-postgres-prod}
       DB_PORT:  ${DB_PORT:-5432}
       DB_NAME:  ${DB_NAME:-shipgo}
       DB_USER:  ${DB_USER:-postgres}

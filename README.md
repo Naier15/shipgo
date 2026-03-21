@@ -5,11 +5,7 @@
 ---
 
 ## Запуск приложения в режиме разработки
-- `pip install -U pip` - обновить pip
-- `pip install pipenv` - скачать проектный менеджер pipenv
-- `pipenv shell` - активировать виртуальную среду
-- `pipenv install` - установить все зависимости
-- `pipenv run dev` - запуск бота
+- `make up app="postgres-dev pgadmin minio dev"` - можете убрать из переменной app сервис, который вам не нужен
 
 ## Запуск приложения в продакшне
-- `make prod`
+- `make upd app="postgres-prod minio elastic prod"`

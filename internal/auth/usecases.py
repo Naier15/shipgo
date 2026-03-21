@@ -72,7 +72,7 @@ async def signin(payload: SigninInput, session: AsyncSession) -> SigninOutput:
     await Session(session).create(
         user_id=user.id,
         expire_at=get_refresh_token_expire_at_ts(),
-        refresh_token_hash=hash_refresh_token(refresh_token),
+        refresh_token=hash_refresh_token(refresh_token),
     )
     await session.commit()
 
@@ -111,12 +111,18 @@ async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> Signin
     token_hash = hash_refresh_token(payload.refresh_token)
     session_repo = Session(session)
     session_model = await session_repo.get_by_refresh_token_hash(token_hash)
-    now_ts = int(datetime.now(timezone.utc).timestamp())
 
     if session_model is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if session_model.user_id != int(user_id):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token/user mismatch",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -127,6 +133,7 @@ async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> Signin
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    now_ts = int(datetime.now(timezone.utc).timestamp())
     if session_model.expire_at < now_ts:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -159,7 +166,7 @@ async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> Signin
     await session_repo.create(
         user_id=user.id,
         expire_at=get_refresh_token_expire_at_ts(),
-        refresh_token_hash=hash_refresh_token(new_refresh_token),
+        refresh_token=hash_refresh_token(new_refresh_token),
     )
     await session.commit()
 

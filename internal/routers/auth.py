@@ -5,6 +5,7 @@ import logging
 from internal.adapters.database import get_session
 from internal.auth.dto import RefreshInput, SigninInput, SigninOutput, SignupInput, SignupOutput
 from internal.auth.usecases import refresh_tokens, signin, signup
+from internal.middleware.auth import require_access_token
 
 
 logger = logging.getLogger(__name__)
@@ -14,6 +15,12 @@ router_v1 = APIRouter(
     tags=["Auth"],
 )
 
+@router_v1.get("/")
+async def welcome(payload: dict = Depends(require_access_token)):    
+    return {
+        "message": "Welcome to Shipgo", 
+        "token_data": payload
+    }
 
 @router_v1.post("/signup", response_model=SignupOutput, status_code=status.HTTP_201_CREATED)
 async def signup_(payload: SignupInput, session: AsyncSession = Depends(get_session)) -> SignupOutput:

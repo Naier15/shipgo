@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any
+import hashlib
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from internal.core.config import the_config
@@ -35,7 +36,8 @@ def get_refresh_token_expire_at_ts() -> int:
 
 
 def hash_refresh_token(token: str) -> str:
-    return hash_password(token)
+    # Refresh token hash must be deterministic for DB lookup.
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def create_access_token(*, subject: str | int, extra: dict[str, Any] | None = None) -> str:
