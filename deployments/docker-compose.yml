@@ -96,3 +96,16 @@ services:
     command: server /data --console-address ":9001"
     volumes:
       - ../configs/minio_data:/data
+
+  elastic:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.14.3
+    container_name: elastic
+    restart: unless-stopped
+    ports:
+      - "9200:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - ../configs/elastic_data:/usr/share/elasticsearch/data
