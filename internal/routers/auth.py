@@ -7,7 +7,6 @@ from internal.auth.dto import RefreshInput, SigninInput, SigninOutput, SignupInp
 from internal.auth.usecases import refresh_tokens, signin, signup
 from internal.middleware.auth import require_access_token
 
-
 logger = logging.getLogger(__name__)
 
 router_v1 = APIRouter(

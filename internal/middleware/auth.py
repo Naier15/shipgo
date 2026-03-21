@@ -1,22 +1,14 @@
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from internal.auth.domain import decode_token
 
-bearer_scheme = HTTPBearer(auto_error=False)
+bearer_scheme = HTTPBearer()
 
 
 def require_access_token(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> int:
-    if credentials is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Resource requires authorization",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
+    credentials: HTTPAuthorizationCredentials = Security(bearer_scheme),
+) -> dict:
     token = credentials.credentials
     try:
         payload = decode_token(token)
