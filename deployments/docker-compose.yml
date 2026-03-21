@@ -6,7 +6,21 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ../configs/db_data:/var/lib/postgresql/data
+      - ../configs/dev_data:/var/lib/postgresql/data
+      - ../configs/backup:/var/lib/postgresql/backup
+    environment:
+      POSTGRES_DB: ${DB_NAME:-shipgo}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS}
+
+  postgres-prod:
+    container_name: postgres-prod
+    image: postgres:15.3-alpine
+    restart: always
+    ports:
+      - "5432:5432"
+    volumes:
+      - ../configs/prod_data:/var/lib/postgresql/data
       - ../configs/backup:/var/lib/postgresql/backup
     environment:
       POSTGRES_DB: ${DB_NAME:-shipgo}
@@ -27,11 +41,12 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${DB_PASS}
 
-  server:
-    container_name: server
+  dev:
+    container_name: dev
     build: 
       context: ..
       dockerfile: ./deployments/Dockerfile
+    command: dev
     restart: unless-stopped
     ports:
       - "8000:8000"
@@ -39,6 +54,27 @@ services:
       - ..:/app
     depends_on:
       - postgres-dev
+    environment:
+      DB_HOST:  ${DB_HOST}
+      DB_PORT:  ${DB_PORT:-5432}
+      DB_NAME:  ${DB_NAME:-shipgo}
+      DB_USER:  ${DB_USER:-postgres}
+      DB_PASS:  ${DB_PASS}
+      LOG_FILE: ${LOG_FILE}
+
+  prod:
+    container_name: prod
+    build: 
+      context: ..
+      dockerfile: ./deployments/Dockerfile
+    command: prod
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ..:/app
+    depends_on:
+      - postgres-prod
     environment:
       DB_HOST:  ${DB_HOST}
       DB_PORT:  ${DB_PORT:-5432}
