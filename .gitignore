@@ -1,7 +1,8 @@
 __pycache__/
 .vscode/
-configs/backup/
-configs/db-data/
+configs/db_data/
+configs/minio_data/
+configs/pgadmin/
 pkg/alembic/versions/*
 
 # Distribution / packaging

@@ -1,17 +1,14 @@
 up:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up $(app)
 
 upd:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up -d
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up -d $(app)
 
 build:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up --build
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up --build $(app)
 
 down:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml down
-
-prod:
-	docker compose --env-file=configs/.env.prod -f deployments/docker-compose.yml up server --build
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml down $(app)
 
 migrate_in_docker:
 	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec server pipenv run alembic revision --autogenerate -m "$(m)"
