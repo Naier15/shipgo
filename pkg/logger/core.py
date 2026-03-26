@@ -1,10 +1,11 @@
+from pathlib import Path
 import logging, os, sys
 
-LOGS_PATH = 'logs/'
 
-def create_logger():
-    if not os.path.exists(LOGS_PATH):
-        os.mkdir(LOGS_PATH)
+def create_logger(filename: str):
+    path = str(Path(filename).parent) + '/'
+    if not os.path.exists(path):
+        os.mkdir(path)
 
     formatter = logging.Formatter('%(asctime)s -- %(levelname)s -- %(name)s -- %(message)s')
     logger = logging.getLogger()
@@ -16,7 +17,7 @@ def create_logger():
 
     # Логи в файл
     file_handler = logging.FileHandler(
-        filename=f'{LOGS_PATH}app.log',
+        filename=f'{filename}',
         encoding='utf-8'
     )
     file_handler.setFormatter(formatter)

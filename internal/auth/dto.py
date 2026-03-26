@@ -28,5 +28,5 @@ class RefreshInput(BaseModel):
 class SigninOutput(BaseModel):
     access_token: str
     refresh_token: str
-    expired_in: int
+    expired_at: int
     token_type: str = "bearer"

@@ -2,7 +2,7 @@ import datetime
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
-from internal.models.base import Base
+from .base import Base
 
 
 class Session(Base):

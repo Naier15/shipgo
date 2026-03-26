@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.adapters.database import get_session
+from pkg.postgres import get_session
 from internal.dto.categories import CategoryOutput
 from internal.usecases.categories import get_categories, get_category
 
@@ -14,7 +14,6 @@ router_v1 = APIRouter(
     prefix="/v1/categories", 
     tags=["Categories"]
 )
-
 
 @router_v1.get("", response_model=list[CategoryOutput])
 async def get_categories_(

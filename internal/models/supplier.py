@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String
 from sqlalchemy.orm import relationship
 
-from internal.models.base import Base
+from .base import Base
 
 
 class Supplier(Base):

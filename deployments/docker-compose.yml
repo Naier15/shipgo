@@ -61,6 +61,8 @@ services:
       DB_USER:  ${DB_USER:-postgres}
       DB_PASS:  ${DB_PASS}
       LOG_FILE: ${LOG_FILE}
+      MINIO_HOST: ${MINIO_HOST:-minio}
+      ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
 
   prod:
     container_name: prod

@@ -3,8 +3,6 @@ from dataclasses import dataclass, field
 from os import environ
 
 
-load_dotenv('configs/.env')
-
 @dataclass
 class Config: 
     DB_USER: str = field(default_factory=lambda: environ["DB_USER"])
@@ -27,4 +25,6 @@ class Config:
     def DB_URL(self) -> str:
         return f"{self.DB_USER}:{self.DB_PASS}@{self.DB_HOST}:{self.DB_PORT}"
 
-the_config = Config()
+def create_config(env_path: str) -> Config:
+    load_dotenv(env_path)
+    return Config()

@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from fastapi import HTTPException, status
 
 from internal.adapters.session import Session
 from internal.auth.dto import RefreshInput, SigninInput, SigninOutput, SignupInput, SignupOutput
@@ -6,19 +7,17 @@ from internal.adapters.user import User
 from internal.auth.domain import (
     create_access_token,
     create_refresh_token,
+    get_token_expire_at_ts,
     decode_token,
-    get_access_token_expires_in,
-    get_refresh_token_expire_at_ts,
     hash_password,
     hash_refresh_token,
     verify_password,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException, status
+from internal.core.context import Context
 
 
-async def signup(payload: SignupInput, session: AsyncSession) -> SignupOutput:
-    user_repository = User(session)
+async def signup(payload: SignupInput, context: Context) -> SignupOutput:
+    user_repository = User(context.session)
 
     if payload.email and await user_repository.get_by_email(payload.email):
         raise HTTPException(
@@ -40,13 +39,13 @@ async def signup(payload: SignupInput, session: AsyncSession) -> SignupOutput:
         password=hash_password(payload.password),
     )
 
-    await session.commit()
+    await context.session.commit()
 
     return SignupOutput(id=new_user.id)
 
 
-async def signin(payload: SigninInput, session: AsyncSession) -> SigninOutput:
-    user_repository = User(session)
+async def signin(payload: SigninInput, context: Context) -> SigninOutput:
+    user_repository = User(context.session)
 
     if payload.phone:
         user = await user_repository.get_by_phone(payload.phone)
@@ -64,28 +63,44 @@ async def signin(payload: SigninInput, session: AsyncSession) -> SigninOutput:
 
     access_token = create_access_token(
         subject=user.id,
-        extra={"email": user.email} if user.email else None,
+        secret=context.config.JWT_SECRET,
+        algorithm=context.config.JWT_ALGORITHM,
+        expires_min=context.config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
+        extra={"email": user.email} if user.email else None
     )
-    refresh_token = create_refresh_token(subject=user.id)
-    expires_in = get_access_token_expires_in()
+    refresh_token = create_refresh_token(
+        subject=user.id,
+        secret=context.config.JWT_SECRET,
+        algorithm=context.config.JWT_ALGORITHM,
+        expires_min=context.config.JWT_REFRESH_TOKEN_EXPIRES_MIN,
+    )
+    expires_at = get_token_expire_at_ts(
+        context.config.JWT_REFRESH_TOKEN_EXPIRES_MIN
+    )
 
-    await Session(session).create(
+    await Session(context.session).create(
         user_id=user.id,
-        expire_at=get_refresh_token_expire_at_ts(),
+        expire_at=expires_at,
         refresh_token=hash_refresh_token(refresh_token),
     )
-    await session.commit()
+    await context.session.commit()
 
     return SigninOutput(
         access_token=access_token,
         refresh_token=refresh_token,
-        expired_in=expires_in,
+        expired_at=expires_at,
     )
 
 
-async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> SigninOutput:
+async def refresh_tokens(payload: RefreshInput, context: Context) -> SigninOutput:
     try:
-        data = decode_token(payload.refresh_token)
+        print('here')
+        data = decode_token(
+            payload.refresh_token,
+            context.config.JWT_SECRET,
+            context.config.JWT_ALGORITHM
+        )
+        print(data)
     except ValueError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -109,7 +124,7 @@ async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> Signin
         )
 
     token_hash = hash_refresh_token(payload.refresh_token)
-    session_repo = Session(session)
+    session_repo = Session(context.session)
     session_model = await session_repo.get_by_refresh_token_hash(token_hash)
 
     if session_model is None:
@@ -141,7 +156,7 @@ async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> Signin
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    user_repository = User(session)
+    user_repository = User(context.session)
     user = await user_repository.get(int(user_id))
     if user is None:
         raise HTTPException(
@@ -158,20 +173,30 @@ async def refresh_tokens(payload: RefreshInput, session: AsyncSession) -> Signin
 
     access_token = create_access_token(
         subject=user.id,
+        secret=context.config.JWT_SECRET,
+        algorithm=context.config.JWT_ALGORITHM,
+        expires_min=context.config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
         extra={"email": user.email} if user.email else None,
     )
-    new_refresh_token = create_refresh_token(subject=user.id)
-    expires_in = get_access_token_expires_in()
+    new_refresh_token = create_refresh_token(
+        subject=user.id,
+        secret=context.config.JWT_SECRET,
+        algorithm=context.config.JWT_ALGORITHM,
+        expires_min=context.config.JWT_REFRESH_TOKEN_EXPIRES_MIN
+    )
+    expires_at = get_token_expire_at_ts(
+        context.config.JWT_ACCESS_TOKEN_EXPIRES_MIN
+    )
 
     await session_repo.create(
         user_id=user.id,
-        expire_at=get_refresh_token_expire_at_ts(),
+        expire_at=expires_at,
         refresh_token=hash_refresh_token(new_refresh_token),
     )
-    await session.commit()
+    await context.session.commit()
 
     return SigninOutput(
         access_token=access_token,
         refresh_token=new_refresh_token,
-        expired_in=expires_in,
+        expired_at=expires_at,
     )

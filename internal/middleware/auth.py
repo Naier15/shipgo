@@ -1,17 +1,24 @@
-from fastapi import HTTPException, Security, status
+from fastapi import HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from internal.auth.domain import decode_token
+from internal.core.config import Config
 
 bearer_scheme = HTTPBearer()
 
 
 def require_access_token(
-    credentials: HTTPAuthorizationCredentials = Security(bearer_scheme),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Security(bearer_scheme)
 ) -> dict:
+    config: Config = request.app.state.config
     token = credentials.credentials
     try:
-        payload = decode_token(token)
+        payload = decode_token(
+            token,
+            config.JWT_SECRET,
+            config.JWT_ALGORITHM
+        )
     except ValueError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

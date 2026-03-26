@@ -2,7 +2,7 @@ from sqlalchemy import Column, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import relationship
 
-from internal.models.base import Base
+from .base import Base
 
 
 class Order(Base):
