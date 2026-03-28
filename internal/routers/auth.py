@@ -28,7 +28,7 @@ async def signup_(
     request: Request, 
     session: AsyncSession = Depends(get_session)
 ) -> SignupOutput:
-    if not payload.email and not payload.phone:
+    if not (payload.email or payload.phone):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Either 'email' or 'phone' must be provided",
@@ -49,7 +49,7 @@ async def signin_(
     request: Request, 
     session: AsyncSession = Depends(get_session)
 ) -> SigninOutput:
-    if not payload.email and not payload.phone:
+    if not (payload.email or payload.phone):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Either 'email' or 'phone' must be provided",

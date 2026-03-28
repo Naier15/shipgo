@@ -7,6 +7,7 @@ from internal.routers.auth import router_v1 as auth_r1
 from internal.routers.orders import router_v1 as orders_r1
 from internal.routers.categories import router_v1 as categories_r1
 from pkg.logger import create_logger
+from pkg.minio import get_minio, MinioSetting
 from pkg.postgres import create_database, close_database
 from urllib.parse import quote_plus
 
@@ -14,12 +15,20 @@ from urllib.parse import quote_plus
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     config = create_config('configs/.env')
+    app.state.config = config
     create_logger(config.LOG_FILE)
     create_database(
         f"postgresql+asyncpg://{config.DB_USER}:{quote_plus(config.DB_PASS)}"
         f"@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}"
     )
-    app.state.config = config
+
+    MinioSetting.configure(
+        endpoint=config.MINIO_URL,
+        access_key=config.MINIO_ACCESS_KEY,
+        secret_key=config.MINIO_SECRET_KEY,
+    )
+    minio = get_minio()
+    minio.check_bucket("orders")
 
     yield
 

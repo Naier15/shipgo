@@ -26,8 +26,7 @@ class BaseCRUD(Generic[T]):
     
     async def get_all(self) -> list[T]:
         result = await self.session.execute(
-            select(T)
-            .order_by(T.id)
+            select(self.model).order_by(self.model.id)
         )
         return list(result.scalars().all())
 

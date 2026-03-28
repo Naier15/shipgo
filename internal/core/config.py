@@ -21,10 +21,23 @@ class Config:
         default_factory=lambda: int(environ.get("JWT_REFRESH_TOKEN_EXPIRES_MIN", "20160")) # 14 days
     )
 
+    MINIO_URL: str = field(
+        default_factory=lambda: environ.get("MINIO_URL", "minio:9000")
+    )
+    MINIO_ACCESS_KEY: str = field(
+        default_factory=lambda: environ.get("MINIO_ACCESS_KEY", "CHANGE_ME")
+    )
+    MINIO_SECRET_KEY: str = field(
+        default_factory=lambda: environ.get("MINIO_SECRET_KEY", "CHANGE_ME")
+    )
+
     @property
     def DB_URL(self) -> str:
         return f"{self.DB_USER}:{self.DB_PASS}@{self.DB_HOST}:{self.DB_PORT}"
 
+def get_config() -> Config:
+    return Config()
+
 def create_config(env_path: str) -> Config:
     load_dotenv(env_path)
-    return Config()
+    return get_config()

@@ -12,6 +12,7 @@ uvicorn = {extras = ["standard"], version = "*"}
 greenlet = "*"
 python-jose = {extras = ["cryptography"], version = "*"}
 passlib = {extras = ["bcrypt"], version = "*"}
+minio = "*"
 
 [dev-packages]
 

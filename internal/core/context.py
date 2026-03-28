@@ -6,5 +6,5 @@ from .config import Config
 
 @dataclass
 class Context:
-    config: Config
-    session: AsyncSession
+    config: Config | None
+    session: AsyncSession | None

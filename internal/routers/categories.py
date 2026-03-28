@@ -17,7 +17,7 @@ router_v1 = APIRouter(
 
 @router_v1.get("", response_model=list[CategoryOutput])
 async def get_categories_(
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session)
 ) -> list[CategoryOutput]:
     return await get_categories(session)
 
