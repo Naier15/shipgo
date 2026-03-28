@@ -16,3 +16,8 @@ class Order(Base):
     supplier = relationship("Supplier", back_populates="orders")
     category_id = Column(Integer, ForeignKey("category.id"), nullable=False)
     category = relationship("Category", back_populates="orders")
+    documents = relationship(
+        "Document",
+        back_populates="order",
+        cascade="all, delete-orphan",
+    )
