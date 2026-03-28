@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 
-from internal.core.config import the_config
+from internal.core.config import get_config
 from internal.models.base import Base
 from internal.models import *
 
@@ -17,17 +17,18 @@ from internal.models import *
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+my_config = get_config()
 
 section = config.config_ini_section
-config.set_section_option(section, "DB_HOST", the_config.DB_HOST)
-config.set_section_option(section, "DB_USER", the_config.DB_USER)
-config.set_section_option(section, "DB_PORT", the_config.DB_PORT)
-config.set_section_option(section, "DB_PASS", the_config.DB_PASS)
-config.set_section_option(section, "DB_NAME", the_config.DB_NAME)
+config.set_section_option(section, "DB_HOST", my_config.DB_HOST)
+config.set_section_option(section, "DB_USER", my_config.DB_USER)
+config.set_section_option(section, "DB_PORT", my_config.DB_PORT)
+config.set_section_option(section, "DB_PASS", my_config.DB_PASS)
+config.set_section_option(section, "DB_NAME", my_config.DB_NAME)
 # Полный URL задаём здесь, чтобы не использовать %(DB_URL)s в alembic.ini (нет такой опции)
 db_url = (
-    f"postgresql+asyncpg://{the_config.DB_USER}:{quote_plus(the_config.DB_PASS)}"
-    f"@{the_config.DB_HOST}:{the_config.DB_PORT}/{the_config.DB_NAME}?async_fallback=True"
+    f"postgresql+asyncpg://{my_config.DB_USER}:{quote_plus(my_config.DB_PASS)}"
+    f"@{my_config.DB_HOST}:{my_config.DB_PORT}/{my_config.DB_NAME}?async_fallback=True"
 )
 config.set_section_option(section, "sqlalchemy.url", db_url)
 
@@ -97,14 +98,14 @@ async def run_async_migrations() -> None:
     await connectable.dispose()
 
 async def create_database():
-    db_url = f'postgresql://{the_config.DB_URL}'
+    db_url = f'postgresql://{my_config.DB_URL}'
     conn = None
     try:
-        conn = await asyncpg.connect(f'{db_url}/{the_config.DB_NAME}')
+        conn = await asyncpg.connect(f'{db_url}/{my_config.DB_NAME}')
         print('Database exists')
     except asyncpg.InvalidCatalogNameError:
         conn = await asyncpg.connect(db_url)
-        await conn.execute(f'CREATE DATABASE "{the_config.DB_NAME}";')
+        await conn.execute(f'CREATE DATABASE "{my_config.DB_NAME}";')
         print("Database's just created")
     finally:
         if conn is not None:
