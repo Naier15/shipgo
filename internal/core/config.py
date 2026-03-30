@@ -5,6 +5,11 @@ from os import environ
 
 @dataclass
 class Config: 
+    
+    @classmethod
+    def configure(cls, env_path: str) -> None:
+        load_dotenv(env_path)
+
     DB_USER: str = field(default_factory=lambda: environ["DB_USER"])
     DB_PASS: str = field(default_factory=lambda: environ["DB_PASS"])
     DB_HOST: str = field(default_factory=lambda: environ["DB_HOST"])
@@ -37,7 +42,3 @@ class Config:
 
 def get_config() -> Config:
     return Config()
-
-def create_config(env_path: str) -> Config:
-    load_dotenv(env_path)
-    return get_config()

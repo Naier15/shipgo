@@ -1,29 +1,29 @@
 import io
 from fastapi import UploadFile
-from minio import Minio
+from minio import Minio as MINIO
 
 
-class MinioSetting:
+class Minio:
     @classmethod
-    def configure(cls, 
+    def configure(
+        cls,
         *,
         endpoint: str,
         access_key: str,
         secret_key: str,
         secure: bool = False
-    ):
+    ) -> None:
         cls.endpoint=endpoint
         cls.access_key=access_key
         cls.secret_key=secret_key
         cls.secure=secure
 
-class MinioClient:
     def __init__(self):
-        self.minio = Minio(
-            endpoint=MinioSetting.endpoint,
-            access_key=MinioSetting.access_key,
-            secret_key=MinioSetting.secret_key,
-            secure=MinioSetting.secure,
+        self.minio = MINIO(
+            endpoint=self.endpoint,
+            access_key=self.access_key,
+            secret_key=self.secret_key,
+            secure=self.secure,
         )
     
     def check_bucket(self, bucket: str) -> None:
@@ -45,4 +45,4 @@ class MinioClient:
         return {"status": "ok"}
 
 def get_minio() -> Minio:
-    return MinioClient()
+    return Minio()

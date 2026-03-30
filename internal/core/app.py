@@ -1,27 +1,29 @@
 from contextlib import asynccontextmanager
+from urllib.parse import quote_plus
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from internal.core.config import create_config
+
+from internal.core.config import Config, get_config
 from internal.routers import add_routes
-from pkg.logger import create_logger
-from pkg.minio import get_minio, MinioSetting
-from pkg.postgres import create_database, close_database
-from urllib.parse import quote_plus
+from pkg.logger import Logger
+from pkg.minio import Minio, get_minio
+from pkg.database import Database
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    config = create_config('configs/.env')
+    Config.configure('configs/.env')
+    config = get_config()
     app.state.config = config
     
-    create_logger(config.LOG_FILE)
+    Logger.configure(config.LOG_FILE)
     
-    create_database(
+    Database.configure(
         f"postgresql+asyncpg://{config.DB_USER}:{quote_plus(config.DB_PASS)}"
         f"@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}"
     )
 
-    MinioSetting.configure(
+    Minio.configure(
         endpoint=config.MINIO_URL,
         access_key=config.MINIO_ACCESS_KEY,
         secret_key=config.MINIO_SECRET_KEY,
@@ -31,7 +33,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    await close_database()
+    await Database.close()
 
 
 def create_app() -> FastAPI:

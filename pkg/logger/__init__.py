@@ -1,1 +1,3 @@
-from .core import create_logger
+from .core import (
+    Logger
+)

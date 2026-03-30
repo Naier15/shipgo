@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pkg.postgres import get_session
+from pkg.database import get_session
 from internal.dto.categories import CategoryOutput
 from internal.usecases.categories import get_categories, get_category
 
