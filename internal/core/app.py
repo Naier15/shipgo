@@ -7,7 +7,7 @@ from internal.core.config import Config, get_config
 from internal.routers import add_routes
 from pkg.logger import Logger
 from pkg.minio import Minio, get_minio
-from pkg.database import Database
+from pkg.postgres import Postgres
 
 
 @asynccontextmanager
@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI):
     
     Logger.configure(config.LOG_FILE)
     
-    Database.configure(
+    Postgres.configure(
         f"postgresql+asyncpg://{config.DB_USER}:{quote_plus(config.DB_PASS)}"
         f"@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}"
     )
@@ -33,7 +33,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    await Database.close()
+    await Postgres.close()
 
 
 def create_app() -> FastAPI:

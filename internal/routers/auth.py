@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 
 from internal.core.context import Context
-from pkg.database import get_session
+from pkg.postgres import get_session
 from internal.auth.dto import RefreshInput, SigninInput, SigninOutput, SignupInput, SignupOutput
 from internal.auth.usecases import refresh_tokens, signin, signup
 from internal.middleware.auth import require_access_token

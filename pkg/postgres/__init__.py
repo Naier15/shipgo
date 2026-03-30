@@ -1,4 +1,4 @@
 from .core import (
-    Database, 
+    Postgres, 
     get_session
 )
