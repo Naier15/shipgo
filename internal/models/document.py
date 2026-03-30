@@ -1,6 +1,6 @@
 import datetime
 
-from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Integer, String, Boolean
 from sqlalchemy.orm import relationship
 
 from .base import Base
@@ -15,6 +15,7 @@ class Document(Base):
     title = Column(String(255), nullable=False)
     type = Column(String(16), nullable=False)
     size = Column(BigInteger, nullable=False)
+    primary = Column(Boolean, default=False)
     storage_path = Column(String(1024), nullable=False)
     created_at = Column(
         DateTime,

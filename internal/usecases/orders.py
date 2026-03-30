@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 async def get_orders(session: AsyncSession, skip: int = 0, limit: int = 10) -> list[OrderOutput]:
     repo = OrderAdapter(session)
-    orders = await repo.get_many_with_relations(skip=skip, limit=limit)
+    orders = await repo.get_some(skip=skip, limit=limit)
     return [OrderOutput.model_validate(o) for o in orders]
 
 

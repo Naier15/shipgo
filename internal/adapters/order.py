@@ -18,17 +18,21 @@ class Order(BaseCRUD[OrderModel]):
         )
         return result.scalar_one_or_none()
 
-    async def get_many_with_relations(self, skip: int = 0, limit: int = 10) -> list[OrderModel]:
+    async def get_some(self, skip: int = 0, limit: int = 10) -> list[OrderModel]:
         result = await self.session.execute(
             select(OrderModel)
-            .options(selectinload(OrderModel.supplier), selectinload(OrderModel.category))
+            .options(
+                selectinload(OrderModel.supplier), 
+                selectinload(OrderModel.category),
+                selectinload(OrderModel.documents)
+            )
             .offset(skip)
             .limit(limit)
-            .order_by(OrderModel.id)
+            .order_by(-OrderModel.id)
         )
         return list(result.scalars().all())
 
-    async def get_by_supplier_id(self, supplier_id: int) -> list[OrderModel]:
+    async def get_by_supplier(self, supplier_id: int) -> list[OrderModel]:
         result = await self.session.execute(
             select(OrderModel).where(OrderModel.supplier_id == supplier_id)
         )
