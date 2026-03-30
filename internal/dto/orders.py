@@ -2,23 +2,22 @@ from pydantic import BaseModel
 from datetime import datetime
 
 
-class CategoryOutput(BaseModel):
+class BaseSchema(BaseModel):
+    model_config = {"from_attributes": True}
+
+class CategoryOutput(BaseSchema):
     id: int
     title: str
 
-    model_config = {"from_attributes": True}
 
-
-class SupplierOutput(BaseModel):
+class SupplierOutput(BaseSchema):
     id: int
     title: str
     inn: str | None = None
     phone: str | None = None
 
-    model_config = {"from_attributes": True}
 
-
-class DocumentOutput(BaseModel):
+class DocumentOutput(BaseSchema):
     id: int
     title: str
     type: str
@@ -28,15 +27,11 @@ class DocumentOutput(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    model_config = {"from_attributes": True}
 
-
-class OrderOutput(BaseModel):
+class OrderOutput(BaseSchema):
     id: int
     title: str
     description: str | None = None
     supplier: SupplierOutput
     category: CategoryOutput
     documents: list[DocumentOutput]
-
-    model_config = {"from_attributes": True}
