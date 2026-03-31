@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 
 
@@ -34,4 +34,17 @@ class OrderOutput(BaseSchema):
     description: str | None = None
     supplier: SupplierOutput
     category: CategoryOutput
-    documents: list[DocumentOutput]
+    documents: list[DocumentOutput] = Field(default_factory=list)
+
+
+class OrderCreate(BaseSchema):
+    title: str
+    description: str | None = None
+    supplier_id: int
+    category_id: int
+
+class OrderUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    supplier_id: int | None = None
+    category_id: int | None = None
