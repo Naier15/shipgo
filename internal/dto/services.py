@@ -18,7 +18,7 @@ class SupplierR(BaseTable):
     inn: str | None = None
     phone: str | None = None
 
-class DocumentOutput(BaseTable):
+class DocumentR(BaseTable):
     id: int
     title: str
     type: str
@@ -28,20 +28,21 @@ class DocumentOutput(BaseTable):
     created_at: datetime
     updated_at: datetime
 
+class DocumentC(BaseTable):
+    title: str
+    type: str
+    size: int
+    primary: bool = False
+    storage_path: str
+    
+
 class ServiceR(BaseTable):
     id: int
     title: str
     description: str | None = None
     supplier: SupplierR
     category: CategoryR
-    documents: list[DocumentOutput] = Field(default_factory=list)
-
-class DocumentCreate(BaseTable):
-    title: str
-    type: str
-    size: int
-    primary: bool = False
-    storage_path: str
+    documents: list[DocumentR] = Field(default_factory=list)
 
 class ServiceCreate(BaseTable):
     title: str
