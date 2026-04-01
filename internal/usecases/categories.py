@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.category import Category as CategoryAdapter
-from internal.dto.services import CategoryR
+from internal.dto.services import CategoryC, CategoryR
 
 
 logger = logging.getLogger(__name__)
@@ -22,3 +22,10 @@ async def get_category(category_id: int, session: AsyncSession) -> CategoryR:
     if category is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
     return CategoryR.model_validate(category)
+
+
+async def create_category(payload: CategoryC, session: AsyncSession) -> int:
+    repo = CategoryAdapter(session)
+    category = await repo.create(**payload.model_dump())
+    await session.commit()
+    return category.id

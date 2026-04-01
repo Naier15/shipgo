@@ -9,6 +9,9 @@ class CategoryR(BaseTable):
     id: int
     title: str
 
+class CategoryC(BaseTable):
+    title: str
+
 class SupplierR(BaseTable):
     id: int
     title: str
