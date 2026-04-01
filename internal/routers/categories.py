@@ -4,8 +4,13 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pkg.postgres import get_session
-from internal.dto.services import CategoryC, CategoryR
-from internal.usecases.categories import create_category, get_categories, get_category
+from internal.dto.services import CategoryCU, CategoryR
+from internal.usecases.categories import (
+    create_category,
+    get_categories,
+    get_category,
+    update_category,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -32,7 +37,16 @@ async def get_category_(
 
 @router_v1.post("", response_model=int, status_code=status.HTTP_201_CREATED)
 async def create_category_(
-    payload: CategoryC,
+    payload: CategoryCU,
     session: AsyncSession = Depends(get_session),
 ) -> CategoryR:
     return await create_category(payload, session)
+
+
+@router_v1.put("/{category_id}", response_model=int, status_code=status.HTTP_202_ACCEPTED)
+async def update_category_(
+    category_id: int,
+    payload: CategoryCU,
+    session: AsyncSession = Depends(get_session),
+) -> int:
+    return await update_category(category_id, payload, session)
