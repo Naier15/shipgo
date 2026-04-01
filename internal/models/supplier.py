@@ -20,4 +20,4 @@ class Supplier(Base):
     phone = Column(String(50), nullable=True)
     director = Column(String(255), nullable=True)
 
-    orders = relationship("Order", back_populates="supplier")
+    services = relationship("Service", back_populates="supplier")

@@ -12,24 +12,28 @@ from pkg.postgres import Postgres
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Настройки окружения
     Config.configure('configs/.env')
     config = get_config()
     app.state.config = config
     
+    # Логгирование
     Logger.configure(config.LOG_FILE)
     
+    # База данных
     Postgres.configure(
         f"postgresql+asyncpg://{config.DB_USER}:{quote_plus(config.DB_PASS)}"
         f"@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}"
     )
 
+    # База документов
     Minio.configure(
         endpoint=config.MINIO_URL,
         access_key=config.MINIO_ACCESS_KEY,
         secret_key=config.MINIO_SECRET_KEY,
     )
     minio = get_minio()
-    minio.check_bucket("orders")
+    minio.check_bucket("services")
 
     yield
 

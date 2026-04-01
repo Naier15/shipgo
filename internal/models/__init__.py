@@ -1,6 +1,6 @@
 from .base import Base
 from .category import Category
-from .order import Order
+from .service import Service
 from .session import Session
 from .supplier import Supplier
 from .user import User
@@ -10,7 +10,7 @@ from .document import Document
 __all__ = [
     "Base", 
     "Category", 
-    "Order", 
+    "Service", 
     "Session", 
     "Supplier", 
     "User",

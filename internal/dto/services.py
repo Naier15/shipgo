@@ -2,22 +2,20 @@ from pydantic import BaseModel, Field
 from datetime import datetime
 
 
-class BaseSchema(BaseModel):
+class BaseTable(BaseModel):
     model_config = {"from_attributes": True}
 
-class CategoryOutput(BaseSchema):
+class CategoryR(BaseTable):
     id: int
     title: str
 
-
-class SupplierOutput(BaseSchema):
+class SupplierR(BaseTable):
     id: int
     title: str
     inn: str | None = None
     phone: str | None = None
 
-
-class DocumentOutput(BaseSchema):
+class DocumentOutput(BaseTable):
     id: int
     title: str
     type: str
@@ -27,23 +25,28 @@ class DocumentOutput(BaseSchema):
     created_at: datetime
     updated_at: datetime
 
-
-class OrderOutput(BaseSchema):
+class ServiceR(BaseTable):
     id: int
     title: str
     description: str | None = None
-    supplier: SupplierOutput
-    category: CategoryOutput
+    supplier: SupplierR
+    category: CategoryR
     documents: list[DocumentOutput] = Field(default_factory=list)
 
+class DocumentCreate(BaseTable):
+    title: str
+    type: str
+    size: int
+    primary: bool = False
+    storage_path: str
 
-class OrderCreate(BaseSchema):
+class ServiceCreate(BaseTable):
     title: str
     description: str | None = None
     supplier_id: int
     category_id: int
 
-class OrderUpdate(BaseModel):
+class ServiceUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
     supplier_id: int | None = None

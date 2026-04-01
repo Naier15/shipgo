@@ -30,13 +30,13 @@ class Minio:
         if not self.minio.bucket_exists(bucket):
             self.minio.make_bucket(bucket)
 
-    # /orders/{id}/files
-    async def upload_file(self, bucket: str, order_id: int, file: UploadFile):
+    # /services/{id}/files
+    async def upload_file(self, bucket: str, service_id: int, file: UploadFile):
         content = await file.read()
 
         self.minio.put_object(
             bucket,
-            f'{order_id}/{file.filename}',
+            f'{service_id}/{file.filename}',
             data=io.BytesIO(content),
             length=len(content),
             content_type=file.content_type,

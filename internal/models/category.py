@@ -10,4 +10,4 @@ class Category(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     title = Column(String(255), nullable=False)
 
-    orders = relationship("Order", back_populates="category")
+    services = relationship("Service", back_populates="category")

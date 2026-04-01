@@ -10,8 +10,8 @@ class Document(Base):
     __tablename__ = "document"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    order_id = Column(Integer, ForeignKey("order.id"), nullable=False)
-    order = relationship("Order", back_populates="documents")
+    service_id = Column(Integer, ForeignKey("service.id"), nullable=False)
+    service = relationship("Service", back_populates="documents")
     title = Column(String(255), nullable=False)
     type = Column(String(16), nullable=False)
     size = Column(BigInteger, nullable=False)
