@@ -18,18 +18,30 @@ class Service(BaseCRUD[ServiceModel]):
         )
         return result.scalar_one_or_none()
 
-    async def get_some(self, skip: int = 0, limit: int = 10) -> list[ServiceModel]:
-        result = await self.session.execute(
+    async def get_some(
+        self, 
+        skip: int = 0, 
+        limit: int = 10, 
+        category_id: int | None = None
+    ) -> list[ServiceModel]:
+        query = (
             select(ServiceModel)
             .options(
                 selectinload(ServiceModel.supplier), 
                 selectinload(ServiceModel.category),
                 selectinload(ServiceModel.documents)
             )
-            .offset(skip)
+        )
+        if category_id is not None:
+            query = query.where(ServiceModel.category_id == category_id)
+
+        query = (
+            query.offset(skip)
             .limit(limit)
             .order_by(-ServiceModel.id)
         )
+
+        result = await self.session.execute(query)
         return list(result.scalars().all())
 
     async def get_by_supplier(self, supplier_id: int) -> list[ServiceModel]:

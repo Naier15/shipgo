@@ -20,9 +20,10 @@ router_v1 = APIRouter(
 async def get_services_(
     skip: int = 0,
     limit: int = 10,
+    category_id: int | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> list[ServiceR]:
-    return await get_services(session, skip=skip, limit=limit)
+    return await get_services(session, skip=skip, limit=limit, category_id=category_id)
 
 
 @router_v1.get("/{service_id}", response_model=ServiceR, status_code=status.HTTP_200_OK)

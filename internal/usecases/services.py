@@ -10,9 +10,14 @@ from internal.dto.services import ServiceC, ServiceR, ServiceU
 logger = logging.getLogger(__name__)
 
 
-async def get_services(session: AsyncSession, skip: int = 0, limit: int = 10) -> list[ServiceR]:
+async def get_services(
+    session: AsyncSession, 
+    skip: int = 0, 
+    limit: int = 10,
+    category_id: int | None = None
+) -> list[ServiceR]:
     repo = ServiceAdapter(session)
-    services = await repo.get_some(skip=skip, limit=limit)
+    services = await repo.get_some(skip=skip, limit=limit, category_id=category_id)
     return [ServiceR.model_validate(s) for s in services]
 
 
