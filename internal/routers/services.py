@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.usecases.services import create_service, get_service, get_services, update_service
 from pkg.postgres import get_session
-from internal.dto.services import ServiceCreate, ServiceR, ServiceUpdate
+from internal.dto.services import ServiceC, ServiceR, ServiceU
 
 
 logger = logging.getLogger(__name__)
@@ -35,7 +35,7 @@ async def get_services_(
 
 @router_v1.post("", response_model=int, status_code=status.HTTP_201_CREATED)
 async def create_services_(
-    service: ServiceCreate,
+    service: ServiceC,
     session: AsyncSession = Depends(get_session),
 ) -> int:
     return await create_service(service, session)
@@ -44,7 +44,7 @@ async def create_services_(
 @router_v1.put("", response_model=int, status_code=status.HTTP_202_ACCEPTED)
 async def update_services_(
     service_id: int,
-    service: ServiceUpdate,
+    service: ServiceU,
     session: AsyncSession = Depends(get_session),
 ) -> int:
     return await update_service(service_id, service, session)

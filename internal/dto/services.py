@@ -34,7 +34,7 @@ class DocumentC(BaseTable):
     size: int
     primary: bool = False
     storage_path: str
-    
+
 
 class ServiceR(BaseTable):
     id: int
@@ -44,13 +44,13 @@ class ServiceR(BaseTable):
     category: CategoryR
     documents: list[DocumentR] = Field(default_factory=list)
 
-class ServiceCreate(BaseTable):
+class ServiceC(BaseTable):
     title: str
     description: str | None = None
     supplier_id: int
     category_id: int
 
-class ServiceUpdate(BaseModel):
+class ServiceU(BaseModel):
     title: str | None = None
     description: str | None = None
     supplier_id: int | None = None
