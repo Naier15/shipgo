@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "f3af9553fc1b7c2bcb578bb5ce0b72a65033c9f44ae625eee14985ad2fd8290b"
+            "sha256": "9cba2870855d073646b1e6f92104fdcee414538b4745c12480e0468dfdf8a3dd"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -646,6 +646,15 @@
                 "sha256:defd50f72b65c5402ab2c573830a6978e5f202ad0d984793c8dde2c4152ebe04"
             ],
             "version": "==1.7.4"
+        },
+        "phonenumbers": {
+            "hashes": [
+                "sha256:a7ba9f362e2fe8e2d6756e415cf44f4c8f0c33b40ba07b27a8450909021d7e37",
+                "sha256:f99f533cfb052546d181f6dbd981bfbdd6a1527784585482173ff95ae6d1602e"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '2.5'",
+            "version": "==9.0.27"
         },
         "pyasn1": {
             "hashes": [

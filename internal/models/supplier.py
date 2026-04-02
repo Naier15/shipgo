@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
 from .base import Base
@@ -8,6 +8,8 @@ class Supplier(Base):
     __tablename__ = "supplier"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
+    created_by_user_id = Column(Integer, ForeignKey("user.id"), nullable=True)
+    created_by_user = relationship("User", back_populates="supplier")
     title = Column(String(255), nullable=False)
     inn = Column(String(12), nullable=True)
     kpp = Column(String(9), nullable=True)

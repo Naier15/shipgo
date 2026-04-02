@@ -1,4 +1,4 @@
-from fastapi import HTTPException, Request, Security, status
+from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from internal.auth.domain import decode_token
@@ -42,3 +42,24 @@ def require_access_token(
         )
 
     return payload
+
+
+def require_current_user_id(
+    payload: dict = Depends(require_access_token),
+) -> int:
+    """Идентификатор пользователя из access-токена (sub)."""
+    sub = payload.get("sub")
+    if sub is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return int(sub)
+    except (TypeError, ValueError) as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user id in token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from e
