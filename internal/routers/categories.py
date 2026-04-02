@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pkg.postgres import get_session
-from internal.dto.services import CategoryCU, CategoryR
+from internal.dto import CategoryCU, CategoryR
 from internal.usecases.categories import (
     create_category,
     get_categories,

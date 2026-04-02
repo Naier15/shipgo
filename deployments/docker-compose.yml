@@ -41,8 +41,8 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${DB_PASS}
 
-  dev:
-    container_name: dev
+  back_dev:
+    container_name: back_dev
     build: 
       context: ..
       dockerfile: ./deployments/Dockerfile
@@ -65,8 +65,8 @@ services:
       MINIO_HOST: ${MINIO_HOST:-minio}
       ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
 
-  prod:
-    container_name: prod
+  back_prod:
+    container_name: back_prod
     build: 
       context: ..
       dockerfile: ./deployments/Dockerfile
