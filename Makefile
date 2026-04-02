@@ -11,10 +11,10 @@ down:
 	docker compose --env-file=configs/.env -f deployments/docker-compose.yml down $(app)
 
 migrate_in_docker:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec dev pipenv run alembic revision --autogenerate -m "$(m)"
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run alembic revision --autogenerate -m "$(m)"
 
 apply_in_docker:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec dev pipenv run alembic upgrade head
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run alembic upgrade head
 
 migrate:
 	alembic revision --autogenerate -m "$(m)"
