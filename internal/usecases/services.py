@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.service import Service as ServiceAdapter
-from internal.dto.services import ServiceC, ServiceR, ServiceU
+from internal.dto.service import ServiceC, ServiceR, ServiceU
 
 
 logger = logging.getLogger(__name__)

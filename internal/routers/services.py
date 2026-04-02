@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.usecases.services import create_service, get_service, get_services, update_service
 from pkg.postgres import get_session
-from internal.dto.services import ServiceC, ServiceR, ServiceU
+from internal.dto.service import ServiceC, ServiceR, ServiceU
 
 
 logger = logging.getLogger(__name__)

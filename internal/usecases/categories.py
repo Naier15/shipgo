@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.category import Category as CategoryAdapter
-from internal.dto.services import CategoryCU, CategoryR
+from internal.dto.category import CategoryCU, CategoryR
 
 
 logger = logging.getLogger(__name__)
