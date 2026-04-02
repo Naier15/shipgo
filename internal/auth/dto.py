@@ -1,8 +1,7 @@
-from datetime import date
 from pydantic import BaseModel
 
 
-class SignupInput(BaseModel):
+class UserC(BaseModel):
     surname: str | None = None
     name: str
     middle_name: str | None = None
@@ -10,23 +9,16 @@ class SignupInput(BaseModel):
     email: str | None = None
     password: str
 
-
-class SignupOutput(BaseModel):
-    id: int
-
-
-class SigninInput(BaseModel):
+class SessionC(BaseModel):
     email: str | None = None
     phone: str | None = None
     password: str
 
-
-class RefreshInput(BaseModel):
-    refresh_token: str
-
-
-class SigninOutput(BaseModel):
+class SessionR(BaseModel):
     access_token: str
     refresh_token: str
     expired_at: int
     token_type: str = "bearer"
+
+class SessionU(BaseModel):
+    refresh_token: str

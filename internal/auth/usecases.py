@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, status
 
 from internal.adapters.session import Session
-from internal.auth.dto import RefreshInput, SigninInput, SigninOutput, SignupInput, SignupOutput
+from internal.auth.dto import SessionU, SessionC, SessionR, UserC
 from internal.adapters.user import User
 from internal.auth.domain import (
     create_access_token,
@@ -16,7 +16,7 @@ from internal.auth.domain import (
 from internal.core.context import Context
 
 
-async def signup(payload: SignupInput, context: Context) -> SignupOutput:
+async def signup(payload: UserC, context: Context) -> int:
     user_repository = User(context.session)
 
     if payload.email and await user_repository.get_by_email(payload.email):
@@ -40,11 +40,10 @@ async def signup(payload: SignupInput, context: Context) -> SignupOutput:
     )
 
     await context.session.commit()
+    return new_user.id
 
-    return SignupOutput(id=new_user.id)
 
-
-async def signin(payload: SigninInput, context: Context) -> SigninOutput:
+async def signin(payload: SessionC, context: Context) -> SessionR:
     user_repository = User(context.session)
 
     if payload.phone:
@@ -85,14 +84,14 @@ async def signin(payload: SigninInput, context: Context) -> SigninOutput:
     )
     await context.session.commit()
 
-    return SigninOutput(
+    return SessionR(
         access_token=access_token,
         refresh_token=refresh_token,
         expired_at=expires_at,
     )
 
 
-async def refresh_tokens(payload: RefreshInput, context: Context) -> SigninOutput:
+async def refresh_tokens(payload: SessionU, context: Context) -> SessionR:
     try:
         print('here')
         data = decode_token(
@@ -195,7 +194,7 @@ async def refresh_tokens(payload: RefreshInput, context: Context) -> SigninOutpu
     )
     await context.session.commit()
 
-    return SigninOutput(
+    return SessionR(
         access_token=access_token,
         refresh_token=new_refresh_token,
         expired_at=expires_at,

@@ -4,7 +4,7 @@ import logging
 
 from internal.core.context import Context
 from pkg.postgres import get_session
-from internal.auth.dto import RefreshInput, SigninInput, SigninOutput, SignupInput, SignupOutput
+from internal.auth.dto import SessionU, SessionC, SessionR, UserC
 from internal.auth.usecases import refresh_tokens, signin, signup
 from internal.middleware.auth import require_access_token
 
@@ -22,12 +22,12 @@ async def welcome(payload: dict = Depends(require_access_token)):
         "token_data": payload
     }
 
-@router_v1.post("/signup", response_model=SignupOutput, status_code=status.HTTP_201_CREATED)
+@router_v1.post("/signup", response_model=int, status_code=status.HTTP_201_CREATED)
 async def signup_(
-    payload: SignupInput,
+    payload: UserC,
     request: Request, 
     session: AsyncSession = Depends(get_session)
-) -> SignupOutput:
+) -> int:
     if not (payload.email or payload.phone):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -43,12 +43,12 @@ async def signup_(
     )
 
 
-@router_v1.post("/signin", response_model=SigninOutput)
+@router_v1.post("/signin", response_model=SessionR)
 async def signin_(
-    payload: SigninInput, 
+    payload: SessionC, 
     request: Request, 
     session: AsyncSession = Depends(get_session)
-) -> SigninOutput:
+) -> SessionR:
     if not (payload.email or payload.phone):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -64,12 +64,12 @@ async def signin_(
     )
 
 
-@router_v1.post("/refresh", response_model=SigninOutput)
+@router_v1.post("/refresh", response_model=SessionR)
 async def refresh_(
-    payload: RefreshInput, 
+    payload: SessionU, 
     request: Request, 
     session: AsyncSession = Depends(get_session)
-) -> SigninOutput:
+) -> SessionR:
     return await refresh_tokens(
         payload, 
         Context(
