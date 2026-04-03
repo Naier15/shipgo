@@ -2,13 +2,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.base import BaseCRUD
-from internal.models.supplier import Supplier
+from internal.models.supplier import Supplier as SupplierModel
 
 
-class Supplier(BaseCRUD[Supplier]):
+class Supplier(BaseCRUD[SupplierModel]):
     def __init__(self, session: AsyncSession):
-        super().__init__(session, Supplier)
+        super().__init__(session, SupplierModel)
 
-    async def get_by_title(self, title: str) -> Supplier | None:
-        result = await self.session.execute(select(Supplier).where(Supplier.title == title))
+    async def get_by_title(self, title: str) -> SupplierModel | None:
+        result = await self.session.execute(
+            select(SupplierModel).where(SupplierModel.title == title)
+        )
         return result.scalar_one_or_none()
