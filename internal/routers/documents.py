@@ -1,11 +1,12 @@
 import logging
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.dto.document import DocumentR
+from internal.middleware.auth import require_access_token
 from internal.usecases.documents import create_document, get_document, update_document
-from pkg.minio import Minio, get_minio
+from pkg.minio import Minio, get_file, get_minio
 from pkg.postgres import get_session
 
 logger = logging.getLogger(__name__)
@@ -14,6 +15,16 @@ router_v1 = APIRouter(
     prefix="/v1/documents",
     tags=["Documents"],
 )
+
+@router_v1.get("/files", status_code=status.HTTP_200_OK)
+async def get_file_(
+    storage_path: str
+) -> Response:
+    data, content_type = await get_file(storage_path)
+    return Response(
+        content=data,
+        media_type=content_type or "application/octet-stream",
+    )
 
 
 @router_v1.get("/{document_id}", response_model=DocumentR, status_code=status.HTTP_200_OK)
@@ -32,6 +43,7 @@ async def create_document_(
     file: UploadFile = File(...),
     session: AsyncSession = Depends(get_session),
     minio: Minio = Depends(get_minio),
+    payload: dict = Depends(require_access_token)
 ) -> int:
     return await create_document(
         service_id=service_id,
@@ -51,6 +63,7 @@ async def update_document_(
     file: UploadFile | None = File(None),
     session: AsyncSession = Depends(get_session),
     minio: Minio = Depends(get_minio),
+    payload: dict = Depends(require_access_token)
 ) -> int:
     return await update_document(
         document_id=document_id,

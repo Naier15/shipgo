@@ -1,9 +1,23 @@
-import io
+from typing import ClassVar
+
+import aioboto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
 from fastapi import UploadFile
-from minio import Minio as MINIO
 
 
 class Minio:
+    """
+    S3-совместимое хранилище (MinIO) через aioboto3.
+    Имя класса оставлено для совместимости с существующими импортами.
+    """
+
+    _session: ClassVar[aioboto3.Session | None] = None
+    _endpoint: ClassVar[str] = ""
+    _access_key: ClassVar[str] = ""
+    _secret_key: ClassVar[str] = ""
+    _secure: ClassVar[bool] = False
+
     @classmethod
     def configure(
         cls,
@@ -11,26 +25,49 @@ class Minio:
         endpoint: str,
         access_key: str,
         secret_key: str,
-        secure: bool = False
+        secure: bool = False,
     ) -> None:
-        cls.endpoint=endpoint
-        cls.access_key=access_key
-        cls.secret_key=secret_key
-        cls.secure=secure
+        cls._endpoint = endpoint
+        cls._access_key = access_key
+        cls._secret_key = secret_key
+        cls._secure = secure
+        cls._session = aioboto3.Session()
 
-    def __init__(self):
-        self.minio = MINIO(
-            endpoint=self.endpoint,
-            access_key=self.access_key,
-            secret_key=self.secret_key,
-            secure=self.secure,
-        )
-    
-    def check_bucket(self, bucket: str) -> None:
-        if not self.minio.bucket_exists(bucket):
-            self.minio.make_bucket(bucket)
+    @classmethod
+    def _endpoint_url(cls) -> str:
+        if cls._endpoint.startswith("http://") or cls._endpoint.startswith("https://"):
+            return cls._endpoint
+        scheme = "https" if cls._secure else "http"
+        return f"{scheme}://{cls._endpoint}"
 
-    # /services/{id}/files
+    def _client_kwargs(self) -> dict[str, object]:
+        if self.__class__._session is None:
+            raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
+        return {
+            "service_name": "s3",
+            "endpoint_url": self._endpoint_url(),
+            "aws_access_key_id": self._access_key,
+            "aws_secret_access_key": self._secret_key,
+            "region_name": "us-east-1",
+            "config": Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+            ),
+        }
+
+    async def check_bucket(self, bucket: str) -> None:
+        session = self.__class__._session
+        assert session is not None
+        async with session.client(**self._client_kwargs()) as s3:
+            try:
+                await s3.head_bucket(Bucket=bucket)
+            except ClientError as e:
+                code = e.response.get("Error", {}).get("Code", "")
+                if code in ("404", "NoSuchBucket", "NotFound"):
+                    await s3.create_bucket(Bucket=bucket)
+                else:
+                    raise
+
     async def upload_file(
         self,
         bucket: str,
@@ -41,14 +78,15 @@ class Minio:
     ) -> dict[str, str | int]:
         content = await file.read()
         target_object = object_name or f"{service_id}/{file.filename}"
-
-        self.minio.put_object(
-            bucket,
-            target_object,
-            data=io.BytesIO(content),
-            length=len(content),
-            content_type=file.content_type,
-        )
+        session = self._session
+        assert session is not None
+        async with session.client(**self._client_kwargs()) as s3:
+            await s3.put_object(
+                Bucket=bucket,
+                Key=target_object,
+                Body=content,
+                ContentType=file.content_type or "application/octet-stream",
+            )
 
         return {
             "status": "ok",
@@ -57,15 +95,37 @@ class Minio:
             "content_type": file.content_type or "",
         }
 
-    def delete_object(self, bucket: str, object_name: str) -> None:
-        self.minio.remove_object(bucket, object_name)
+    async def delete_object(self, bucket: str, object_name: str) -> None:
+        session = self._session
+        assert session is not None
+        async with session.client(**self._client_kwargs()) as s3:
+            await s3.delete_object(Bucket=bucket, Key=object_name)
 
-    def delete_by_storage_path(self, storage_path: str) -> None:
+    async def delete_by_storage_path(self, storage_path: str) -> None:
         parts = storage_path.split("/", 1)
         if len(parts) != 2:
             raise ValueError("Invalid storage_path format. Expected '<bucket>/<object_name>'.")
         bucket, object_name = parts
-        self.delete_object(bucket, object_name)
+        await self.delete_object(bucket, object_name)
+
+    async def get_file(self, storage_path: str) -> tuple[bytes, str | None]:
+        parts = storage_path.split("/", 1)
+        if len(parts) != 2:
+            raise ValueError("Invalid storage_path format. Expected '<bucket>/<object_name>'.")
+        bucket, object_name = parts
+        session = self._session
+        assert session is not None
+        async with session.client(**self._client_kwargs()) as s3:
+            resp = await s3.get_object(Bucket=bucket, Key=object_name)
+            body = resp["Body"]
+            data = await body.read()
+            content_type = resp.get("ContentType")
+            return data, content_type
+
 
 def get_minio() -> Minio:
     return Minio()
+
+
+async def get_file(storage_path: str) -> tuple[bytes, str | None]:
+    return await get_minio().get_file(storage_path)

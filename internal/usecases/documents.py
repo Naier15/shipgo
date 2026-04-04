@@ -71,7 +71,7 @@ async def create_document(
     except Exception:
         await session.rollback()
         try:
-            minio.delete_by_storage_path(str(upload["storage_path"]))
+            await minio.delete_by_storage_path(str(upload["storage_path"]))
         except Exception:
             pass
         raise
@@ -132,7 +132,7 @@ async def update_document(
         if uploaded_storage_path is not None:
             # Компенсация: новая версия файла в MinIO уже есть, но БД не сохранилась.
             try:
-                minio.delete_by_storage_path(uploaded_storage_path)
+                await minio.delete_by_storage_path(uploaded_storage_path)
             except Exception:
                 pass
         raise
@@ -140,7 +140,7 @@ async def update_document(
     if uploaded_storage_path is not None:
         # После успешного обновления удаляем старую версию файла.
         try:
-            minio.delete_by_storage_path(old_storage_path)
+            await minio.delete_by_storage_path(old_storage_path)
         except Exception:
             pass
     return updated.id

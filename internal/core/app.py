@@ -33,7 +33,9 @@ async def lifespan(app: FastAPI):
         secret_key=config.MINIO_SECRET_KEY,
     )
     minio = get_minio()
-    minio.check_bucket("services")
+    await minio.check_bucket("services")
+    await minio.check_bucket("suppliers")
+    
 
     yield
 

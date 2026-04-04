@@ -12,9 +12,9 @@ uvicorn = {extras = ["standard"], version = "*"}
 greenlet = "*"
 python-jose = {extras = ["cryptography"], version = "*"}
 passlib = {extras = ["bcrypt"], version = "*"}
-minio = "*"
 phonenumbers = "*"
 python-multipart = "*"
+aioboto3 = "*"
 
 [dev-packages]
 

@@ -15,7 +15,7 @@ router_v1 = APIRouter(
     tags=["Auth"],
 )
 
-@router_v1.get("/")
+@router_v1.get("/check")
 async def welcome(payload: dict = Depends(require_access_token)): 
     return {
         "message": "Welcome to Shipgo", 
