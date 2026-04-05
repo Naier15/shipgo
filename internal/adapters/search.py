@@ -19,6 +19,16 @@ class SearchAdapter:
     async def delete_service(self, service_id: int) -> None:
         await self._client.delete(index=SERVICES_INDEX, id=service_id, ignore_status=404)
 
+    async def bulk_index_services(self, services) -> int:
+        if not services:
+            return 0
+        operations = []
+        for s in services:
+            operations.append({"index": {"_index": SERVICES_INDEX, "_id": s.id}})
+            operations.append({"id": s.id, "title": s.title, "description": s.description or ""})
+        res = await self._client.bulk(operations=operations)
+        return sum(1 for item in res["items"] if "error" not in item.get("index", {}))
+
     async def search_services(self, q: str, skip: int, limit: int) -> list[int]:
         res = await self._client.search(
             index=SERVICES_INDEX,

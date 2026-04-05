@@ -21,3 +21,6 @@ migrate:
 
 apply:
 	alembic upgrade head
+
+reindex:
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run python -m scripts.reindex

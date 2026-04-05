@@ -48,6 +48,16 @@ class Service(BaseCRUD[ServiceModel]):
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
+    async def get_all_with_relations(self) -> list[ServiceModel]:
+        result = await self.session.execute(
+            select(ServiceModel).options(
+                selectinload(ServiceModel.supplier),
+                selectinload(ServiceModel.category),
+                selectinload(ServiceModel.documents),
+            )
+        )
+        return list(result.scalars().all())
+
     async def get_by_supplier(self, supplier_id: int) -> list[ServiceModel]:
         result = await self.session.execute(
             select(ServiceModel).where(ServiceModel.supplier_id == supplier_id)
