@@ -43,6 +43,9 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    Config.configure('configs/.env')
+    config = get_config()
+
     app = FastAPI(
         title='Shipgo', 
         version='0.0.1',
@@ -51,7 +54,7 @@ def create_app() -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=['*'],
+        allow_origins=config.cors_origins,
         allow_credentials=True,
         allow_methods=['GET', 'POST', 'PUT', 'PATCH'],
         allow_headers=['*'],

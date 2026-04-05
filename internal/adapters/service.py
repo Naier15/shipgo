@@ -13,7 +13,11 @@ class Service(BaseCRUD[ServiceModel]):
     async def get_with_relations(self, service_id: int) -> ServiceModel | None:
         result = await self.session.execute(
             select(ServiceModel)
-            .options(selectinload(ServiceModel.supplier), selectinload(ServiceModel.category))
+            .options(
+                selectinload(ServiceModel.supplier),
+                selectinload(ServiceModel.category),
+                selectinload(ServiceModel.documents),
+            )
             .where(ServiceModel.id == service_id)
         )
         return result.scalar_one_or_none()
