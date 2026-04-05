@@ -62,7 +62,9 @@ services:
       DB_USER:  ${DB_USER:-postgres}
       DB_PASS:  ${DB_PASS}
       LOG_FILE: ${LOG_FILE}
-      MINIO_HOST: ${MINIO_HOST:-minio}
+      MINIO_URL: ${MINIO_URL:-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
 
   back_prod:
