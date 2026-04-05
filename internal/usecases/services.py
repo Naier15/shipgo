@@ -3,16 +3,18 @@ import logging
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from internal.adapters.search import SearchAdapter
 from internal.adapters.service import Service as ServiceAdapter
 from internal.dto.service import ServiceC, ServiceR, ServiceU
+from pkg.elasticsearch import Elastic
 
 
 logger = logging.getLogger(__name__)
 
 
 async def get_services(
-    session: AsyncSession, 
-    skip: int = 0, 
+    session: AsyncSession,
+    skip: int = 0,
     limit: int = 10,
     category_id: int | None = None
 ) -> list[ServiceR]:
@@ -29,20 +31,64 @@ async def get_service(service_id: int, session: AsyncSession) -> ServiceR:
     return ServiceR.model_validate(service)
 
 
-async def create_service(payload: ServiceC, session: AsyncSession) -> int:
+async def create_service(
+    payload: ServiceC, 
+    session: AsyncSession, 
+    elastic: Elastic
+) -> int:
     repo = ServiceAdapter(session)
     service = await repo.create(**payload.model_dump())
-    await session.commit()
+
+    search = SearchAdapter(elastic)
+    await search.index_service(service.id, service.title, service.description)
+    try:
+        await session.commit()
+    except Exception:
+        await search.delete_service(service.id)
+        raise
+
     return service.id
 
 
-async def update_service(service_id: int, payload: ServiceU, session: AsyncSession) -> int:
+async def update_service(
+    service_id: int, 
+    payload: ServiceU, 
+    session: AsyncSession, 
+    elastic: Elastic
+) -> int:
     repo = ServiceAdapter(session)
-    service = await repo.update(service_id, **payload.model_dump(exclude_unset=True))
-    if service is None:
+
+    old = await repo.get(service_id)
+    if old is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Service not found",
         )
-    await session.commit()
+
+    service = await repo.update(service_id, **payload.model_dump(exclude_unset=True))
+
+    search = SearchAdapter(elastic)
+    await search.index_service(service.id, service.title, service.description)
+    try:
+        await session.commit()
+    except Exception:
+        await search.index_service(old.id, old.title, old.description)
+        raise
+
     return service.id
+
+
+async def search_services(
+    q: str,
+    session: AsyncSession,
+    elastic: Elastic,
+    skip: int = 0,
+    limit: int = 10,
+) -> list[ServiceR]:
+    search = SearchAdapter(elastic)
+    ids = await search.search_services(q, skip, limit)
+    if not ids:
+        return []
+    repo = ServiceAdapter(session)
+    services = [await repo.get_with_relations(id) for id in ids]
+    return [ServiceR.model_validate(s) for s in services if s is not None]

@@ -3,7 +3,8 @@ import logging
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.usecases.services import create_service, get_service, get_services, update_service
+from internal.usecases.services import create_service, get_service, get_services, search_services, update_service
+from pkg.elasticsearch.core import Elastic, get_elastic
 from pkg.postgres import get_session
 from internal.dto.service import ServiceC, ServiceR, ServiceU
 
@@ -17,7 +18,7 @@ router_v1 = APIRouter(
 
 
 @router_v1.get("", response_model=list[ServiceR], status_code=status.HTTP_200_OK)
-async def get_services_(
+async def list_services_(
     skip: int = 0,
     limit: int = 10,
     category_id: int | None = None,
@@ -26,8 +27,19 @@ async def get_services_(
     return await get_services(session, skip=skip, limit=limit, category_id=category_id)
 
 
+@router_v1.get("/search", response_model=list[ServiceR])
+async def search_services_(
+    q: str,
+    skip: int = 0,
+    limit: int = 10,
+    session: AsyncSession = Depends(get_session),
+    elastic: Elastic = Depends(get_elastic),
+) -> list[ServiceR]:
+    return await search_services(q, session, elastic, skip, limit)
+
+
 @router_v1.get("/{service_id}", response_model=ServiceR, status_code=status.HTTP_200_OK)
-async def get_services_(
+async def get_service_(
     service_id: int,
     session: AsyncSession = Depends(get_session),
 ) -> ServiceR:
@@ -38,8 +50,9 @@ async def get_services_(
 async def create_services_(
     service: ServiceC,
     session: AsyncSession = Depends(get_session),
+    elastic: Elastic = Depends(get_elastic),
 ) -> int:
-    return await create_service(service, session)
+    return await create_service(service, session, elastic)
 
 
 @router_v1.put("", response_model=int, status_code=status.HTTP_202_ACCEPTED)
@@ -47,5 +60,6 @@ async def update_services_(
     service_id: int,
     service: ServiceU,
     session: AsyncSession = Depends(get_session),
+    elastic: Elastic = Depends(get_elastic),
 ) -> int:
-    return await update_service(service_id, service, session)
+    return await update_service(service_id, service, session, elastic)

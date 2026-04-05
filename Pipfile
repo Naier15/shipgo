@@ -15,6 +15,7 @@ passlib = {extras = ["bcrypt"], version = "*"}
 phonenumbers = "*"
 python-multipart = "*"
 aioboto3 = "*"
+elasticsearch = {extras = ["async"], version = ">=8,<9"}
 
 [dev-packages]
 
