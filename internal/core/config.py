@@ -36,6 +36,10 @@ class Config:
         default_factory=lambda: environ.get("MINIO_SECRET_KEY", "CHANGE_ME")
     )
 
+    ELASTIC_HOST: str = field(
+        default_factory=lambda: environ.get("ELASTIC_HOST", "elastic")
+    )
+
     @property
     def DB_URL(self) -> str:
         return f"{self.DB_USER}:{self.DB_PASS}@{self.DB_HOST}:{self.DB_PORT}"
