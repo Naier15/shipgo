@@ -36,9 +36,21 @@ class Config:
         default_factory=lambda: environ.get("MINIO_SECRET_KEY", "CHANGE_ME")
     )
 
+    # Через запятую. С `allow_credentials=True` нельзя использовать "*".
+    CORS_ORIGINS: str = field(
+        default_factory=lambda: environ.get(
+            "CORS_ORIGINS",
+            "http://localhost:3000,http://127.0.0.1:3000",
+        )
+    )
+
     ELASTIC_HOST: str = field(
         default_factory=lambda: environ.get("ELASTIC_HOST", "elastic")
     )
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
     @property
     def DB_URL(self) -> str:
