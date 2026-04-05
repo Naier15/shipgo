@@ -1,4 +1,6 @@
+import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 from urllib.parse import quote_plus
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +13,8 @@ from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
 from pkg.logger import Logger
 from pkg.minio import Minio, get_minio
 from pkg.postgres import Postgres
+
+_ELASTIC_INIT_PATH = Path(__file__).resolve().parents[2] / "configs" / "elastic_init.json"
 
 
 @asynccontextmanager
@@ -42,13 +46,14 @@ async def lifespan(app: FastAPI):
     # Поиск
     Elastic.configure(f"http://{config.ELASTIC_HOST}:9200")
     es = get_elastic()
+    with _ELASTIC_INIT_PATH.open(encoding="utf-8") as f:
+        elastic_index = json.load(f)
     try:
-        await es.indices.create(index=SERVICES_INDEX, mappings={
-            "properties": {
-                "title":       {"type": "text"},
-                "description": {"type": "text"},
-            }
-        })
+        await es.indices.create(
+            index=SERVICES_INDEX,
+            settings=elastic_index["settings"],
+            mappings=elastic_index["mappings"],
+        )
     except BadRequestError as e:
         if e.error != "resource_already_exists_exception":
             raise

@@ -10,7 +10,8 @@ class SearchAdapter:
             index=SERVICES_INDEX,
             id=service_id,
             document={
-                "title":       title,
+                "id": service_id,
+                "title": title,
                 "description": description or "",
             },
         )
@@ -25,8 +26,13 @@ class SearchAdapter:
             size=limit,
             query={
                 "multi_match": {
-                    "query":  q,
-                    "fields": ["title^2", "description"],
+                    "query": q,
+                    "fields": [
+                        "title.ru^2",
+                        "title.en^2",
+                        "description.ru",
+                        "description.en",
+                    ],
                 }
             },
         )
