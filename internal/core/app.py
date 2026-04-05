@@ -1,6 +1,4 @@
-import json
 from contextlib import asynccontextmanager
-from pathlib import Path
 from urllib.parse import quote_plus
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,8 +12,88 @@ from pkg.logger import Logger
 from pkg.minio import Minio, get_minio
 from pkg.postgres import Postgres
 
-_ELASTIC_INIT_PATH = Path(__file__).resolve().parents[2] / "configs" / "elastic_init.json"
 
+ELASTIC_INDEX = {
+    "settings": {
+        "analysis": {
+            "analyzer": {
+                "ru": {
+                    "type": "custom",
+                    "tokenizer": "standard",
+                    "filter": [
+                        "lowercase",
+                        "russian_stop",
+                        "russian_stemmer"
+                    ]
+                },
+                "en": {
+                    "type": "custom",
+                    "tokenizer": "standard",
+                    "filter": [
+                        "lowercase",
+                        "english_stop",
+                        "english_stemmer"
+                    ]
+                }
+            },
+            "filter": {
+                "russian_stop": {
+                    "type": "stop",
+                    "stopwords": "_russian_"
+                },
+                "russian_stemmer": {
+                    "type": "stemmer",
+                    "language": "russian"
+                },
+                "english_stop": {
+                    "type": "stop",
+                    "stopwords": "_english_"
+                },
+                "english_stemmer": {
+                    "type": "stemmer",
+                    "language": "english"
+                }
+            }
+        }
+    },
+    "mappings": {
+        "properties": {
+            "id": {
+                "type": "integer"
+            },
+            "title": {
+                "type": "text",
+                "fields": {
+                    "ru": {
+                        "type": "text",
+                        "analyzer": "ru"
+                    },
+                    "en": {
+                        "type": "text",
+                        "analyzer": "en"
+                    },
+                    "keyword": {
+                        "type": "keyword",
+                        "ignore_above": 256
+                    }
+                }
+            },
+            "description": {
+                "type": "text",
+                "fields": {
+                    "ru": {
+                        "type": "text",
+                        "analyzer": "ru"
+                    },
+                    "en": {
+                        "type": "text",
+                        "analyzer": "en"
+                    }
+                }
+            }
+        }
+    }
+}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -46,13 +124,11 @@ async def lifespan(app: FastAPI):
     # Поиск
     Elastic.configure(f"http://{config.ELASTIC_HOST}:9200")
     es = get_elastic()
-    with _ELASTIC_INIT_PATH.open(encoding="utf-8") as f:
-        elastic_index = json.load(f)
     try:
         await es.indices.create(
             index=SERVICES_INDEX,
-            settings=elastic_index["settings"],
-            mappings=elastic_index["mappings"],
+            settings=ELASTIC_INDEX["settings"],
+            mappings=ELASTIC_INDEX["mappings"],
         )
     except BadRequestError as e:
         if e.error != "resource_already_exists_exception":
