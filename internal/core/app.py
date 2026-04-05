@@ -7,7 +7,7 @@ from elasticsearch import BadRequestError
 
 from internal.core.config import Config, get_config
 from internal.routers import add_routes
-from pkg.elasticsearch import Elastic, SERVICES_INDEX
+from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
 from pkg.logger import Logger
 from pkg.minio import Minio, get_minio
 from pkg.postgres import Postgres
@@ -40,8 +40,8 @@ async def lifespan(app: FastAPI):
     await minio.check_bucket("suppliers")
 
     # Поиск
-    Elastic.configure(host=f"http://{config.ELASTIC_HOST}:9200")
-    es = Elastic.get_client()
+    Elastic.configure(f"http://{config.ELASTIC_HOST}:9200")
+    es = get_elastic()
     try:
         await es.indices.create(index=SERVICES_INDEX, mappings={
             "properties": {

@@ -41,7 +41,7 @@ class Minio:
         return f"{scheme}://{cls._endpoint}"
 
     def _client_kwargs(self) -> dict[str, object]:
-        if self.__class__._session is None:
+        if self._session is None:
             raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
         return {
             "service_name": "s3",
@@ -56,7 +56,7 @@ class Minio:
         }
 
     async def check_bucket(self, bucket: str) -> None:
-        session = self.__class__._session
+        session = self._session
         assert session is not None
         async with session.client(**self._client_kwargs()) as s3:
             try:

@@ -6,21 +6,31 @@ from elasticsearch import AsyncElasticsearch
 SERVICES_INDEX = "services"
 
 
-class Elastic:
-    _client: ClassVar[AsyncElasticsearch | None] = None
+class Elastic(AsyncElasticsearch):
+    _host: ClassVar[str] = ""
+    _instance: ClassVar[Elastic | None] = None
 
     @classmethod
     def configure(cls, host: str) -> None:
-        cls._client = AsyncElasticsearch(hosts=[host])
+        cls._host = host
 
-    @classmethod
-    def get_client(cls) -> AsyncElasticsearch:
-        if cls._client is None:
-            raise RuntimeError("Elasticsearch is not configured. Call Elastic.configure() on startup.")
-        return cls._client
+    def __init__(self) -> None:
+        if not self._host:
+            raise RuntimeError(
+                "Elasticsearch is not configured. Call Elastic.configure() on startup."
+            )
+        super().__init__(hosts=[self._host])
 
     @classmethod
     async def close(cls) -> None:
-        if cls._client is not None:
-            await cls._client.close()
-            cls._client = None
+        if cls._instance is not None:
+            await cls._instance.close()
+            cls._instance = None
+
+
+def get_elastic() -> Elastic:
+    if not Elastic._host:
+        raise RuntimeError("Elasticsearch is not configured. Call Elastic.configure() on startup.")
+    if Elastic._instance is None:
+        Elastic._instance = Elastic()
+    return Elastic._instance
