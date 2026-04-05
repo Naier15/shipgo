@@ -18,6 +18,10 @@ aioboto3 = "*"
 elasticsearch = {extras = ["async"], version = ">=8,<9"}
 
 [dev-packages]
+pytest = "*"
+pytest-asyncio = "*"
+pytest-mock = "*"
+pytest-cov = "*"
 
 [requires]
 python_version = "3.14"

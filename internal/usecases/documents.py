@@ -19,7 +19,7 @@ def _extract_document_type(filename: str) -> str:
         ext = "jpg"
     if ext not in ALLOWED_DOCUMENT_TYPES:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Document type not allowed",
         )
     return ext
@@ -42,7 +42,7 @@ async def create_document(
     minio: Minio,
 ) -> int:
     if not file.filename:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="File is required")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="File is required")
 
     service = await ServiceAdapter(session).get(service_id)
     if service is None:
@@ -102,7 +102,7 @@ async def update_document(
 
     if file is not None:
         if not file.filename:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="File name is empty")
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="File name is empty")
         doc_type = _extract_document_type(file.filename)
         safe_name = os.path.basename(file.filename)
         object_name = f"{doc.service_id}/{uuid4().hex}_{safe_name}"
@@ -119,7 +119,7 @@ async def update_document(
 
     if not updates:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Nothing to update",
         )
 
