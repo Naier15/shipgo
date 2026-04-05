@@ -1,10 +1,8 @@
-from elasticsearch import AsyncElasticsearch
-
-from pkg.elasticsearch import SERVICES_INDEX
+from pkg.elasticsearch import SERVICES_INDEX, Elastic
 
 
 class SearchAdapter:
-    def __init__(self, client: AsyncElasticsearch) -> None:
+    def __init__(self, client: Elastic) -> None:
         self._client = client
 
     async def index_service(self, service_id: int, title: str, description: str | None) -> None:
