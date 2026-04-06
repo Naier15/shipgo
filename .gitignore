@@ -1,7 +1,7 @@
 __pycache__/
 .vscode/
 configs/
-!configs/.env.test
+!configs/.env.example
 back/pkg/alembic/versions/*
 
 # Distribution / packaging
