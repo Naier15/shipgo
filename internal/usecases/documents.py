@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.document import Document as DocumentAdapter
 from internal.adapters.service import Service as ServiceAdapter
+from internal.core.context import Context
 from internal.dto.document import DocumentR
 from pkg.minio import Minio
 
@@ -38,27 +39,26 @@ async def create_document(
     title: str,
     primary: bool,
     file: UploadFile,
-    session: AsyncSession,
-    minio: Minio,
+    context: Context
 ) -> int:
     if not file.filename:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="File is required")
 
-    service = await ServiceAdapter(session).get(service_id)
+    service = await ServiceAdapter(context.session).get(service_id)
     if service is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
 
     doc_type = _extract_document_type(file.filename)
     safe_name = os.path.basename(file.filename)
     object_name = f"{service_id}/{uuid4().hex}_{safe_name}"
-    upload = await minio.upload_file(
+    upload = await context.minio.upload_file(
         DOCUMENTS_BUCKET,
         service_id,
         file,
         object_name=object_name,
     )
     try:
-        doc = await DocumentAdapter(session).create(
+        doc = await DocumentAdapter(context.session).create(
             service_id=service_id,
             title=title,
             type=doc_type,
@@ -66,12 +66,12 @@ async def create_document(
             primary=primary,
             storage_path=upload["storage_path"],
         )
-        await session.commit()
+        await context.session.commit()
         return doc.id
     except Exception:
-        await session.rollback()
+        await context.session.rollback()
         try:
-            await minio.delete_by_storage_path(str(upload["storage_path"]))
+            await context.minio.delete_by_storage_path(str(upload["storage_path"]))
         except Exception:
             pass
         raise
@@ -83,10 +83,9 @@ async def update_document(
     title: str | None,
     primary: bool | None,
     file: UploadFile | None,
-    session: AsyncSession,
-    minio: Minio,
+    context: Context
 ) -> int:
-    doc_repo = DocumentAdapter(session)
+    doc_repo = DocumentAdapter(context.session)
     doc = await doc_repo.get(document_id)
     if doc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
@@ -106,7 +105,7 @@ async def update_document(
         doc_type = _extract_document_type(file.filename)
         safe_name = os.path.basename(file.filename)
         object_name = f"{doc.service_id}/{uuid4().hex}_{safe_name}"
-        upload = await minio.upload_file(
+        upload = await context.minio.upload_file(
             DOCUMENTS_BUCKET,
             doc.service_id,
             file,
@@ -126,13 +125,13 @@ async def update_document(
     try:
         updated = await doc_repo.update(document_id, **updates)
         assert updated is not None
-        await session.commit()
+        await context.session.commit()
     except Exception:
-        await session.rollback()
+        await context.session.rollback()
         if uploaded_storage_path is not None:
             # Компенсация: новая версия файла в MinIO уже есть, но БД не сохранилась.
             try:
-                await minio.delete_by_storage_path(uploaded_storage_path)
+                await context.minio.delete_by_storage_path(uploaded_storage_path)
             except Exception:
                 pass
         raise
@@ -140,7 +139,7 @@ async def update_document(
     if uploaded_storage_path is not None:
         # После успешного обновления удаляем старую версию файла.
         try:
-            await minio.delete_by_storage_path(old_storage_path)
+            await context.minio.delete_by_storage_path(old_storage_path)
         except Exception:
             pass
     return updated.id
