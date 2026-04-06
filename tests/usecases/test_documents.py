@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException, UploadFile
 
+from internal.core.context import Context
 from internal.usecases.documents import (
     _extract_document_type,
     create_document,
@@ -75,8 +76,7 @@ async def test_create_document_service_not_found_raises_404(session, minio):
                 title="Doc",
                 primary=False,
                 file=make_upload_file(),
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
 
     assert exc_info.value.status_code == 404
@@ -93,8 +93,7 @@ async def test_create_document_invalid_extension_raises_422(session, minio):
                 title="Doc",
                 primary=False,
                 file=make_upload_file(filename="virus.exe"),
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
 
     assert exc_info.value.status_code == 422
@@ -116,8 +115,7 @@ async def test_create_document_happy_path(session, minio):
             title="Report",
             primary=True,
             file=make_upload_file(filename="report.pdf"),
-            session=session,
-            minio=minio,
+            context=Context(config=None, session=session, minio=minio, elastic=None),
         )
 
     assert result == 7
@@ -143,8 +141,7 @@ async def test_create_document_db_fails_deletes_from_minio(session, minio):
                 title="Report",
                 primary=False,
                 file=make_upload_file(filename="report.pdf"),
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
 
     minio.delete_by_storage_path.assert_awaited_once_with("services/1/abc.pdf")
@@ -157,8 +154,7 @@ async def test_create_document_empty_filename_raises_422(session, minio):
             title="Doc",
             primary=False,
             file=make_upload_file(filename=""),
-            session=session,
-            minio=minio,
+            context=Context(config=None, session=session, minio=minio, elastic=None),
         )
     assert exc_info.value.status_code == 422
 
@@ -177,8 +173,7 @@ async def test_update_document_not_found_raises_404(session, minio):
                 title="New",
                 primary=None,
                 file=None,
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
 
     assert exc_info.value.status_code == 404
@@ -195,8 +190,7 @@ async def test_update_document_nothing_to_update_raises_422(session, minio):
                 title=None,
                 primary=None,
                 file=None,
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
 
     assert exc_info.value.status_code == 422
@@ -216,8 +210,7 @@ async def test_update_document_happy_path_no_file(session, minio):
             title="New Title",
             primary=True,
             file=None,
-            session=session,
-            minio=minio,
+            context=Context(config=None, session=session, minio=minio, elastic=None),
         )
 
     assert result == 1
@@ -243,8 +236,7 @@ async def test_update_document_happy_path_with_new_file_deletes_old(session, min
             title=None,
             primary=None,
             file=make_upload_file(filename="new.pdf"),
-            session=session,
-            minio=minio,
+            context=Context(config=None, session=session, minio=minio, elastic=None),
         )
 
     assert result == 1
@@ -272,8 +264,7 @@ async def test_update_document_db_fails_deletes_new_file(session, minio):
                 title=None,
                 primary=None,
                 file=make_upload_file(filename="new.pdf"),
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
 
     # New file removed as compensation; old file NOT deleted
@@ -324,8 +315,7 @@ async def test_create_document_minio_cleanup_fails_silently_on_db_error(session,
                 title="Doc",
                 primary=False,
                 file=make_upload_file(filename="report.pdf"),
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
 
     minio.delete_by_storage_path.assert_awaited_once()
@@ -341,8 +331,7 @@ async def test_update_document_empty_filename_raises_422(session, minio):
                 title=None,
                 primary=None,
                 file=make_upload_file(filename=""),
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
     assert exc_info.value.status_code == 422
 
@@ -366,8 +355,7 @@ async def test_update_document_db_fails_minio_cleanup_fails_silently(session, mi
                 title=None,
                 primary=None,
                 file=make_upload_file(filename="new.pdf"),
-                session=session,
-                minio=minio,
+                context=Context(config=None, session=session, minio=minio, elastic=None),
             )
 
     minio.delete_by_storage_path.assert_awaited_once_with(new_path)
@@ -392,8 +380,7 @@ async def test_update_document_old_file_cleanup_fails_silently(session, minio):
             title=None,
             primary=None,
             file=make_upload_file(filename="new.pdf"),
-            session=session,
-            minio=minio,
+            context=Context(config=None, session=session, minio=minio, elastic=None),
         )
 
     assert result == 1
