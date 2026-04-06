@@ -1,4 +1,6 @@
-## Shipgo - сервис услуг по обслуживанию и ремонту судов
+<h2 align="center">SHIPGO</h2><br/>
+<h3 align="center">сервис услуг по обслуживанию и ремонту судов</h3>
+<br/>
 ---
 
 ## Запуск сервисов в режиме разработки:
@@ -8,7 +10,7 @@
 - `make upd app="postgres-prod pgadmin minio elastic back_prod front_prod"`
 
 
-</br></br>
+</br></br></br>
 
 ## Дополнительные материалы:
 [Об архитектура проекта. DDD](docs/architecture.md)
