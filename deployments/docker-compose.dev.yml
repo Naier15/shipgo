@@ -1,0 +1,53 @@
+services:
+  postgres:
+    volumes:
+      - ../configs/dev_data:/var/lib/postgresql/data
+      - ../configs/backup:/var/lib/postgresql/backup
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    ports:
+      - "8001:80"
+    volumes:
+      - ../configs/pgadmin:/var/lib/pgadmin
+      - ../configs/pgadmin/backup:/var/lib/pgadmin/backup
+      - ../configs/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${DB_PASS}
+
+  back:
+    build:
+      args:
+        DEV: "true"
+    command: dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      elastic:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASS: ${DB_PASS}
+      LOG_FILE: ${LOG_FILE}
+      MINIO_URL: ${MINIO_URL:-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
+
+  front:
+    build:
+      target: dev
+    ports:
+      - "3000:3000"
+    environment:
+      SERVER_URL: ${SERVER_URL:-http://localhost:8000}
+    volumes:
+      - /app/node_modules
+      - /app/.next

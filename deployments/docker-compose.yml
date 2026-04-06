@@ -1,111 +1,41 @@
+name: shipgo
+
 services:
-  postgres-dev:
-    container_name: postgres-dev
+  postgres:
     image: postgres:15.3-alpine
     restart: always
     ports:
       - "5432:5432"
-    volumes:
-      - ../configs/dev_data:/var/lib/postgresql/data
-      - ../configs/backup:/var/lib/postgresql/backup
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASS}
-
-  postgres-prod:
-    container_name: postgres-prod
-    image: postgres:15.3-alpine
-    restart: always
-    ports:
-      - "5432:5432"
-    volumes:
-      - ../configs/prod_data:/var/lib/postgresql/data
-      - ../configs/backup:/var/lib/postgresql/backup
-    environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASS}
-
-  pgadmin:
-    container_name: pgadmin
-    image: dpage/pgadmin4:latest
-    restart: unless-stopped
-    ports:
-      - "8001:80"
-    volumes:
-      - ../configs/pgadmin:/var/lib/pgadmin
-      - ../configs/pgadmin/backup:/var/lib/pgadmin/backup
-      - ../configs/pgadmin/servers.json:/pgadmin4/servers.json:ro
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${DB_PASS}
-
-  back_dev:
-    container_name: back_dev
-    build: 
-      context: ..
-      dockerfile: back/deployments/Dockerfile.dev
-    command: dev
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    volumes:
-      - ../back:/app
-    depends_on:
-      - postgres-dev
-      - minio
-      - elastic
-    environment:
-      DB_HOST:  ${DB_HOST:-postgres-dev}
-      DB_PORT:  ${DB_PORT:-5432}
-      DB_NAME:  ${DB_NAME}
-      DB_USER:  ${DB_USER:-postgres}
-      DB_PASS:  ${DB_PASS}
-      LOG_FILE: ${LOG_FILE}
-      MINIO_URL: ${MINIO_URL:-minio:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
-      ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
-
-  back_prod:
-    container_name: back_prod
-    build: 
-      context: ..
-      dockerfile: back/deployments/Dockerfile.prod
-    command: prod
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    volumes:
-      - ../back:/app
-    depends_on:
-      - postgres-prod
-    environment:
-      DB_HOST:  ${DB_HOST:-postgres-prod}
-      DB_PORT:  ${DB_PORT:-5432}
-      DB_NAME:  ${DB_NAME}
-      DB_USER:  ${DB_USER:-postgres}
-      DB_PASS:  ${DB_PASS}
-      LOG_FILE: ${LOG_FILE}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   minio:
     image: minio/minio:latest
-    container_name: minio
     restart: unless-stopped
     ports:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     command: server /data --console-address ":9001"
     volumes:
       - ../configs/minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   elastic:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.14.3
-    container_name: elastic
     restart: unless-stopped
     ports:
       - "9200:9200"
@@ -115,33 +45,25 @@ services:
       ES_JAVA_OPTS: "-Xms512m -Xmx512m"
     volumes:
       - ../configs/elastic_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
-  front_dev:
-    container_name: front_dev
+  back:
     build:
       context: ..
-      dockerfile: front/deployments/Dockerfile.dev
+      dockerfile: back/deployments/Dockerfile
+    restart: unless-stopped
     ports:
-      - "3000:3000"
-    environment:
-      NODE_ENV: development
-      NEXT_TELEMETRY_DISABLED: "1"
-      SERVER_URL: ${SERVER_URL:-http://localhost:8000}
+      - "8000:8000"
     volumes:
-      - ../front:/app
-      - /app/node_modules
-      - /app/.next
+      - ../back:/app
 
-  front_prod:
-    container_name: front_prod
+  front:
     build:
       context: ..
-      dockerfile: front/deployments/Dockerfile.prod
-    ports:
-      - "3001:3000"
-    environment:
-      NODE_ENV: production
-      NEXT_TELEMETRY_DISABLED: "1"
-      SERVER_URL: ${SERVER_URL:-http://localhost:8000}
+      dockerfile: front/deployments/Dockerfile
     volumes:
       - ../front:/app

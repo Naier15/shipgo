@@ -1,36 +1,32 @@
 FROM oven/bun:1 AS deps
 WORKDIR /app
-
-COPY package.json bun.lock ./
+COPY /front/package.json /front/bun.lock ./
 RUN bun install --frozen-lockfile
 
-FROM oven/bun:1 AS builder
-WORKDIR /app
+FROM deps AS dev
+ENV NODE_ENV=development
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV CHOKIDAR_USEPOLLING=true
+EXPOSE 3000
+ENTRYPOINT ["bun", "dev"]
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-
+FROM deps AS builder
+COPY /front/ .
 ARG SERVER_URL
 ENV SERVER_URL=$SERVER_URL
-
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN bun run build
 
-FROM oven/bun:1 AS runner
+FROM oven/bun:1 AS prod
 WORKDIR /app
-
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-
-COPY package.json bun.lock ./
+COPY /front/package.json /front/bun.lock ./
 RUN bun install --frozen-lockfile --production
-
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/next.config.ts ./next.config.ts
-
 EXPOSE 3000
-
 ENTRYPOINT ["bun", "start"]
