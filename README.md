@@ -1,11 +1,14 @@
-## Серверное приложение для сайт Shipgo.ru
-
-[Архитектура проекта](docs/architecture.md)
-
+## Shipgo - сервис услуг по обслуживанию и ремонту судов
 ---
 
-## Запуск приложения в режиме разработки
-- `make up app="postgres-dev pgadmin minio dev"` - можете убрать из переменной app сервис, который вам не нужен
+## Запуск сервисов в режиме разработки:
+- `make up app="postgres-dev pgadmin minio elastic back_dev front_dev"` - можно убрать из переменной app сервис, который в данный момент не нужен
 
-## Запуск приложения в продакшне
-- `make upd app="postgres-prod minio elastic prod"`
+## Запуск приложения в продакшне:
+- `make upd app="postgres-prod pgadmin minio elastic back_prod front_prod"`
+
+
+</br></br>
+
+## Дополнительные материалы:
+[Об архитектура проекта. DDD](docs/architecture.md)
