@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
+import { GlobeIcon, Menu, X, Search } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import Moto from "@/components/Moto";
+import { Button } from "@/ui/button";
+import Logo from "./Logo";
+
+
+interface NavbarProps {
+  isScrolled: boolean;
+  onLogoClick: () => void;
+}
+
+const Navbar = (props: NavbarProps) => {
+  const [isMobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [isBurgerMenuOpen, setBurgerMenuOpen] = useState(false);
+  const pathname = usePathname();
+  const motos = [
+    <Moto
+      key="1"
+      logo_text="ShipGo"
+      description="Услуги по обслуживанию и ремонту судов"
+    />,
+    <Moto
+      key="2"
+      logo_text="ShipGo"
+      description="Мы выстраиваем долгосрочные отношения"
+    />,
+    <Moto
+      key="3"
+      logo_text="Подсказка"
+      description="Нажмите здесь, чтобы вернуться наверх"
+    />
+  ];
+
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setIndex((prev) => (prev + 1) % motos.length);
+    }, 8000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Закрытие мобильного меню при смене маршрута
+  useEffect(() => {
+    setBurgerMenuOpen(false);
+  }, [pathname]);
+
+  const scrollToTop = () => props.onLogoClick();
+
+
+  return (
+    <div>
+      <header
+        className={`sticky z-60 transition-all duration-300 bg-[#141414] border-b-2 border-y-hover rounded-b-xl ${props.isScrolled
+          ? "backdrop-blur-xs shadow-sm py-2"
+          : "py-3"
+          }`}
+      >
+        <div className="container mx-auto flex items-center justify-between gap-4">
+          {/* Левый край — логотип */}
+          <button
+            onClick={scrollToTop}
+            className={`flex items-center justify-start text-left cursor-pointer gap-2 ml-2 ${isMobileSearchOpen && "hidden"}`}
+          >
+            <Logo />
+            <div className="text-md text-left">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={index}
+                  initial={{ y: -20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: 20, opacity: 0 }}
+                  transition={{ duration: 0.6 }}
+                >
+                  {motos[index]}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </button>
+
+          {/* Центр — поиск и кнопка фильтр (только для больших экранов) */}
+          <div className={`flex items-center flex-1 justify-end gap-2 ${isMobileSearchOpen ? "ml-4" : "hidden lg:flex"}`}>
+            <input
+              type="text"
+              placeholder="Поискать интересное"
+              className="w-full max-w-90 px-3 py-1 rounded-md border border-gray-300 bg-w-first text-gray-800 focus:outline-none focus:ring-1 focus:ring-y-hover"
+            />
+          </div>
+
+          {/* Правый край — контакты и вход (только для больших экранов) */}
+          <div className="hidden lg:flex items-center justify-end gap-4">
+            <Link
+              href="/about"
+              className="text-sm font-medium text-w-first hover:text-y-hover"
+            >
+              О нас
+            </Link>
+            <Link href="/sign-in">
+              <Button className="cursor-pointer bg-y-first hover:bg-y-hover text-b-first">
+                Войти в аккаунт
+              </Button>
+            </Link>
+          </div>
+
+          {/* Мобильное меню (мобилки и планшеты) */}
+          <div className="flex mx-2">
+            <button
+              className="lg:hidden text-y-first p-2"
+              onClick={() => setMobileSearchOpen(!isMobileSearchOpen)}
+            >
+              {isMobileSearchOpen ? <X size={24} /> : <Search size={24} />}
+            </button>
+
+            <button
+              className="lg:hidden text-y-first p-2"
+              onClick={() => setBurgerMenuOpen(!isBurgerMenuOpen)}
+            >
+              {isBurgerMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Burger Menu */}
+        {isBurgerMenuOpen && (
+          <div className="lg:hidden absolute top-full left-0 right-0 bg-w-first border-b border-slate-200 animate-slide-in-bottom z-40">
+            <div className="container mx-auto px-6 py-4 flex flex-col gap-4 items-center">
+              <Link href="/about" className="py-2 font-medium text-xl text-b-first">
+                О нас
+              </Link>
+              <div className="flex flex-col gap-2 pt-2 border-t border-slate-200 w-full">
+                <Link href="/sign-in" className="w-full">
+                  <Button className="w-full cursor-pointer bg-y-first hover:bg-y-hover text-b-first">
+                    Войти в аккаунт
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+    </div>
+  );
+};
+
+export default Navbar;

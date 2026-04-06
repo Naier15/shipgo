@@ -23,7 +23,7 @@ apply:
 	alembic upgrade head
 
 reindex:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run python -m scripts.reindex
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run python -m cmd.reindex
 
 test:
 	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run pytest tests/ -v -p no:debugging

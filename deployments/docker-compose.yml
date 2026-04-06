@@ -51,7 +51,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ..:/app
+      - ../back:/app
     depends_on:
       - postgres-dev
       - minio
@@ -78,7 +78,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ..:/app
+      - ../back:/app
     depends_on:
       - postgres-prod
     environment:
@@ -115,3 +115,33 @@ services:
       ES_JAVA_OPTS: "-Xms512m -Xmx512m"
     volumes:
       - ../configs/elastic_data:/usr/share/elasticsearch/data
+
+  front_dev:
+    container_name: front_dev
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.front.dev
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      NEXT_TELEMETRY_DISABLED: "1"
+      SERVER_URL: ${SERVER_URL:-http://localhost:8000}
+    volumes:
+      - ../front:/app
+      - /app/node_modules
+      - /app/.next
+
+  front_prod:
+    container_name: front_prod
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.front.prod
+    ports:
+      - "3001:3000"
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      SERVER_URL: ${SERVER_URL:-http://localhost:8000}
+    volumes:
+      - ../front:/app
