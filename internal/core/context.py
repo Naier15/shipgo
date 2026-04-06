@@ -8,7 +8,7 @@ from .config import Config
 
 @dataclass
 class Context:
-    config: Config | None
-    session: AsyncSession | None
-    minio: Minio | None
-    elastic: Elastic | None
+    config: Config | None = None
+    session: AsyncSession | None = None
+    minio: Minio | None = None
+    elastic: Elastic | None = None

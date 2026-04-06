@@ -45,7 +45,7 @@ services:
     container_name: back_dev
     build: 
       context: ..
-      dockerfile: ./deployments/Dockerfile
+      dockerfile: ./deployments/Dockerfile.dev
     command: dev
     restart: unless-stopped
     ports:
@@ -72,7 +72,7 @@ services:
     container_name: back_prod
     build: 
       context: ..
-      dockerfile: ./deployments/Dockerfile
+      dockerfile: ./deployments/Dockerfile.prod
     command: prod
     restart: unless-stopped
     ports:
