@@ -11,11 +11,6 @@ wheels/
 MANIFEST
 *.log
 
-# Redis
-*.rdb
-*.aof
-*.pid
-
 # Environments
 .env
 .envrc
@@ -29,4 +24,4 @@ ENV/
 .dmypy.json
 dmypy.json
 .DS_Store
-/.coverage
+.coverage
