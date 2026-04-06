@@ -32,6 +32,11 @@ def make_upload_result(storage_path="services/10/abc_report.pdf", size=1024):
     return {"storage_path": storage_path, "size": size}
 
 
+@pytest.fixture
+def ctx(session, minio):
+    return Context(config=None, session=session, minio=minio, elastic=None)
+
+
 # ---------------------------------------------------------------------------
 # _extract_document_type
 # ---------------------------------------------------------------------------
@@ -49,16 +54,10 @@ def test_extract_document_type_valid(filename, expected):
     assert _extract_document_type(filename) == expected
 
 
-@pytest.mark.parametrize("filename", ["file.exe", "file.sh", "file.zip", "file"])
+@pytest.mark.parametrize("filename", ["file.exe", "file.sh", "file.zip", "file", "noextension"])
 def test_extract_document_type_invalid_raises_422(filename):
     with pytest.raises(HTTPException) as exc_info:
         _extract_document_type(filename)
-    assert exc_info.value.status_code == 422
-
-
-def test_extract_document_type_no_extension_raises_422():
-    with pytest.raises(HTTPException) as exc_info:
-        _extract_document_type("noextension")
     assert exc_info.value.status_code == 422
 
 
@@ -66,209 +65,237 @@ def test_extract_document_type_no_extension_raises_422():
 # create_document
 # ---------------------------------------------------------------------------
 
-async def test_create_document_service_not_found_raises_404(session, minio):
+async def test_create_document_service_not_found_raises_404(ctx):
     with patch("internal.usecases.documents.ServiceAdapter") as MockService:
         MockService.return_value.get = AsyncMock(return_value=None)
 
         with pytest.raises(HTTPException) as exc_info:
             await create_document(
-                service_id=99,
-                title="Doc",
-                primary=False,
-                file=make_upload_file(),
-                context=Context(config=None, session=session, minio=minio, elastic=None),
+                service_id=99, title="Doc", primary=False,
+                file=make_upload_file(), context=ctx,
             )
 
     assert exc_info.value.status_code == 404
 
 
-async def test_create_document_invalid_extension_raises_422(session, minio):
-    service = MagicMock()
+async def test_create_document_invalid_extension_raises_422(ctx):
     with patch("internal.usecases.documents.ServiceAdapter") as MockService:
-        MockService.return_value.get = AsyncMock(return_value=service)
+        MockService.return_value.get = AsyncMock(return_value=MagicMock())
 
         with pytest.raises(HTTPException) as exc_info:
             await create_document(
-                service_id=1,
-                title="Doc",
-                primary=False,
-                file=make_upload_file(filename="virus.exe"),
-                context=Context(config=None, session=session, minio=minio, elastic=None),
+                service_id=1, title="Doc", primary=False,
+                file=make_upload_file(filename="virus.exe"), context=ctx,
             )
 
     assert exc_info.value.status_code == 422
 
 
-async def test_create_document_happy_path(session, minio):
-    service = MagicMock()
+async def test_create_document_empty_filename_raises_422(ctx):
+    with pytest.raises(HTTPException) as exc_info:
+        await create_document(
+            service_id=1, title="Doc", primary=False,
+            file=make_upload_file(filename=""), context=ctx,
+        )
+    assert exc_info.value.status_code == 422
+
+
+async def test_create_document_happy_path(ctx):
     doc = make_doc(id=7)
-    upload_result = make_upload_result(storage_path="services/1/abc_report.pdf", size=512)
-    minio.upload_file = AsyncMock(return_value=upload_result)
+    ctx.minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path="services/1/abc_report.pdf", size=512))
 
     with patch("internal.usecases.documents.ServiceAdapter") as MockService, \
          patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
-        MockService.return_value.get = AsyncMock(return_value=service)
+        MockService.return_value.get = AsyncMock(return_value=MagicMock())
         MockDoc.return_value.create = AsyncMock(return_value=doc)
 
         result = await create_document(
-            service_id=1,
-            title="Report",
-            primary=True,
-            file=make_upload_file(filename="report.pdf"),
-            context=Context(config=None, session=session, minio=minio, elastic=None),
+            service_id=1, title="Report", primary=True,
+            file=make_upload_file(filename="report.pdf"), context=ctx,
         )
 
     assert result == 7
-    minio.upload_file.assert_awaited_once()
-    session.commit.assert_awaited_once()
+    ctx.minio.upload_file.assert_awaited_once()
+    ctx.session.commit.assert_awaited_once()
 
 
-async def test_create_document_db_fails_deletes_from_minio(session, minio):
-    service = MagicMock()
-    upload_result = make_upload_result(storage_path="services/1/abc.pdf")
-    minio.upload_file = AsyncMock(return_value=upload_result)
-    minio.delete_by_storage_path = AsyncMock()
-    session.commit.side_effect = Exception("db error")
+async def test_create_document_db_fails_deletes_from_minio(ctx):
+    ctx.minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path="services/1/abc.pdf"))
+    ctx.minio.delete_by_storage_path = AsyncMock()
+    ctx.session.commit.side_effect = Exception("db error")
 
     with patch("internal.usecases.documents.ServiceAdapter") as MockService, \
          patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
-        MockService.return_value.get = AsyncMock(return_value=service)
+        MockService.return_value.get = AsyncMock(return_value=MagicMock())
         MockDoc.return_value.create = AsyncMock(return_value=MagicMock(id=1))
 
         with pytest.raises(Exception, match="db error"):
             await create_document(
-                service_id=1,
-                title="Report",
-                primary=False,
-                file=make_upload_file(filename="report.pdf"),
-                context=Context(config=None, session=session, minio=minio, elastic=None),
+                service_id=1, title="Report", primary=False,
+                file=make_upload_file(filename="report.pdf"), context=ctx,
             )
 
-    minio.delete_by_storage_path.assert_awaited_once_with("services/1/abc.pdf")
+    ctx.minio.delete_by_storage_path.assert_awaited_once_with("services/1/abc.pdf")
 
 
-async def test_create_document_empty_filename_raises_422(session, minio):
-    with pytest.raises(HTTPException) as exc_info:
-        await create_document(
-            service_id=1,
-            title="Doc",
-            primary=False,
-            file=make_upload_file(filename=""),
-            context=Context(config=None, session=session, minio=minio, elastic=None),
-        )
-    assert exc_info.value.status_code == 422
+async def test_create_document_minio_cleanup_fails_silently_on_db_error(ctx):
+    ctx.minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path="services/1/abc.pdf"))
+    ctx.minio.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
+    ctx.session.commit.side_effect = Exception("db error")
+
+    with patch("internal.usecases.documents.ServiceAdapter") as MockService, \
+         patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
+        MockService.return_value.get = AsyncMock(return_value=MagicMock())
+        MockDoc.return_value.create = AsyncMock(return_value=MagicMock(id=1))
+
+        # DB error propagates; minio cleanup error is swallowed
+        with pytest.raises(Exception, match="db error"):
+            await create_document(
+                service_id=1, title="Doc", primary=False,
+                file=make_upload_file(filename="report.pdf"), context=ctx,
+            )
+
+    ctx.minio.delete_by_storage_path.assert_awaited_once()
 
 
 # ---------------------------------------------------------------------------
 # update_document
 # ---------------------------------------------------------------------------
 
-async def test_update_document_not_found_raises_404(session, minio):
+async def test_update_document_not_found_raises_404(ctx):
     with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
         MockDoc.return_value.get = AsyncMock(return_value=None)
 
         with pytest.raises(HTTPException) as exc_info:
             await update_document(
-                document_id=99,
-                title="New",
-                primary=None,
-                file=None,
-                context=Context(config=None, session=session, minio=minio, elastic=None),
+                document_id=99, title="New", primary=None, file=None, context=ctx,
             )
 
     assert exc_info.value.status_code == 404
 
 
-async def test_update_document_nothing_to_update_raises_422(session, minio):
-    doc = make_doc()
+async def test_update_document_nothing_to_update_raises_422(ctx):
     with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
-        MockDoc.return_value.get = AsyncMock(return_value=doc)
+        MockDoc.return_value.get = AsyncMock(return_value=make_doc())
 
         with pytest.raises(HTTPException) as exc_info:
             await update_document(
-                document_id=1,
-                title=None,
-                primary=None,
-                file=None,
-                context=Context(config=None, session=session, minio=minio, elastic=None),
+                document_id=1, title=None, primary=None, file=None, context=ctx,
             )
 
     assert exc_info.value.status_code == 422
 
 
-async def test_update_document_happy_path_no_file(session, minio):
-    doc = make_doc(id=1)
-    updated = make_doc(id=1)
+async def test_update_document_empty_filename_raises_422(ctx):
+    with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
+        MockDoc.return_value.get = AsyncMock(return_value=make_doc())
+        with pytest.raises(HTTPException) as exc_info:
+            await update_document(
+                document_id=1, title=None, primary=None,
+                file=make_upload_file(filename=""), context=ctx,
+            )
+    assert exc_info.value.status_code == 422
 
+
+async def test_update_document_happy_path_no_file(ctx):
     with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
         repo = MockDoc.return_value
-        repo.get = AsyncMock(return_value=doc)
-        repo.update = AsyncMock(return_value=updated)
+        repo.get = AsyncMock(return_value=make_doc(id=1))
+        repo.update = AsyncMock(return_value=make_doc(id=1))
 
         result = await update_document(
-            document_id=1,
-            title="New Title",
-            primary=True,
-            file=None,
-            context=Context(config=None, session=session, minio=minio, elastic=None),
+            document_id=1, title="New Title", primary=True, file=None, context=ctx,
         )
 
     assert result == 1
-    session.commit.assert_awaited_once()
-    minio.upload_file.assert_not_called()
+    ctx.session.commit.assert_awaited_once()
+    ctx.minio.upload_file.assert_not_called()
 
 
-async def test_update_document_happy_path_with_new_file_deletes_old(session, minio):
+async def test_update_document_happy_path_with_new_file_deletes_old(ctx):
     old_path = "services/10/old.pdf"
     new_path = "services/10/new.pdf"
-    doc = make_doc(id=1, service_id=10, storage_path=old_path)
-    updated = make_doc(id=1, service_id=10, storage_path=new_path)
-    minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path=new_path))
-    minio.delete_by_storage_path = AsyncMock()
+    ctx.minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path=new_path))
+    ctx.minio.delete_by_storage_path = AsyncMock()
 
     with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
         repo = MockDoc.return_value
-        repo.get = AsyncMock(return_value=doc)
-        repo.update = AsyncMock(return_value=updated)
+        repo.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
+        repo.update = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=new_path))
 
         result = await update_document(
-            document_id=1,
-            title=None,
-            primary=None,
-            file=make_upload_file(filename="new.pdf"),
-            context=Context(config=None, session=session, minio=minio, elastic=None),
+            document_id=1, title=None, primary=None,
+            file=make_upload_file(filename="new.pdf"), context=ctx,
         )
 
     assert result == 1
-    session.commit.assert_awaited_once()
+    ctx.session.commit.assert_awaited_once()
     # Old file cleaned up after successful commit
-    minio.delete_by_storage_path.assert_awaited_once_with(old_path)
+    ctx.minio.delete_by_storage_path.assert_awaited_once_with(old_path)
 
 
-async def test_update_document_db_fails_deletes_new_file(session, minio):
+async def test_update_document_db_fails_deletes_new_file(ctx):
     old_path = "services/10/old.pdf"
     new_path = "services/10/new.pdf"
-    doc = make_doc(id=1, service_id=10, storage_path=old_path)
-    minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path=new_path))
-    minio.delete_by_storage_path = AsyncMock()
-    session.commit.side_effect = Exception("db fail")
+    ctx.minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path=new_path))
+    ctx.minio.delete_by_storage_path = AsyncMock()
+    ctx.session.commit.side_effect = Exception("db fail")
 
     with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
         repo = MockDoc.return_value
-        repo.get = AsyncMock(return_value=doc)
+        repo.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
         repo.update = AsyncMock(return_value=MagicMock(id=1))
 
         with pytest.raises(Exception, match="db fail"):
             await update_document(
-                document_id=1,
-                title=None,
-                primary=None,
-                file=make_upload_file(filename="new.pdf"),
-                context=Context(config=None, session=session, minio=minio, elastic=None),
+                document_id=1, title=None, primary=None,
+                file=make_upload_file(filename="new.pdf"), context=ctx,
             )
 
     # New file removed as compensation; old file NOT deleted
-    minio.delete_by_storage_path.assert_awaited_once_with(new_path)
+    ctx.minio.delete_by_storage_path.assert_awaited_once_with(new_path)
+
+
+async def test_update_document_db_fails_minio_cleanup_fails_silently(ctx):
+    new_path = "services/10/new.pdf"
+    ctx.minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path=new_path))
+    ctx.minio.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
+    ctx.session.commit.side_effect = Exception("db fail")
+
+    with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
+        repo = MockDoc.return_value
+        repo.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path="services/10/old.pdf"))
+        repo.update = AsyncMock(return_value=MagicMock(id=1))
+
+        # DB error propagates; minio cleanup error is swallowed
+        with pytest.raises(Exception, match="db fail"):
+            await update_document(
+                document_id=1, title=None, primary=None,
+                file=make_upload_file(filename="new.pdf"), context=ctx,
+            )
+
+    ctx.minio.delete_by_storage_path.assert_awaited_once_with(new_path)
+
+
+async def test_update_document_old_file_cleanup_fails_silently(ctx):
+    old_path = "services/10/old.pdf"
+    new_path = "services/10/new.pdf"
+    ctx.minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path=new_path))
+    ctx.minio.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
+
+    with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
+        repo = MockDoc.return_value
+        repo.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
+        repo.update = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=new_path))
+
+        # Old file cleanup failure must not propagate
+        result = await update_document(
+            document_id=1, title=None, primary=None,
+            file=make_upload_file(filename="new.pdf"), context=ctx,
+        )
+
+    assert result == 1
+    ctx.minio.delete_by_storage_path.assert_awaited_once_with(old_path)
 
 
 # ---------------------------------------------------------------------------
@@ -290,98 +317,3 @@ async def test_get_document_not_found_raises_404(session):
         with pytest.raises(HTTPException) as exc_info:
             await get_document(99, session)
     assert exc_info.value.status_code == 404
-
-
-# ---------------------------------------------------------------------------
-# Silent failure paths
-# ---------------------------------------------------------------------------
-
-async def test_create_document_minio_cleanup_fails_silently_on_db_error(session, minio):
-    service = MagicMock()
-    upload_result = make_upload_result(storage_path="services/1/abc.pdf")
-    minio.upload_file = AsyncMock(return_value=upload_result)
-    minio.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
-    session.commit.side_effect = Exception("db error")
-
-    with patch("internal.usecases.documents.ServiceAdapter") as MockService, \
-         patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
-        MockService.return_value.get = AsyncMock(return_value=service)
-        MockDoc.return_value.create = AsyncMock(return_value=MagicMock(id=1))
-
-        # DB error propagates; minio cleanup error is swallowed
-        with pytest.raises(Exception, match="db error"):
-            await create_document(
-                service_id=1,
-                title="Doc",
-                primary=False,
-                file=make_upload_file(filename="report.pdf"),
-                context=Context(config=None, session=session, minio=minio, elastic=None),
-            )
-
-    minio.delete_by_storage_path.assert_awaited_once()
-
-
-async def test_update_document_empty_filename_raises_422(session, minio):
-    doc = make_doc(id=1)
-    with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
-        MockDoc.return_value.get = AsyncMock(return_value=doc)
-        with pytest.raises(HTTPException) as exc_info:
-            await update_document(
-                document_id=1,
-                title=None,
-                primary=None,
-                file=make_upload_file(filename=""),
-                context=Context(config=None, session=session, minio=minio, elastic=None),
-            )
-    assert exc_info.value.status_code == 422
-
-
-async def test_update_document_db_fails_minio_cleanup_fails_silently(session, minio):
-    new_path = "services/10/new.pdf"
-    doc = make_doc(id=1, service_id=10, storage_path="services/10/old.pdf")
-    minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path=new_path))
-    minio.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
-    session.commit.side_effect = Exception("db fail")
-
-    with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
-        repo = MockDoc.return_value
-        repo.get = AsyncMock(return_value=doc)
-        repo.update = AsyncMock(return_value=MagicMock(id=1))
-
-        # DB error propagates; minio cleanup error is swallowed
-        with pytest.raises(Exception, match="db fail"):
-            await update_document(
-                document_id=1,
-                title=None,
-                primary=None,
-                file=make_upload_file(filename="new.pdf"),
-                context=Context(config=None, session=session, minio=minio, elastic=None),
-            )
-
-    minio.delete_by_storage_path.assert_awaited_once_with(new_path)
-
-
-async def test_update_document_old_file_cleanup_fails_silently(session, minio):
-    old_path = "services/10/old.pdf"
-    new_path = "services/10/new.pdf"
-    doc = make_doc(id=1, service_id=10, storage_path=old_path)
-    updated = make_doc(id=1, service_id=10, storage_path=new_path)
-    minio.upload_file = AsyncMock(return_value=make_upload_result(storage_path=new_path))
-    minio.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
-
-    with patch("internal.usecases.documents.DocumentAdapter") as MockDoc:
-        repo = MockDoc.return_value
-        repo.get = AsyncMock(return_value=doc)
-        repo.update = AsyncMock(return_value=updated)
-
-        # Old file cleanup failure must not propagate
-        result = await update_document(
-            document_id=1,
-            title=None,
-            primary=None,
-            file=make_upload_file(filename="new.pdf"),
-            context=Context(config=None, session=session, minio=minio, elastic=None),
-        )
-
-    assert result == 1
-    minio.delete_by_storage_path.assert_awaited_once_with(old_path)
