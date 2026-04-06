@@ -9,7 +9,7 @@ services:
       - ../configs/dev_data:/var/lib/postgresql/data
       - ../configs/backup:/var/lib/postgresql/backup
     environment:
-      POSTGRES_DB: ${DB_NAME:-shipgo}
+      POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASS}
 
@@ -23,7 +23,7 @@ services:
       - ../configs/prod_data:/var/lib/postgresql/data
       - ../configs/backup:/var/lib/postgresql/backup
     environment:
-      POSTGRES_DB: ${DB_NAME:-shipgo}
+      POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASS}
 
@@ -45,7 +45,7 @@ services:
     container_name: back_dev
     build: 
       context: ..
-      dockerfile: ./deployments/Dockerfile.back.dev
+      dockerfile: back/deployments/Dockerfile.dev
     command: dev
     restart: unless-stopped
     ports:
@@ -59,7 +59,7 @@ services:
     environment:
       DB_HOST:  ${DB_HOST:-postgres-dev}
       DB_PORT:  ${DB_PORT:-5432}
-      DB_NAME:  ${DB_NAME:-shipgo}
+      DB_NAME:  ${DB_NAME}
       DB_USER:  ${DB_USER:-postgres}
       DB_PASS:  ${DB_PASS}
       LOG_FILE: ${LOG_FILE}
@@ -72,7 +72,7 @@ services:
     container_name: back_prod
     build: 
       context: ..
-      dockerfile: ./deployments/Dockerfile.back.prod
+      dockerfile: back/deployments/Dockerfile.prod
     command: prod
     restart: unless-stopped
     ports:
@@ -84,7 +84,7 @@ services:
     environment:
       DB_HOST:  ${DB_HOST:-postgres-prod}
       DB_PORT:  ${DB_PORT:-5432}
-      DB_NAME:  ${DB_NAME:-shipgo}
+      DB_NAME:  ${DB_NAME}
       DB_USER:  ${DB_USER:-postgres}
       DB_PASS:  ${DB_PASS}
       LOG_FILE: ${LOG_FILE}
@@ -120,7 +120,7 @@ services:
     container_name: front_dev
     build:
       context: ..
-      dockerfile: deployments/Dockerfile.front.dev
+      dockerfile: front/deployments/Dockerfile.dev
     ports:
       - "3000:3000"
     environment:
@@ -136,7 +136,7 @@ services:
     container_name: front_prod
     build:
       context: ..
-      dockerfile: deployments/Dockerfile.front.prod
+      dockerfile: front/deployments/Dockerfile.prod
     ports:
       - "3001:3000"
     environment:

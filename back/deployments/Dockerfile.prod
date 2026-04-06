@@ -5,7 +5,7 @@ WORKDIR /app
 RUN pip install -U pip
 RUN pip install pipenv
 
-COPY back/Pipfile* .
+COPY /back/Pipfile* .
 RUN pipenv sync 
 
 EXPOSE 8000

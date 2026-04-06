@@ -26,7 +26,7 @@ reindex:
 	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run python -m cmd.reindex
 
 test:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run pytest tests/ -v -p no:debugging
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run pytest -c /app/pyproject.toml tests/ -v -p no:debugging
 
 coverage:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run pytest tests/ -p no:debugging --cov=internal --cov-report=term-missing
+	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run pytest -c /app/pyproject.toml tests/ -p no:debugging --cov=internal --cov-report=term-missing
