@@ -1,0 +1,43 @@
+services:
+  postgres:
+    container_name: postgres_dev
+    volumes:
+      - ../configs/dev_data:/var/lib/postgresql/data
+      - ../configs/backup:/var/lib/postgresql/backup
+
+  back:
+    container_name: back_dev
+    build:
+      args:
+        DEV: "true"
+    command: dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      elastic:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASS: ${DB_PASS}
+      LOG_FILE: ${LOG_FILE}
+      MINIO_URL: ${MINIO_URL:-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
+
+  front:
+    container_name: front_dev
+    build:
+      target: dev
+    ports:
+      - "3000:3000"
+    environment:
+      SERVER_URL: ${SERVER_URL:-http://localhost:8000}
+    volumes:
+      - /app/node_modules
+      - /app/.next

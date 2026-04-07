@@ -1,32 +1,31 @@
-up:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up $(app)
-
-upd:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up -d $(app)
+env ?= dev
+DC = docker compose --env-file=configs/.env \
+	-f deployments/docker-compose.yml \
+	-f deployments/docker-compose.$(env).yml
 
 build:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml up --build $(app)
+	$(DC) up --build $(app)
 
-down:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml down $(app)
+up:
+	$(DC) up $(app)
 
-migrate_in_docker:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run alembic revision --autogenerate -m "$(m)"
+start:
+	$(DC) up -d $(app)
 
-apply_in_docker:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run alembic upgrade head
+stop:
+	$(DC) stop $(app)
 
 migrate:
-	alembic revision --autogenerate -m "$(m)"
+	$(DC) exec back pipenv run alembic revision --autogenerate -m "$(m)"
 
 apply:
-	alembic upgrade head
+	$(DC) exec back pipenv run alembic upgrade head
 
 reindex:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run python -m cmd.reindex
+	$(DC) exec back pipenv run python -m cmd.reindex
 
 test:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run pytest -c /app/pyproject.toml tests/ -v -p no:debugging
+	$(DC) exec back pipenv run pytest -c /app/pyproject.toml tests/ -v -p no:debugging
 
 coverage:
-	docker compose --env-file=configs/.env -f deployments/docker-compose.yml exec back_dev pipenv run pytest -c /app/pyproject.toml tests/ -p no:debugging --cov=internal --cov-report=term-missing
+	$(DC) exec back pipenv run pytest -c /app/pyproject.toml tests/ -p no:debugging --cov=internal --cov-report=term-missing

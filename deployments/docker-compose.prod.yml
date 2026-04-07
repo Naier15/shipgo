@@ -1,0 +1,29 @@
+services:
+  postgres:
+    container_name: postgres_prod
+    volumes:
+      - ../configs/prod_data:/var/lib/postgresql/data
+      - ../configs/backup:/var/lib/postgresql/backup
+
+  back:
+    container_name: back_prod
+    command: prod
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASS: ${DB_PASS}
+      LOG_FILE: ${LOG_FILE}
+
+  front:
+    container_name: front_prod
+    build:
+      target: prod
+      args:
+        SERVER_URL: ${SERVER_URL:-http://localhost:8000}
+    ports:
+      - "3001:3000"
