@@ -1,23 +1,12 @@
 services:
   postgres:
+    container_name: postgres_dev
     volumes:
       - ../configs/dev_data:/var/lib/postgresql/data
       - ../configs/backup:/var/lib/postgresql/backup
 
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    restart: unless-stopped
-    ports:
-      - "8001:80"
-    volumes:
-      - ../configs/pgadmin:/var/lib/pgadmin
-      - ../configs/pgadmin/backup:/var/lib/pgadmin/backup
-      - ../configs/pgadmin/servers.json:/pgadmin4/servers.json:ro
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${DB_PASS}
-
   back:
+    container_name: back_dev
     build:
       args:
         DEV: "true"
@@ -42,6 +31,7 @@ services:
       ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
 
   front:
+    container_name: front_dev
     build:
       target: dev
     ports:

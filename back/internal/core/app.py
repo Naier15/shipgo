@@ -13,6 +13,8 @@ from pkg.minio import Minio, get_minio
 from pkg.postgres import Postgres
 
 
+ENV_PATH = '/configs/.env'
+
 ELASTIC_INDEX = {
     "settings": {
         "analysis": {
@@ -98,7 +100,7 @@ ELASTIC_INDEX = {
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Настройки окружения
-    Config.configure('configs/.env')
+    Config.configure(ENV_PATH)
     config = get_config()
     app.state.config = config
     
@@ -141,7 +143,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    Config.configure('configs/.env')
+    Config.configure(ENV_PATH)
     config = get_config()
 
     app = FastAPI(

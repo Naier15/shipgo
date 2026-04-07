@@ -16,7 +16,22 @@ services:
       timeout: 5s
       retries: 10
 
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    ports:
+      - "8001:80"
+    volumes:
+      - ../configs/pgadmin:/var/lib/pgadmin
+      - ../configs/pgadmin/backup:/var/lib/pgadmin/backup
+      - ../configs/pgadmin/servers.json:/pgadmin4/servers.json
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${DB_PASS}
+
   minio:
+    container_name: minio
     image: minio/minio:latest
     restart: unless-stopped
     ports:
@@ -35,6 +50,7 @@ services:
       retries: 10
 
   elastic:
+    container_name: elastic
     image: docker.elastic.co/elasticsearch/elasticsearch:8.14.3
     restart: unless-stopped
     ports:
@@ -60,6 +76,7 @@ services:
       - "8000:8000"
     volumes:
       - ../back:/app
+      - ../configs:/configs
 
   front:
     build:

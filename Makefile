@@ -1,19 +1,19 @@
-ENV ?= dev
-DC   = docker compose --env-file=configs/.env \
-       -f deployments/docker-compose.yml \
-       -f deployments/docker-compose.$(ENV).yml
+env ?= dev
+DC = docker compose --env-file=configs/.env \
+	-f deployments/docker-compose.yml \
+	-f deployments/docker-compose.$(env).yml
 
 build:
-	$(DC) up --build
+	$(DC) up --build $(app)
 
 up:
-	$(DC) up
+	$(DC) up $(app)
 
 start:
-	$(DC) up -d
+	$(DC) up -d $(app)
 
 stop:
-	$(DC) stop
+	$(DC) stop $(app)
 
 migrate:
 	$(DC) exec back pipenv run alembic revision --autogenerate -m "$(m)"
