@@ -7,25 +7,25 @@
 
 ```bash
 make up           # dev (по умолчанию)
-make up ENV=prod  # прод
+make up env=prod  # прод
 ```
 
 Запуск в фоне:
 ```bash
 make start
-make start ENV=prod
+make start env=prod
 ```
 
 Пересборка образов:
 ```bash
 make build
-make build ENV=prod
+make build env=prod
 ```
 
 Остановка:
 ```bash
 make stop         # остановить контейнеры
-make stop ENV=prod
+make stop env=prod
 ```
 
 ## Миграции
