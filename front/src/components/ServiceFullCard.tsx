@@ -6,7 +6,8 @@ import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
 import { telHref } from "@/lib/utils";
-import { Building2, FileImage, Phone, Tag, X } from "lucide-react";
+import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
+import { Building2, FileImage, Phone, Tag } from "lucide-react";
 
 function documentImageSrc(doc: Document | undefined): string | undefined {
   const path = documentStoragePath(doc);
@@ -25,15 +26,6 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
       service.documents.find((d) => d.primary) ?? service.documents[0] ?? undefined;
     setSelectedDoc(next);
   }, [service.id]);
-
-  useEffect(() => {
-    if (!fullscreenOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFullscreenOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fullscreenOpen]);
 
   const selectedSrc = documentImageSrc(selectedDoc);
 
@@ -131,35 +123,11 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
         </div>
 
         {fullscreenOpen && selectedSrc ? (
-          <div
-            className="fixed inset-0 z-200 flex flex-col bg-black/95"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Просмотр документа"
-          >
-            <div className="flex shrink-0 justify-end p-3">
-              <button
-                type="button"
-                onClick={() => setFullscreenOpen(false)}
-                className="rounded-full p-2 text-w-first transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
-                aria-label="Закрыть"
-              >
-                <X className="size-7" />
-              </button>
-            </div>
-            <button
-              type="button"
-              className="flex min-h-0 flex-1 items-center justify-center p-4"
-              onClick={() => setFullscreenOpen(false)}
-              aria-label="Закрыть просмотр"
-            >
-              <img
-                src={selectedSrc}
-                alt={selectedDoc?.title ?? ""}
-                className="max-h-[calc(100dvh-5rem)] max-w-full object-contain"
-              />
-            </button>
-          </div>
+          <DocumentFullscreenViewer
+            src={selectedSrc}
+            alt={selectedDoc?.title ?? ""}
+            onClose={() => setFullscreenOpen(false)}
+          />
         ) : null}
         {service.documents.length > 0 ? (
           <ul className="flex flex-wrap gap-3">
