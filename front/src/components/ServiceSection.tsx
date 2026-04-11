@@ -2,7 +2,7 @@
 
 import { PanelLeftClose, PanelRightClose } from 'lucide-react';
 import { Button } from "@/ui/button";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import ServiceModal from '@/components/ServiceModal';
 import ServiceCard from '@/components/ServiceCard';
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -32,6 +32,7 @@ export type Service = {
 
 const ServiceSection = (
   props: {
+    scrollRef: RefObject<HTMLDivElement | null>;
     isCategoriesOpen: boolean;
     onCategoriesClick: () => void;
     isFiltersOpen: boolean;
@@ -82,7 +83,8 @@ const ServiceSection = (
   // Дозапрашиваем услугу при достижению конца страницы
   useEffect(() => {
     const node = loadMoreRef.current;
-    if (!node || !hasNextPage) return;
+    const root = props.scrollRef.current;
+    if (!node || !hasNextPage || !root) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -91,42 +93,45 @@ const ServiceSection = (
           fetchNextPage();
         }
       },
-      { root: null, rootMargin: "200px", threshold: 0.1 }
+      { root, rootMargin: "200px", threshold: 0.1 }
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, props.scrollRef, cards.length]);
   // Дозапрашиваем услугу при достижению конца страницы
 
 
-  if (isLoading) return <div className="text-center">Загружаем услуги...</div>;
-  if (error) return <div>Произошла ошибка. Попробуйте позже</div>;
-  if (cards.length === 0) return <div>По вашему запросу ничего не найдено</div>;
-
   return (
-    <section className="bg-b-second border-t border-y-hover/80 rounded-xl">
-      <div className="sticky top-0 z-40 flex justify-between">
-        {
-          props.isCategoriesOpen ? (
-            <div className="w-8 h-8 m-5 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
-              <PanelLeftClose
-                strokeWidth="2px"
-                onClick={props.onCategoriesClick}
-                className="cursor-pointer w-full h-full m-auto text-y-first hover:text-y-hover"
-              />
-            </div>
-          ) : (
-            (!props.isMobile || !props.isFiltersOpen) && <Button
-              onClick={props.onCategoriesClick}
-              className={`cursor-pointer relative m-3 text-y-first border rounded-br-3xl border-y-hover hover:text-b-first hover:bg-y-first`}
-            >
-              Категории
-            </Button>
-          )
-        }
+    <section className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-t-xl border-t border-y-hover/80 bg-b-second">
+      {/* Панель внутри скролла + sticky: карточки реально проходят под ней, прозрачный фон их показывает */}
+      <div
+        ref={props.scrollRef}
+        className={`relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] ${(props.isCategoriesOpen || props.isFiltersOpen) && "overflow-x-hidden"}`}
+      >
+        <div className="pointer-events-none sticky top-0 z-40 flex shrink-0 justify-between bg-transparent">
+          <div className="pointer-events-auto">
+            {
+              props.isCategoriesOpen ? (
+                <div className="m-5 flex h-8 w-8 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
+                  <PanelLeftClose
+                    strokeWidth="2px"
+                    onClick={props.onCategoriesClick}
+                    className="m-auto h-full w-full cursor-pointer text-y-first hover:text-y-hover"
+                  />
+                </div>
+              ) : (
+                (!props.isMobile || !props.isFiltersOpen) && <Button
+                  onClick={props.onCategoriesClick}
+                  className={`relative m-3 cursor-pointer rounded-br-3xl border border-y-hover text-y-first hover:bg-y-first hover:text-b-first`}
+                >
+                  Категории
+                </Button>
+              )
+            }
+          </div>
 
-        {/* {
+          {/* {
           props.isFiltersOpen ? (
             <div className="w-10 h-10 m-5 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
               <PanelRightClose
@@ -144,21 +149,33 @@ const ServiceSection = (
             </Button>
           )
         } */}
-      </div>
-
-      <div className={`container mx-auto px-25`}>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {cards.map((card, index) => (
-            <ServiceCard
-              key={index}
-              service={card}
-              index={index}
-              onClick={() => handleCardClick(card)}
-            />
-          ))}
         </div>
-        <div ref={loadMoreRef} className="h-10" />
-        {isFetchingNextPage && <div className="py-4 text-center">Loading...</div>}
+
+        {isLoading && (
+          <div className="py-8 text-center">Загружаем услуги...</div>
+        )}
+        {error && (
+          <div className="py-8 text-center">Произошла ошибка. Попробуйте позже</div>
+        )}
+        {!isLoading && !error && cards.length === 0 && (
+          <div className="py-8 text-center">По вашему запросу ничего не найдено</div>
+        )}
+        {!isLoading && !error && cards.length > 0 && (
+          <div className="container mx-auto px-25">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {cards.map((card, index) => (
+                <ServiceCard
+                  key={index}
+                  service={card}
+                  index={index}
+                  onClick={() => handleCardClick(card)}
+                />
+              ))}
+            </div>
+            <div ref={loadMoreRef} className="h-10" />
+            {isFetchingNextPage && <div className="py-4 text-center">Loading...</div>}
+          </div>
+        )}
       </div>
 
       <ServiceModal

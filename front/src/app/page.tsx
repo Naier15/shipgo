@@ -41,8 +41,32 @@ export default function Home() {
     };
   }, []);
 
+  // На мобильных браузерах иначе скроллится весь document (резиновая прокрутка тянет navbar).
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const prev = {
+      htmlOverflow: html.style.overflow,
+      bodyOverflow: body.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverscroll: body.style.overscrollBehavior,
+    };
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehavior = "none";
+
+    return () => {
+      html.style.overflow = prev.htmlOverflow;
+      body.style.overflow = prev.bodyOverflow;
+      html.style.overscrollBehavior = prev.htmlOverscroll;
+      body.style.overscrollBehavior = prev.bodyOverscroll;
+    };
+  }, []);
+
   return (
-    <div className="h-screen flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-0 flex min-h-0 flex-col overflow-hidden bg-b-first">
       {/* Navbar */}
       <Navbar
         isScrolled={isScrolled}
@@ -54,7 +78,7 @@ export default function Home() {
         }}
       />
 
-      <div className="flex flex-1 mt-1 overflow-hidden bg-b-second">
+      <div className="flex min-h-0 flex-1 mt-1 overflow-x-hidden bg-b-second">
         {/* Категории */}
         <CategoriesSidebar
           isOpen={isCategoriesOpen}
@@ -62,12 +86,10 @@ export default function Home() {
           onClose={() => setIsCategoriesOpen(false)}
         />
 
-        {/* ОСНОВНОЙ КОНТЕНТ */}
-        <div
-          ref={contentRef}
-          className={`flex-1 overflow-y-auto ${(isCategoriesOpen || isFiltersOpen) && "overflow-x-hidden"}`}
-        >
+        {/* ОСНОВНОЙ КОНТЕНТ: скролл только внутри ServiceSection */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden">
           <ServiceSection
+            scrollRef={contentRef}
             isCategoriesOpen={isCategoriesOpen}
             onCategoriesClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
             isFiltersOpen={isFiltersOpen}
