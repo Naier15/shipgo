@@ -6,7 +6,7 @@ import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
 import { telHref } from "@/lib/utils";
-import { Building2, FileImage, Phone, Tag } from "lucide-react";
+import { Building2, FileImage, Phone, Tag, X } from "lucide-react";
 
 function documentImageSrc(doc: Document | undefined): string | undefined {
   const path = documentStoragePath(doc);
@@ -18,6 +18,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
   const [selectedDoc, setSelectedDoc] = useState<Document | undefined>(() =>
     service.documents.find((d) => d.primary) ?? service.documents[0] ?? undefined,
   );
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
 
   useEffect(() => {
     const next =
@@ -25,9 +26,20 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
     setSelectedDoc(next);
   }, [service.id]);
 
+  useEffect(() => {
+    if (!fullscreenOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullscreenOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreenOpen]);
+
+  const selectedSrc = documentImageSrc(selectedDoc);
+
   return (
     <article className="relative overflow-hidden rounded-3xl border-2 border-y-hover/80 bg-b-first">
-      <div className="h-1.5 bg-gradient-to-r from-y-first/10 via-y-first to-y-first/10" aria-hidden />
+      <div className="h-1.5 bg-linear-to-r from-y-first/10 via-y-first to-y-first/10" aria-hidden />
 
       <div className="relative grid grid-cols-5 items-stretch gap-6 px-6 pb-4 pt-10">
         <div className="col-span-2">
@@ -97,10 +109,58 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
           Документы
         </h2>
         <div className="mb-3">
-          <div className="overflow-hidden rounded-2xl border border-y-hover/30 bg-b-second/50">
-            <Photo document={selectedDoc} />
-          </div>
+          {selectedSrc ? (
+            <button
+              type="button"
+              onClick={() => setFullscreenOpen(true)}
+              className="group relative w-full overflow-hidden rounded-2xl border border-y-hover/30 bg-b-second/50 text-left outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-y-first"
+              aria-label="Открыть документ на весь экран"
+            >
+              <Photo document={selectedDoc} />
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20 group-focus-visible:bg-black/25">
+                <span className="rounded-full bg-b-first/90 px-3 py-1.5 text-[10px] font-medium text-y-first opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  На весь экран
+                </span>
+              </span>
+            </button>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-y-hover/30 bg-b-second/50">
+              <Photo document={selectedDoc} />
+            </div>
+          )}
         </div>
+
+        {fullscreenOpen && selectedSrc ? (
+          <div
+            className="fixed inset-0 z-200 flex flex-col bg-black/95"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Просмотр документа"
+          >
+            <div className="flex shrink-0 justify-end p-3">
+              <button
+                type="button"
+                onClick={() => setFullscreenOpen(false)}
+                className="rounded-full p-2 text-w-first transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
+                aria-label="Закрыть"
+              >
+                <X className="size-7" />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="flex min-h-0 flex-1 items-center justify-center p-4"
+              onClick={() => setFullscreenOpen(false)}
+              aria-label="Закрыть просмотр"
+            >
+              <img
+                src={selectedSrc}
+                alt={selectedDoc?.title ?? ""}
+                className="max-h-[calc(100dvh-5rem)] max-w-full object-contain"
+              />
+            </button>
+          </div>
+        ) : null}
         {service.documents.length > 0 ? (
           <ul className="flex flex-wrap gap-3">
             {service.documents.map((doc) => {
