@@ -102,9 +102,6 @@ const CategoriesSidebar = (
     setCategories(data);
   }, [data]);
 
-  if (isLoading) return <div>Загружаем категории...</div>;
-  if (error && categories.length === 0) return <div>Error</div>;
-
   return (
     <div
       className="overflow-hidden shadow-y-first shadow-lg z-1 rounded-xl transition-all duration-300"

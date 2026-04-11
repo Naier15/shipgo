@@ -19,7 +19,8 @@ const Logo = () => {
     let intervalId: ReturnType<typeof setInterval> | null = null;
     let appRef: Application | null = null;
 
-    const WIDTH = 60;
+    const WIDTH = 50;
+    const HEIGHT = 30;
     const resolution = Math.min(
       typeof window !== "undefined" ? window.devicePixelRatio : 1,
       3
@@ -30,7 +31,7 @@ const Logo = () => {
       try {
         await application.init({
           width: WIDTH,
-          height: WIDTH,
+          height: HEIGHT,
           background: 0x000000,
           backgroundAlpha: 0,
           antialias: true,
@@ -71,12 +72,18 @@ const Logo = () => {
 
       const armatureData = armatureDisplay.armature.armatureData;
       const origWidth = armatureData.aabb.width;
-      const scale = WIDTH / origWidth;
+      const origHeight = armatureData.aabb.height;
+      const scale = Math.min(WIDTH / origWidth, HEIGHT / origHeight);
       armatureDisplay.scale.set(scale);
 
-      armatureDisplay.x = WIDTH / 2;
-      armatureDisplay.y = WIDTH / 2;
+      armatureDisplay.position.set(0, 0);
       application.stage.addChild(armatureDisplay);
+
+      // Выравниваем по фактическим границам отрисовки: центр по X, низ графики — на нижней кромке канваса.
+      const b = armatureDisplay.getBounds();
+      const dx = WIDTH / 2 - (b.minX + b.maxX) / 2;
+      const dy = HEIGHT - b.maxY;
+      armatureDisplay.position.set(dx, dy);
 
       intervalId = setInterval(() => {
         armatureDisplay.animation.play("animtion0", 1);

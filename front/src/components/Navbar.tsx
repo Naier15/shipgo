@@ -110,16 +110,16 @@ const Navbar = (props: NavbarProps) => {
           </div>
 
           {/* Мобильное меню (мобилки и планшеты) */}
-          <div className="flex mx-2">
+          <div className="flex mx-2 lg:hidden">
             <button
-              className="lg:hidden text-y-first p-2"
+              className="text-y-first p-2"
               onClick={() => setMobileSearchOpen(!isMobileSearchOpen)}
             >
               {isMobileSearchOpen ? <X size={24} /> : <Search size={24} />}
             </button>
 
             <button
-              className="lg:hidden text-y-first p-2"
+              className="text-y-first p-2"
               onClick={() => setBurgerMenuOpen(!isBurgerMenuOpen)}
             >
               {isBurgerMenuOpen ? <X size={24} /> : <Menu size={24} />}

@@ -54,7 +54,7 @@ export default function Home() {
         }}
       />
 
-      <div className="flex flex-1 mt-2 overflow-hidden bg-b-second">
+      <div className="flex flex-1 mt-1 overflow-hidden bg-b-second">
         {/* Категории */}
         <CategoriesSidebar
           isOpen={isCategoriesOpen}
