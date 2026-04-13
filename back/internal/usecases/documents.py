@@ -8,9 +8,9 @@ from internal.adapters.document import Document as DocumentAdapter
 from internal.adapters.service import Service as ServiceAdapter
 from internal.core.context import Context
 from internal.dto.document import DocumentR
-from pkg.minio import Minio
 
-ALLOWED_DOCUMENT_TYPES = {"png", "jpg", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx"}
+
+ALLOWED_DOCUMENT_TYPES = {"png", "jpg", "pdf"}
 DOCUMENTS_BUCKET = "services"
 
 

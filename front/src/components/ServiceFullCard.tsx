@@ -7,12 +7,20 @@ import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
-import { Building2, FileImage, Phone, Tag } from "lucide-react";
+import { Building2, FileImage, FileText, Phone, Tag } from "lucide-react";
 
 function documentImageSrc(doc: Document | undefined): string | undefined {
   const path = documentStoragePath(doc);
   if (!path) return undefined;
   return apiUrl(`/v1/documents/files?storage_path=${encodeURIComponent(path)}`);
+}
+
+function isPdfDocument(doc: Document | undefined): boolean {
+  if (!doc) return false;
+  const type = (doc.type ?? "").toLowerCase();
+  if (type.includes("pdf")) return true;
+  const path = (documentStoragePath(doc) ?? "").toLowerCase();
+  return path.endsWith(".pdf");
 }
 
 const ServiceFullCard = ({ service }: { service: Service }) => {
@@ -28,6 +36,20 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
   }, [service.id]);
 
   const selectedSrc = documentImageSrc(selectedDoc);
+  const selectedIsPdf = isPdfDocument(selectedDoc);
+  const selectedDocIndex = service.documents.findIndex((doc) => doc.id === selectedDoc?.id);
+  const hasPrevDoc = selectedDocIndex > 0;
+  const hasNextDoc = selectedDocIndex >= 0 && selectedDocIndex < service.documents.length - 1;
+
+  const openPrevDoc = () => {
+    if (!hasPrevDoc) return;
+    setSelectedDoc(service.documents[selectedDocIndex - 1]);
+  };
+
+  const openNextDoc = () => {
+    if (!hasNextDoc) return;
+    setSelectedDoc(service.documents[selectedDocIndex + 1]);
+  };
 
   return (
     <article className="relative overflow-hidden rounded-3xl border-2 border-y-hover/80 bg-b-first">
@@ -108,7 +130,19 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
               className="group relative w-full overflow-hidden rounded-2xl border border-y-hover/30 bg-b-second/50 text-left outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-y-first"
               aria-label="Открыть документ на весь экран"
             >
-              <Photo document={selectedDoc} />
+              {selectedIsPdf ? (
+                fullscreenOpen ? (
+                  <div className="h-112 w-full rounded-xl bg-b-second/70" aria-hidden />
+                ) : (
+                  <iframe
+                    src={selectedSrc}
+                    title={selectedDoc?.title || "PDF документ"}
+                    className="h-112 w-full rounded-xl pointer-events-none"
+                  />
+                )
+              ) : (
+                <Photo document={selectedDoc} />
+              )}
               <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20 group-focus-visible:bg-black/25">
                 <span className="rounded-full bg-b-first/90 px-3 py-1.5 text-[10px] font-medium text-y-first opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   На весь экран
@@ -126,9 +160,14 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
           <DocumentFullscreenViewer
             src={selectedSrc}
             alt={selectedDoc?.title ?? ""}
+            hasPrev={hasPrevDoc}
+            hasNext={hasNextDoc}
+            onPrev={openPrevDoc}
+            onNext={openNextDoc}
             onClose={() => setFullscreenOpen(false)}
           />
         ) : null}
+        
         {service.documents.length > 0 ? (
           <ul className="flex flex-wrap gap-3">
             {service.documents.map((doc) => {
@@ -147,11 +186,17 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                       }`}
                   >
                     {src ? (
-                      <img
-                        src={src}
-                        alt=""
-                        className="h-20 w-20 object-cover sm:h-24 sm:w-24"
-                      />
+                      isPdfDocument(doc) ? (
+                        <div className="flex h-20 w-20 items-center justify-center bg-b-second text-y-first sm:h-24 sm:w-24">
+                          <FileText className="size-7" />
+                        </div>
+                      ) : (
+                        <img
+                          src={src}
+                          alt=""
+                          className="h-20 w-20 object-cover sm:h-24 sm:w-24"
+                        />
+                      )
                     ) : (
                       <div className="flex h-20 w-20 items-center justify-center bg-b-second text-xs text-w-second sm:h-24 sm:w-24">
                         —

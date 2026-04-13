@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { X, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;
@@ -17,6 +17,10 @@ const ZOOM_FACTOR = 1.15;
 type DocumentFullscreenViewerProps = {
   src: string;
   alt: string;
+  hasPrev?: boolean;
+  hasNext?: boolean;
+  onPrev?: () => void;
+  onNext?: () => void;
   onClose: () => void;
 };
 
@@ -31,6 +35,10 @@ function useDocumentBody(): HTMLElement | null {
 export default function DocumentFullscreenViewer({
   src,
   alt,
+  hasPrev = false,
+  hasNext = false,
+  onPrev,
+  onNext,
   onClose,
 }: DocumentFullscreenViewerProps) {
   const [scale, setScale] = useState(1);
@@ -46,6 +54,7 @@ export default function DocumentFullscreenViewer({
   const pointerLastRef = useRef<{ x: number; y: number } | null>(null);
   const draggingPointerRef = useRef(false);
   const portalEl = useDocumentBody();
+  const isPdf = decodeURIComponent(src).toLowerCase().includes(".pdf");
 
   useEffect(() => {
     scaleRef.current = scale;
@@ -109,10 +118,12 @@ export default function DocumentFullscreenViewer({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft" && hasPrev) onPrev?.();
+      if (e.key === "ArrowRight" && hasNext) onNext?.();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [hasNext, hasPrev, onClose, onNext, onPrev]);
 
   const zoomIn = useCallback(() => {
     const vp = viewportRef.current;
@@ -243,32 +254,40 @@ export default function DocumentFullscreenViewer({
     >
       <div className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 bg-black/95 pb-2">
         <div className="flex min-w-0 flex-1 items-center gap-1">
-          <button
-            type="button"
-            onClick={zoomOut}
-            disabled={scale <= MIN_SCALE}
-            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-w-first transition-colors hover:bg-white/10 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
-            aria-label="Уменьшить"
-          >
-            <ZoomOut className="size-6" />
-          </button>
-          <button
-            type="button"
-            onClick={resetView}
-            className="min-h-11 shrink-0 rounded-full px-3 text-sm text-w-first transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
-            aria-label="Сбросить масштаб и положение"
-          >
-            {Math.round(scale * 100)}%
-          </button>
-          <button
-            type="button"
-            onClick={zoomIn}
-            disabled={scale >= MAX_SCALE}
-            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-w-first transition-colors hover:bg-white/10 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
-            aria-label="Увеличить"
-          >
-            <ZoomIn className="size-6" />
-          </button>
+          {isPdf ? (
+            <span className="rounded-full px-3 py-2 text-sm text-w-first/80">
+              PDF
+            </span>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={zoomOut}
+                disabled={scale <= MIN_SCALE}
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-w-first transition-colors hover:bg-white/10 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
+                aria-label="Уменьшить"
+              >
+                <ZoomOut className="size-6" />
+              </button>
+              <button
+                type="button"
+                onClick={resetView}
+                className="min-h-11 shrink-0 rounded-full px-3 text-sm text-w-first transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
+                aria-label="Сбросить масштаб и положение"
+              >
+                {Math.round(scale * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={zoomIn}
+                disabled={scale >= MAX_SCALE}
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-w-first transition-colors hover:bg-white/10 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
+                aria-label="Увеличить"
+              >
+                <ZoomIn className="size-6" />
+              </button>
+            </>
+          )}
         </div>
         <button
           type="button"
@@ -283,32 +302,60 @@ export default function DocumentFullscreenViewer({
         </button>
       </div>
 
-      <div ref={viewportRef} className="relative z-0 min-h-0 flex-1 touch-none overflow-hidden">
-        <div
-          ref={gestureSurfaceRef}
-          role="presentation"
-          className={`flex h-full w-full items-center justify-center ${scale > MIN_SCALE ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
-          style={{
-            transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
-            transformOrigin: "0 0",
-            touchAction: "none",
-          }}
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={onTouchEnd}
-          onTouchCancel={onTouchEnd}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        >
-          <img
+      <div ref={viewportRef} className={`relative z-0 min-h-0 flex-1 ${isPdf ? "overflow-auto" : "touch-none overflow-hidden"}`}>
+        {hasPrev ? (
+          <button
+            type="button"
+            onClick={onPrev}
+            className="absolute top-1/2 left-2 z-20 -translate-y-1/2 rounded-full bg-black/50 p-2 text-w-first transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
+            aria-label="Предыдущий документ"
+          >
+            <ChevronLeft className="size-6" />
+          </button>
+        ) : null}
+        {hasNext ? (
+          <button
+            type="button"
+            onClick={onNext}
+            className="absolute top-1/2 right-2 z-20 -translate-y-1/2 rounded-full bg-black/50 p-2 text-w-first transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
+            aria-label="Следующий документ"
+          >
+            <ChevronRight className="size-6" />
+          </button>
+        ) : null}
+        {isPdf ? (
+          <iframe
             src={src}
-            alt={alt}
-            draggable={false}
-            className="max-h-[calc(100dvh-8rem)] max-w-[min(100%,100vw)] select-none object-contain"
+            title={alt || "PDF документ"}
+            className="h-full w-full rounded-xl bg-white"
           />
-        </div>
+        ) : (
+          <div
+            ref={gestureSurfaceRef}
+            role="presentation"
+            className={`flex h-full w-full items-center justify-center ${scale > MIN_SCALE ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+            style={{
+              transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
+              transformOrigin: "0 0",
+              touchAction: "none",
+            }}
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+            onTouchCancel={onTouchEnd}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+          >
+            <img
+              src={src}
+              alt={alt}
+              draggable={false}
+              className="max-h-[calc(100dvh-8rem)] max-w-[min(100%,100vw)] select-none object-contain"
+            />
+          </div>
+        )}
       </div>
     </div>
   );
