@@ -1,0 +1,27 @@
+import {
+  Anchor,
+  Barrel,
+  CircleHelp,
+  Handshake,
+  Package,
+  Radio,
+  Sailboat,
+  Search,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+
+export const CATEGORY_ICON_BY_ID: Record<number, LucideIcon> = {
+  1: Anchor, // Бункеровка
+  2: Handshake, // Услуги специалистов
+  3: Wrench, // Ремонт
+  4: Barrel, // Танки
+  5: Radio, // Радио
+  6: Search, // Сюрвей
+  7: Sailboat, // Маломерные суда
+  8: Package, // Запчасти
+  9: Users, // Крюинг
+};
+
+export const DEFAULT_CATEGORY_ICON = CircleHelp;

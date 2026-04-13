@@ -5,32 +5,20 @@ import CategoriesSection from "./CategoriesSection";
 import { useQuery } from "@tanstack/react-query";
 import { apiUrl } from "@/lib/api";
 import { Button } from "@/ui/button";
+import { CATEGORY_ICON_BY_ID, DEFAULT_CATEGORY_ICON } from "@/lib/categoryIcons";
 
 export type Category = {
   id: number;
   title: string;
 }
 
-const Categories = [
-  "Бункеровка",
-  "Услуги специалистов",
-  "Ремонт",
-  "Танки",
-  "Радио",
-  "Сюрвей",
-  "Маломерные суда",
-  "Запчасти",
-  "Крюинг",
-];
-
-
 const CategoriesSidebar = (
   props: {
     isOpen: boolean;
     isMobile: boolean;
     onClose: () => void;
-    appliedCategoryIds: number[] | null;
-    onApply: (categoryIds: number[]) => void;
+    appliedCategoryIds?: number[] | null;
+    onApply?: (categoryIds: number[]) => void;
   }
 ) => {
   const sidebarWidth = props.isMobile ? "80vw" : 280;
@@ -105,10 +93,11 @@ const CategoriesSidebar = (
 
     setCategories(data);
     const availableIds = data.map((category) => category.id);
+    const appliedCategoryIds = props.appliedCategoryIds ?? null;
 
     setSelectedCategoryIds((previousIds) => {
-      if (props.appliedCategoryIds !== null) {
-        return props.appliedCategoryIds.filter((id) => availableIds.includes(id));
+      if (appliedCategoryIds !== null) {
+        return appliedCategoryIds.filter((id) => availableIds.includes(id));
       }
       if (previousIds.length === 0) {
         return availableIds;
@@ -126,6 +115,17 @@ const CategoriesSidebar = (
     });
   };
 
+  const toggleAllCategories = () => {
+    const allCategoryIds = categories.map((category) => category.id);
+
+    setSelectedCategoryIds((previousIds) => {
+      if (previousIds.length === 0) {
+        return allCategoryIds;
+      }
+      return [];
+    });
+  };
+
   return (
     <div
       className="overflow-hidden shadow-y-first shadow-lg z-1 rounded-xl transition-all duration-300"
@@ -138,22 +138,27 @@ const CategoriesSidebar = (
         onTouchEnd={handleTouchEnd}
       >
         <CategoriesSection>
-          {categories.map((category, index) => (
-            <label key={index} className="flex items-center gap-4 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={selectedCategoryIds.includes(category.id)}
-                onChange={() => toggleCategory(category.id)}
-                className="scale-130 hover:scale-150 accent-y-hover"
-              />
-              <span className="text-b-first">{category.title}</span>
-            </label>
-          ))}
+          {categories.map((category) => {
+            const CategoryIcon = CATEGORY_ICON_BY_ID[category.id] ?? DEFAULT_CATEGORY_ICON;
+
+            return (
+              <label key={category.id} className="flex items-center gap-4 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedCategoryIds.includes(category.id)}
+                  onChange={() => toggleCategory(category.id)}
+                  className="scale-130 hover:scale-150 accent-y-hover"
+                />
+                <span className="text-b-first">{category.title}</span>
+                <CategoryIcon className="ml-auto h-4 w-4 text-b-second/60" />
+              </label>
+            );
+          })}
           <div className="mt-4 flex items-center gap-2">
             <Button
               type="button"
               className="flex-1 cursor-pointer bg-y-first text-b-first hover:bg-y-hover"
-              onClick={() => props.onApply(selectedCategoryIds)}
+              onClick={() => props.onApply?.(selectedCategoryIds)}
             >
               Применить
             </Button>
@@ -161,7 +166,7 @@ const CategoriesSidebar = (
               type="button"
               variant="outline"
               className="flex-1 cursor-pointer border-y-hover text-y-first hover:bg-y-first hover:text-b-first"
-              onClick={() => setSelectedCategoryIds([])}
+              onClick={toggleAllCategories}
             >
               Сбросить
             </Button>

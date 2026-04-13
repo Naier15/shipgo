@@ -26,7 +26,7 @@ class Service(BaseCRUD[ServiceModel]):
         self, 
         skip: int = 0, 
         limit: int = 10, 
-        category_id: int | None = None
+        category_ids: list[int] | None = None
     ) -> list[ServiceModel]:
         query = (
             select(ServiceModel)
@@ -36,8 +36,10 @@ class Service(BaseCRUD[ServiceModel]):
                 selectinload(ServiceModel.documents)
             )
         )
-        if category_id is not None:
-            query = query.where(ServiceModel.category_id == category_id)
+        if category_ids is not None:
+            if len(category_ids) == 0:
+                return []
+            query = query.where(ServiceModel.category_id.in_(category_ids))
 
         query = (
             query.offset(skip)

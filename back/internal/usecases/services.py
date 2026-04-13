@@ -16,10 +16,14 @@ async def get_services(
     session: AsyncSession,
     skip: int = 0,
     limit: int = 10,
-    category_id: int | None = None
+    category_id: int | None = None,
+    category_ids: list[int] | None = None,
 ) -> list[ServiceR]:
     repo = ServiceAdapter(session)
-    services = await repo.get_some(skip=skip, limit=limit, category_id=category_id)
+    filter_category_ids = category_ids
+    if filter_category_ids is None and category_id is not None:
+        filter_category_ids = [category_id]
+    services = await repo.get_some(skip=skip, limit=limit, category_ids=filter_category_ids)
     return [ServiceR.model_validate(s) for s in services]
 
 
@@ -84,6 +88,7 @@ async def search_services(
     elastic: Elastic,
     skip: int = 0,
     limit: int = 10,
+    category_ids: list[int] | None = None,
 ) -> list[ServiceR]:
     search = SearchAdapter(elastic)
     ids = await search.search_services(q, skip, limit)
@@ -91,4 +96,11 @@ async def search_services(
         return []
     repo = ServiceAdapter(session)
     services = [await repo.get_with_relations(id) for id in ids]
+    if category_ids is not None:
+        allowed_category_ids = set(category_ids)
+        services = [
+            service
+            for service in services
+            if service is not None and service.category_id in allowed_category_ids
+        ]
     return [ServiceR.model_validate(s) for s in services if s is not None]

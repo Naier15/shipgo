@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.usecases.services import create_service, get_service, get_services, search_services, update_service
@@ -22,9 +22,16 @@ async def list_services_(
     skip: int = 0,
     limit: int = 10,
     category_id: int | None = None,
+    category_ids: list[int] | None = Query(default=None),
     session: AsyncSession = Depends(get_session),
 ) -> list[ServiceR]:
-    return await get_services(session, skip=skip, limit=limit, category_id=category_id)
+    return await get_services(
+        session,
+        skip=skip,
+        limit=limit,
+        category_id=category_id,
+        category_ids=category_ids,
+    )
 
 
 @router_v1.get("/search", response_model=list[ServiceR])
@@ -32,10 +39,11 @@ async def search_services_(
     q: str,
     skip: int = 0,
     limit: int = 10,
+    category_ids: list[int] | None = Query(default=None),
     session: AsyncSession = Depends(get_session),
     elastic: Elastic = Depends(get_elastic),
 ) -> list[ServiceR]:
-    return await search_services(q, session, elastic, skip, limit)
+    return await search_services(q, session, elastic, skip, limit, category_ids)
 
 
 @router_v1.get("/{service_id}", response_model=ServiceR, status_code=status.HTTP_200_OK)

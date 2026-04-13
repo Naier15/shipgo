@@ -11,6 +11,7 @@ export default function Home() {
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [appliedCategoryIds, setAppliedCategoryIds] = useState<number[] | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -87,6 +88,8 @@ export default function Home() {
           isOpen={isCategoriesOpen}
           isMobile={isMobile}
           onClose={() => setIsCategoriesOpen(false)}
+          appliedCategoryIds={appliedCategoryIds}
+          onApply={(categoryIds) => setAppliedCategoryIds(categoryIds)}
         />
 
         {/* ОСНОВНОЙ КОНТЕНТ: скролл только внутри ServiceSection */}
@@ -94,6 +97,7 @@ export default function Home() {
           <ServiceSection
             scrollRef={contentRef}
             searchQuery={searchQuery}
+            appliedCategoryIds={appliedCategoryIds}
             isCategoriesOpen={isCategoriesOpen}
             onCategoriesClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
             isFiltersOpen={isFiltersOpen}

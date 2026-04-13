@@ -34,6 +34,7 @@ const ServiceSection = (
   props: {
     scrollRef: RefObject<HTMLDivElement | null>;
     searchQuery: string;
+    appliedCategoryIds: number[] | null;
     isCategoriesOpen: boolean;
     onCategoriesClick: () => void;
     isFiltersOpen: boolean;
@@ -56,14 +57,36 @@ const ServiceSection = (
   // Получаем услугу
   const PAGE_SIZE = 10;
   const normalizedSearchQuery = props.searchQuery.trim();
+  const selectedCategoryKey = props.appliedCategoryIds === null
+    ? "all"
+    : props.appliedCategoryIds.join(",");
 
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery<Service[]>({
-    queryKey: ["services", normalizedSearchQuery],
+    queryKey: ["services", normalizedSearchQuery, selectedCategoryKey],
     queryFn: async ({ pageParam }) => {
+      if (props.appliedCategoryIds !== null && props.appliedCategoryIds.length === 0) {
+        return [];
+      }
+
       const skip = pageParam as number;
+      const params = new URLSearchParams({
+        skip: String(skip),
+        limit: String(PAGE_SIZE),
+      });
+
+      if (normalizedSearchQuery.length > 0) {
+        params.set("q", normalizedSearchQuery);
+      }
+
+      if (props.appliedCategoryIds !== null) {
+        for (const categoryId of props.appliedCategoryIds) {
+          params.append("category_ids", String(categoryId));
+        }
+      }
+
       const endpoint = normalizedSearchQuery.length > 0
-        ? `/v1/services/search?q=${encodeURIComponent(normalizedSearchQuery)}&skip=${skip}&limit=${PAGE_SIZE}`
-        : `/v1/services?skip=${skip}&limit=${PAGE_SIZE}`;
+        ? `/v1/services/search?${params.toString()}`
+        : `/v1/services?${params.toString()}`;
       const res = await fetch(apiUrl(endpoint));
       if (!res.ok) {
         throw new Error("Ошибка загрузки");

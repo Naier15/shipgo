@@ -2,8 +2,8 @@
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 import { Service } from '@/components/ServiceSection';
-import { Handshake } from 'lucide-react';
 import Photo from '@/ui/Photo';
+import { CATEGORY_ICON_BY_ID, DEFAULT_CATEGORY_ICON } from "@/lib/categoryIcons";
 
 
 const ServiceCard = (
@@ -18,6 +18,8 @@ const ServiceCard = (
     threshold: 0.1,
   });
 
+  const CategoryIcon = CATEGORY_ICON_BY_ID[props.service.category.id] ?? DEFAULT_CATEGORY_ICON;
+
   return (
     <motion.div
       ref={ref}
@@ -30,7 +32,7 @@ const ServiceCard = (
       <Photo document={props.service.documents.find(doc => doc.primary)} />
       <div className="mt-4 flex flex-row items-center justify-start gap-2">
         <div className="rounded-xl flex items-center justify-center text-y-first">
-          <Handshake className="w-8 h-8 m-2" />
+          <CategoryIcon className="w-8 h-8 m-2" />
         </div>
         <h3 className="text-xl font-semibold">{props.service.title}</h3>
       </div>
