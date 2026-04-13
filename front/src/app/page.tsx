@@ -10,6 +10,7 @@ import CategoriesSidebar from "@/components/CategoriesSidebar";
 export default function Home() {
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -70,6 +71,8 @@ export default function Home() {
       {/* Navbar */}
       <Navbar
         isScrolled={isScrolled}
+        searchQuery={searchQuery}
+        onSearchSubmit={(query) => setSearchQuery(query)}
         onLogoClick={() => {
           contentRef.current?.scrollTo({
             top: 0,
@@ -90,6 +93,7 @@ export default function Home() {
         <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden">
           <ServiceSection
             scrollRef={contentRef}
+            searchQuery={searchQuery}
             isCategoriesOpen={isCategoriesOpen}
             onCategoriesClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
             isFiltersOpen={isFiltersOpen}

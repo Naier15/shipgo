@@ -33,6 +33,7 @@ export type Service = {
 const ServiceSection = (
   props: {
     scrollRef: RefObject<HTMLDivElement | null>;
+    searchQuery: string;
     isCategoriesOpen: boolean;
     onCategoriesClick: () => void;
     isFiltersOpen: boolean;
@@ -54,11 +55,16 @@ const ServiceSection = (
 
   // Получаем услугу
   const PAGE_SIZE = 10;
+  const normalizedSearchQuery = props.searchQuery.trim();
 
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery<Service[]>({
-    queryKey: ["services"],
+    queryKey: ["services", normalizedSearchQuery],
     queryFn: async ({ pageParam }) => {
-      const res = await fetch(apiUrl(`/v1/services?skip=${pageParam as number}`));
+      const skip = pageParam as number;
+      const endpoint = normalizedSearchQuery.length > 0
+        ? `/v1/services/search?q=${encodeURIComponent(normalizedSearchQuery)}&skip=${skip}&limit=${PAGE_SIZE}`
+        : `/v1/services?skip=${skip}&limit=${PAGE_SIZE}`;
+      const res = await fetch(apiUrl(endpoint));
       if (!res.ok) {
         throw new Error("Ошибка загрузки");
       }

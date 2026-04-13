@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
-import { GlobeIcon, Menu, X, Search } from "lucide-react";
+import { Menu, X, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Moto from "@/components/Moto";
 import { Button } from "@/ui/button";
@@ -13,11 +13,14 @@ import Logo from "./Logo";
 interface NavbarProps {
   isScrolled: boolean;
   onLogoClick: () => void;
+  searchQuery?: string;
+  onSearchSubmit?: (query: string) => void;
 }
 
 const Navbar = (props: NavbarProps) => {
   const [isMobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [isBurgerMenuOpen, setBurgerMenuOpen] = useState(false);
+  const [searchInput, setSearchInput] = useState(props.searchQuery ?? "");
   const pathname = usePathname();
   const motos = [
     <Moto
@@ -52,7 +55,15 @@ const Navbar = (props: NavbarProps) => {
     setBurgerMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    setSearchInput(props.searchQuery ?? "");
+  }, [props.searchQuery]);
+
   const scrollToTop = () => props.onLogoClick();
+
+  const handleSearchSubmit = () => {
+    props.onSearchSubmit?.(searchInput.trim());
+  };
 
 
   return (
@@ -90,6 +101,14 @@ const Navbar = (props: NavbarProps) => {
             <input
               type="text"
               placeholder="Поискать интересное"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  handleSearchSubmit();
+                }
+              }}
               className="w-full max-w-90 px-3 py-1 rounded-md border border-gray-300 bg-w-first text-gray-800 focus:outline-none focus:ring-1 focus:ring-y-hover"
             />
           </div>
