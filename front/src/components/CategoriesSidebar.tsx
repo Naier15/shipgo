@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import CategoriesSection from "./CategoriesSection";
 import { useQuery } from "@tanstack/react-query";
 import { apiUrl } from "@/lib/api";
+import { Button } from "@/ui/button";
 
 export type Category = {
   id: number;
@@ -28,6 +29,8 @@ const CategoriesSidebar = (
     isOpen: boolean;
     isMobile: boolean;
     onClose: () => void;
+    appliedCategoryIds: number[] | null;
+    onApply: (categoryIds: number[]) => void;
   }
 ) => {
   const sidebarWidth = props.isMobile ? "80vw" : 280;
@@ -36,6 +39,7 @@ const CategoriesSidebar = (
   const touchStartY = useRef<number | null>(null);
   const isTracking = useRef(false);
   const [ categories, setCategories ] = useState<Category[]>([]);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
 
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
     if (!props.isOpen || !props.isMobile) return;
@@ -100,7 +104,27 @@ const CategoriesSidebar = (
       return;
 
     setCategories(data);
-  }, [data]);
+    const availableIds = data.map((category) => category.id);
+
+    setSelectedCategoryIds((previousIds) => {
+      if (props.appliedCategoryIds !== null) {
+        return props.appliedCategoryIds.filter((id) => availableIds.includes(id));
+      }
+      if (previousIds.length === 0) {
+        return availableIds;
+      }
+      return previousIds.filter((id) => availableIds.includes(id));
+    });
+  }, [data, props.appliedCategoryIds]);
+
+  const toggleCategory = (categoryId: number) => {
+    setSelectedCategoryIds((previousIds) => {
+      if (previousIds.includes(categoryId)) {
+        return previousIds.filter((id) => id !== categoryId);
+      }
+      return [...previousIds, categoryId];
+    });
+  };
 
   return (
     <div
@@ -118,11 +142,30 @@ const CategoriesSidebar = (
             <label key={index} className="flex items-center gap-4 cursor-pointer">
               <input
                 type="checkbox"
+                checked={selectedCategoryIds.includes(category.id)}
+                onChange={() => toggleCategory(category.id)}
                 className="scale-130 hover:scale-150 accent-y-hover"
               />
               <span className="text-b-first">{category.title}</span>
             </label>
           ))}
+          <div className="mt-4 flex items-center gap-2">
+            <Button
+              type="button"
+              className="flex-1 cursor-pointer bg-y-first text-b-first hover:bg-y-hover"
+              onClick={() => props.onApply(selectedCategoryIds)}
+            >
+              Применить
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1 cursor-pointer border-y-hover text-y-first hover:bg-y-first hover:text-b-first"
+              onClick={() => setSelectedCategoryIds([])}
+            >
+              Сбросить
+            </Button>
+          </div>
         </CategoriesSection>
       </div>
     </div>
