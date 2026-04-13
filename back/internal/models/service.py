@@ -12,7 +12,7 @@ class Service(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     created_at = Column(
         DateTime(timezone=True),
-        nullable=True,
+        nullable=False,
         default=lambda: datetime.datetime.now(datetime.timezone.utc),
     )
     title = Column(String(255), nullable=False)

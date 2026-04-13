@@ -12,7 +12,7 @@ class Supplier(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     created_at = Column(
         DateTime(timezone=True),
-        nullable=True,
+        nullable=False,
         default=lambda: datetime.datetime.now(datetime.timezone.utc),
     )
     created_by_user_id = Column(Integer, ForeignKey("user.id"), nullable=True)
