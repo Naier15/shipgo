@@ -99,10 +99,7 @@ const CategoriesSidebar = (
       if (appliedCategoryIds !== null) {
         return appliedCategoryIds.filter((id) => availableIds.includes(id));
       }
-      if (previousIds.length === 0) {
-        return availableIds;
-      }
-      return previousIds.filter((id) => availableIds.includes(id));
+      return availableIds;
     });
   }, [data, props.appliedCategoryIds]);
 

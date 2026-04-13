@@ -73,7 +73,10 @@ export default function Home() {
       <Navbar
         isScrolled={isScrolled}
         searchQuery={searchQuery}
-        onSearchSubmit={(query) => setSearchQuery(query)}
+        onSearchSubmit={(query) => {
+          setSearchQuery(query);
+          setAppliedCategoryIds(null);
+        }}
         onLogoClick={() => {
           contentRef.current?.scrollTo({
             top: 0,
