@@ -1,8 +1,10 @@
+from datetime import datetime
 from .base import BaseTable
 
 
 class SupplierR(BaseTable):
     id: int
+    created_at: datetime
     created_by_user_id: int | None = None
     title: str
     inn: str | None = None

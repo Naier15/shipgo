@@ -1,4 +1,6 @@
-from sqlalchemy import Column, ForeignKey, Integer, String, Text
+import datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
 from .base import Base
@@ -8,6 +10,11 @@ class Service(Base):
     __tablename__ = "service"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
+        default=lambda: datetime.datetime.now(datetime.timezone.utc),
+    )
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
     supplier_id = Column(Integer, ForeignKey("supplier.id"), nullable=False, index=True)

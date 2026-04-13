@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import Field
 
 from .base import BaseTable
@@ -8,6 +9,7 @@ from .document import DocumentR
 
 class ServiceR(BaseTable):
     id: int
+    created_at: datetime
     title: str
     description: str | None = None
     supplier: SupplierR
