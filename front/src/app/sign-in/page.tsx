@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Button } from '@/ui/button';
@@ -8,35 +8,79 @@ import { Input } from '@/ui/input';
 import { Label } from '@/ui/label';
 import { Card, CardContent, CardFooter } from '@/ui/card';
 import { CircleChevronLeft, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useRouter } from "next/navigation"
+import { apiUrl } from '@/lib/api';
 
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [authErrorMessage, setAuthErrorMessage] = useState('');
   const router = useRouter()
+
+  useEffect(() => {
+    if (!authErrorMessage) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setAuthErrorMessage('');
+    }, 6000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [authErrorMessage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!email || !password) {
-      toast.error('Please enter both email and password');
       return;
     }
 
     setIsLoading(true);
+    setAuthErrorMessage('');
 
-    setTimeout(() => {
+    try {
+      const response = await fetch(apiUrl('/v1/auth/signin'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          password,
+        }),
+      });
+
+      if (response.ok) {
+        router.push("/profile");
+        return;
+      }
+
+      if (response.status === 401) {
+        setAuthErrorMessage('Данные введены некорректно');
+        return;
+      }
+
+      setAuthErrorMessage('Не удалось выполнить вход. Попробуйте снова.');
+    } catch {
+      setAuthErrorMessage('Не удалось выполнить вход. Попробуйте снова.');
+    } finally {
       setIsLoading(false);
-      toast.success('Вы успешно зарегистрировались!');
-      router.push("/profile")
-    }, 1500);
+    }
   };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4">
+      {authErrorMessage && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-20 rounded-md bg-red-500 px-4 py-2 text-sm text-white shadow-lg">
+          {authErrorMessage}
+        </div>
+      )}
+
       <div className="absolute top-40 right-[20%] w-96 h-96 bg-blue-200 rounded-full blur-3xl opacity-20 animate-pulse-gentle" />
       <div className="absolute bottom-40 left-[30%] w-64 h-64 bg-purple-200 rounded-full blur-3xl opacity-20 animate-pulse-gentle" />
 
