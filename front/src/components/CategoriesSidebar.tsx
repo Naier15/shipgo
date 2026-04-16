@@ -26,7 +26,7 @@ const CategoriesSidebar = (
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const isTracking = useRef(false);
-  const [ categories, setCategories ] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
 
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
@@ -88,7 +88,7 @@ const CategoriesSidebar = (
   });
 
   useEffect(() => {
-    if (!data) 
+    if (!data)
       return;
 
     setCategories(data);
@@ -154,15 +154,14 @@ const CategoriesSidebar = (
           <div className="mt-4 flex items-center gap-2">
             <Button
               type="button"
-              className="flex-1 cursor-pointer bg-y-first text-b-first hover:bg-y-hover"
+              className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
               onClick={() => props.onApply?.(selectedCategoryIds)}
             >
               Применить
             </Button>
             <Button
               type="button"
-              variant="outline"
-              className="flex-1 cursor-pointer border-y-hover text-y-first hover:bg-y-first hover:text-b-first"
+              className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
               onClick={toggleAllCategories}
             >
               Сбросить

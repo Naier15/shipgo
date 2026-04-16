@@ -65,6 +65,11 @@ const Navbar = (props: NavbarProps) => {
     props.onSearchSubmit?.(searchInput.trim());
   };
 
+  const handleClearSearch = () => {
+    setSearchInput("");
+    props.onSearchSubmit?.("");
+  };
+
 
   return (
     <div>
@@ -98,19 +103,31 @@ const Navbar = (props: NavbarProps) => {
 
           {/* Центр — поиск и кнопка фильтр (только для больших экранов) */}
           <div className={`flex items-center flex-1 justify-end gap-2 ${isMobileSearchOpen ? "ml-4" : "hidden lg:flex"}`}>
-            <input
-              type="text"
-              placeholder="Поискать интересное"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  handleSearchSubmit();
-                }
-              }}
-              className="w-full max-w-90 px-3 py-1 rounded-md border border-gray-300 bg-w-first text-gray-800 focus:outline-none focus:ring-1 focus:ring-y-hover"
-            />
+            <div className="relative w-full max-w-90">
+              <input
+                type="text"
+                placeholder="Поискать интересное"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    handleSearchSubmit();
+                  }
+                }}
+                className="w-full px-3 py-1 pr-9 rounded-md border border-gray-300 bg-w-first text-gray-800 focus:outline-none focus:ring-1 focus:ring-y-hover"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  aria-label="Очистить поиск"
+                  onClick={handleClearSearch}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Правый край — контакты и вход (только для больших экранов) */}

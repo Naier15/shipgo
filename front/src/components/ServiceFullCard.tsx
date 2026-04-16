@@ -122,7 +122,50 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
           <FileImage className="size-4" aria-hidden />
           Документы
         </h2>
-        <div className="mb-3">
+
+        {service.documents.length > 0 ? (
+          <ul className="flex flex-wrap gap-3">
+            {service.documents.map((doc) => {
+              const src = documentImageSrc(doc);
+              const isActive = selectedDoc?.id === doc.id;
+              return (
+                <li key={doc.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDoc(doc)}
+                    aria-pressed={isActive}
+                    aria-label={doc.title || `Документ ${doc.id}`}
+                    className={`relative block overflow-hidden rounded-xl border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first ${isActive
+                      ? "border-y-first ring-2 ring-y-first/60"
+                      : "border-y-hover/30 hover:border-y-hover/60"
+                      }`}
+                  >
+                    {src ? (
+                      isPdfDocument(doc) ? (
+                        <div className="flex h-20 w-20 items-center justify-center bg-b-second text-y-first sm:h-24 sm:w-24">
+                          <FileText className="size-7" />
+                        </div>
+                      ) : (
+                        <img
+                          src={src}
+                          alt=""
+                          className="h-20 w-20 object-cover sm:h-24 sm:w-24"
+                        />
+                      )
+                    ) : (
+                      <div className="flex h-20 w-20 items-center justify-center bg-b-second text-xs text-w-second sm:h-24 sm:w-24">
+                        —
+                      </div>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+        ) : null}
+
+        <div className="mt-3">
           {selectedSrc ? (
             <button
               type="button"
@@ -166,48 +209,6 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
             onNext={openNextDoc}
             onClose={() => setFullscreenOpen(false)}
           />
-        ) : null}
-        
-        {service.documents.length > 0 ? (
-          <ul className="flex flex-wrap gap-3">
-            {service.documents.map((doc) => {
-              const src = documentImageSrc(doc);
-              const isActive = selectedDoc?.id === doc.id;
-              return (
-                <li key={doc.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDoc(doc)}
-                    aria-pressed={isActive}
-                    aria-label={doc.title || `Документ ${doc.id}`}
-                    className={`relative block overflow-hidden rounded-xl border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first ${isActive
-                      ? "border-y-first ring-2 ring-y-first/60"
-                      : "border-y-hover/30 hover:border-y-hover/60"
-                      }`}
-                  >
-                    {src ? (
-                      isPdfDocument(doc) ? (
-                        <div className="flex h-20 w-20 items-center justify-center bg-b-second text-y-first sm:h-24 sm:w-24">
-                          <FileText className="size-7" />
-                        </div>
-                      ) : (
-                        <img
-                          src={src}
-                          alt=""
-                          className="h-20 w-20 object-cover sm:h-24 sm:w-24"
-                        />
-                      )
-                    ) : (
-                      <div className="flex h-20 w-20 items-center justify-center bg-b-second text-xs text-w-second sm:h-24 sm:w-24">
-                        —
-                      </div>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
         ) : null}
       </section>
     </article>
