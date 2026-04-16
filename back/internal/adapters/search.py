@@ -43,6 +43,8 @@ class SearchAdapter:
                         "description.ru",
                         "description.en",
                     ],
+                    "fuzziness": 2,
+                    "prefix_length": 1,
                 }
             },
         )
