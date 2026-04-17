@@ -1,23 +1,117 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import { User, Package, Settings, LogOut } from "lucide-react";
 import { Button } from "@/ui/button";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { apiUrl } from "@/lib/api";
+
+type UserProfile = {
+  id: number;
+  surname: string | null;
+  name: string;
+  middle_name: string | null;
+  email: string | null;
+};
+
+type AccessTokenPayload = {
+  sub?: string | number;
+};
+
+function decodeAccessTokenPayload(token: string): AccessTokenPayload | null {
+  const tokenParts = token.split(".");
+  if (tokenParts.length < 2) {
+    return null;
+  }
+
+  try {
+    const base64 = tokenParts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const normalized = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(normalized)) as AccessTokenPayload;
+    return payload;
+  } catch {
+    return null;
+  }
+}
 
 const ProfilePage = () => {
   const [ref, inView] = useInView({
     triggerOnce: true,
     threshold: 0.1,
   });
+  const router = useRouter();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken) {
+      router.replace("/sign-in");
+      return;
+    }
+
+    const payload = decodeAccessTokenPayload(accessToken);
+    const subject = payload?.sub;
+    const userId = Number(subject);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      localStorage.removeItem("access_token");
+      router.replace("/sign-in");
+      return;
+    }
+
+    const fetchProfile = async () => {
+      try {
+        const response = await fetch(apiUrl(`/v1/users/${userId}`), {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            localStorage.removeItem("access_token");
+            router.replace("/sign-in");
+            return;
+          }
+          return;
+        }
+
+        const user = (await response.json()) as UserProfile;
+        setProfile(user);
+      } catch {
+        // Keep static placeholders when profile loading fails.
+      }
+    };
+
+    void fetchProfile();
+  }, [router]);
+
+  const fullName = useMemo(() => {
+    if (!profile) {
+      return "Иван Петров";
+    }
+    const value = [profile.surname, profile.name, profile.middle_name]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+    return value || "Пользователь";
+  }, [profile]);
+
+  const email = profile?.email || "example@mail.com";
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar isScrolled={false} onLogoClick={function (): void {
-        throw new Error("Function not implemented.");
-      } } />
+      <Navbar
+        isScrolled={false}
+        onLogoClick={() => {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
 
       <section className="pt-28 pb-24 px-6">
         <div className="container mx-auto max-w-6xl">
@@ -48,9 +142,9 @@ const ProfilePage = () => {
                   <User className="w-8 h-8 text-b-first" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold">Иван Петров</h2>
+                  <h2 className="text-lg font-semibold">{fullName}</h2>
                   <p className="text-sm text-slate-500">
-                    example@mail.com
+                    {email}
                   </p>
                 </div>
               </div>

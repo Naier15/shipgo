@@ -12,6 +12,10 @@ import { useRouter } from "next/navigation"
 import { apiUrl } from '@/lib/api';
 
 
+type SignInResponse = {
+  access_token: string;
+};
+
 export default function SignIn() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,6 +50,7 @@ export default function SignIn() {
     try {
       const response = await fetch(apiUrl('/v1/auth/signin'), {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -56,12 +61,15 @@ export default function SignIn() {
       });
 
       if (response.ok) {
+        const tokens = (await response.json()) as SignInResponse;
+        localStorage.setItem("access_token", tokens.access_token);
+        localStorage.removeItem("refresh_token");
         router.push("/profile");
         return;
       }
 
       if (response.status === 401) {
-        setAuthErrorMessage('Данные введены некорректно');
+        setAuthErrorMessage('данные введены некорректно');
         return;
       }
 

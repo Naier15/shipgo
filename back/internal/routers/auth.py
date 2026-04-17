@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 
@@ -14,6 +14,8 @@ router_v1 = APIRouter(
     prefix="/v1/auth",
     tags=["Auth"],
 )
+
+REFRESH_TOKEN_COOKIE_NAME = "refresh_token"
 
 @router_v1.get("/check")
 async def welcome(payload: dict = Depends(require_access_token)): 
@@ -46,6 +48,7 @@ async def signup_(
 @router_v1.post("/signin", response_model=SessionR)
 async def signin_(
     payload: SessionC, 
+    response: Response,
     request: Request, 
     session: AsyncSession = Depends(get_session)
 ) -> SessionR:
@@ -55,25 +58,54 @@ async def signin_(
             detail="Either 'email' or 'phone' must be provided",
         )
 
-    return await signin(
+    session_data = await signin(
         payload, 
         Context(
             config=request.app.state.config,
             session=session
         )
     )
+    response.set_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        value=session_data.refresh_token,
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="lax",
+        max_age=request.app.state.config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60,
+        path="/",
+    )
+    return session_data
 
 
 @router_v1.post("/refresh", response_model=SessionR)
 async def refresh_(
-    payload: SessionU, 
     request: Request, 
-    session: AsyncSession = Depends(get_session)
+    response: Response,
+    payload: SessionU | None = None,
+    session: AsyncSession = Depends(get_session),
+    refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
 ) -> SessionR:
-    return await refresh_tokens(
-        payload, 
+    refresh_token = payload.refresh_token if payload else refresh_token_cookie
+    if not refresh_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token is required",
+        )
+
+    session_data = await refresh_tokens(
+        SessionU(refresh_token=refresh_token), 
         Context(
             config=request.app.state.config,
             session=session
         )
     )
+    response.set_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        value=session_data.refresh_token,
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="lax",
+        max_age=request.app.state.config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60,
+        path="/",
+    )
+    return session_data
