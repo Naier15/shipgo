@@ -7,7 +7,8 @@ import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
-import { Building2, FileImage, FileText, Phone, Tag } from "lucide-react";
+import { Building2, FileImage, FileText, Phone, Share2, Tag, X } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 function documentImageSrc(doc: Document | undefined): string | undefined {
   const path = documentStoragePath(doc);
@@ -28,12 +29,32 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
     service.documents.find((d) => d.primary) ?? service.documents[0] ?? undefined,
   );
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
 
   useEffect(() => {
     const next =
       service.documents.find((d) => d.primary) ?? service.documents[0] ?? undefined;
     setSelectedDoc(next);
   }, [service.id]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setShareUrl(window.location.href);
+  }, [service.id]);
+
+  useEffect(() => {
+    if (!shareModalOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShareModalOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [shareModalOpen]);
 
   const selectedSrc = documentImageSrc(selectedDoc);
   const selectedIsPdf = isPdfDocument(selectedDoc);
@@ -210,7 +231,51 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
             onClose={() => setFullscreenOpen(false)}
           />
         ) : null}
+
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShareModalOpen(true)}
+            className="inline-flex items-center gap-2 rounded-full border border-y-hover/40 px-6 py-2 text-sm font-semibold text-y-first transition-colors hover:bg-y-hover hover:text-b-first focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
+          >
+            <Share2 className="size-4" aria-hidden />
+            Поделиться
+          </button>
+        </div>
       </section>
+
+      {shareModalOpen ? (
+        <div
+          className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Поделиться страницей услуги"
+          onClick={() => setShareModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(false)}
+              className="absolute right-3 top-3 rounded-full p-1 text-w-second transition-colors hover:bg-b-second hover:text-w-first"
+              aria-label="Закрыть окно шаринга"
+            >
+              <X className="size-5" />
+            </button>
+
+            <h3 className="mb-2 text-center text-xl font-semibold text-w-first">Поделиться услугой</h3>
+            <p className="mb-5 text-center text-sm text-w-second">
+              Отсканируйте QR-код, чтобы открыть текущую страницу.
+            </p>
+
+            <div className="mx-auto flex w-fit items-center justify-center rounded-2xl bg-white p-4">
+              <QRCodeSVG value={shareUrl || `https://shipgo.local/service/${service.id}`} size={240} />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </article>
   );
 };
