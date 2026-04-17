@@ -1,28 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Photo, { documentStoragePath } from "@/ui/Photo";
+import Viewer, { getSource, isPdf } from "@/components/Viewer";
 import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
-import { apiUrl } from "@/lib/api";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
 import { Building2, FileImage, FileText, Phone, Share2, Tag, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
-function documentImageSrc(doc: Document | undefined): string | undefined {
-  const path = documentStoragePath(doc);
-  if (!path) return undefined;
-  return apiUrl(`/v1/documents/files?storage_path=${encodeURIComponent(path)}`);
-}
-
-function isPdfDocument(doc: Document | undefined): boolean {
-  if (!doc) return false;
-  const type = (doc.type ?? "").toLowerCase();
-  if (type.includes("pdf")) return true;
-  const path = (documentStoragePath(doc) ?? "").toLowerCase();
-  return path.endsWith(".pdf");
-}
 
 const ServiceFullCard = ({ service }: { service: Service }) => {
   const [selectedDoc, setSelectedDoc] = useState<Document | undefined>(() =>
@@ -56,8 +42,8 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [shareModalOpen]);
 
-  const selectedSrc = documentImageSrc(selectedDoc);
-  const selectedIsPdf = isPdfDocument(selectedDoc);
+  const selectedSrc = getSource(selectedDoc);
+  const selectedIsPdf = isPdf(selectedDoc);
   const selectedDocIndex = service.documents.findIndex((doc) => doc.id === selectedDoc?.id);
   const hasPrevDoc = selectedDocIndex > 0;
   const hasNextDoc = selectedDocIndex >= 0 && selectedDocIndex < service.documents.length - 1;
@@ -147,7 +133,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
         {service.documents.length > 0 ? (
           <ul className="flex flex-wrap gap-3">
             {service.documents.map((doc) => {
-              const src = documentImageSrc(doc);
+              const src = getSource(doc);
               const isActive = selectedDoc?.id === doc.id;
               return (
                 <li key={doc.id}>
@@ -162,7 +148,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                       }`}
                   >
                     {src ? (
-                      isPdfDocument(doc) ? (
+                      isPdf(doc) ? (
                         <div className="flex h-20 w-20 items-center justify-center bg-b-second text-y-first sm:h-24 sm:w-24">
                           <FileText className="size-7" />
                         </div>
@@ -205,7 +191,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                   />
                 )
               ) : (
-                <Photo document={selectedDoc} />
+                <Viewer document={selectedDoc} />
               )}
               <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20 group-focus-visible:bg-black/25">
                 <span className="rounded-full bg-b-first/90 px-3 py-1.5 text-[10px] font-medium text-y-first opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -215,7 +201,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
             </button>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-y-hover/30 bg-b-second/50">
-              <Photo document={selectedDoc} />
+              <Viewer document={selectedDoc} />
             </div>
           )}
         </div>

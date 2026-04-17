@@ -2,7 +2,7 @@
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 import { Service } from '@/components/ServiceSection';
-import Photo from '@/ui/Photo';
+import Viewer from '@/components/Viewer';
 import { CATEGORY_ICON_BY_ID, DEFAULT_CATEGORY_ICON } from "@/lib/categoryIcons";
 
 
@@ -29,7 +29,7 @@ const ServiceCard = (
       onClick={props.onClick}
       className="cursor-pointer glass-card p-8 hover-scale hover:border border-y-first rounded-4xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first"
     >
-      <Photo document={props.service.documents.find(doc => doc.primary)} />
+      <Viewer document={props.service.documents.find(doc => doc.primary)} />
       <div className="mt-4 flex flex-row items-center justify-start gap-2">
         <div className="rounded-xl flex items-center justify-center text-y-first">
           <CategoryIcon className="w-8 h-8 m-2" />

@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Service } from '@/components/ServiceSection';
-import Photo from "@/ui/Photo";
+import Viewer from "@/components/Viewer";
 import { telHref } from "@/lib/utils";
 import { Button } from "@/ui/button";
 
@@ -40,7 +40,7 @@ const ServiceModal = (
                 ×
               </button>
 
-              <Photo document={props.service.documents.find(doc => doc.primary)} />
+              <Viewer document={props.service.documents.find(doc => doc.primary)} />
               <h2 className="text-2xl font-bold mb-2 mt-4">{props.service.title}</h2>
               <p className="text-w-second mb-2">{props.service.description}</p>
 
