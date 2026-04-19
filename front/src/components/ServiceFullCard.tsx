@@ -6,6 +6,7 @@ import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
+import EditingField from "@/components/EditingField";
 import { Building2, FileImage, FileText, PencilLine, Phone, Share2, Tag, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -17,6 +18,8 @@ const ServiceFullCard = ({ service, isEdited = false }: { service: Service; isEd
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
+  const [title, setTitle] = useState(service.title);
+  const [description, setDescription] = useState(service.description ?? "");
 
   useEffect(() => {
     const next =
@@ -28,6 +31,11 @@ const ServiceFullCard = ({ service, isEdited = false }: { service: Service; isEd
     if (typeof window === "undefined") return;
     setShareUrl(window.location.href);
   }, [service.id]);
+
+  useEffect(() => {
+    setTitle(service.title);
+    setDescription(service.description ?? "");
+  }, [service.id, service.title, service.description]);
 
   useEffect(() => {
     if (!shareModalOpen) return;
@@ -64,9 +72,19 @@ const ServiceFullCard = ({ service, isEdited = false }: { service: Service; isEd
 
       <div className="relative grid grid-cols-5 items-stretch gap-6 px-6 pb-4 pt-10">
         <div className="col-span-2">
-          <h1 className="text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl">
-            {service.title}
-          </h1>
+          <EditingField
+            isEdited={isEdited}
+            value={title}
+            onApply={(nextValue) => {
+              setTitle((previous) => nextValue.trim() || previous);
+            }}
+            readTag="h1"
+            multiline={false}
+            className="text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl"
+            inputClassName="w-full rounded-md border border-white bg-b-second px-3 py-2 text-2xl font-bold tracking-tight text-w-first outline-none"
+            applyAriaLabel="Применить изменения названия"
+            cancelAriaLabel="Отменить изменения названия"
+          />
         </div>
         <div className="col-span-3 flex min-h-0 flex-col gap-3">
           {isEdited && (
@@ -79,9 +97,12 @@ const ServiceFullCard = ({ service, isEdited = false }: { service: Service; isEd
             <Tag className="size-3.5" aria-hidden />
             {service.category.title}
           </span>
-          <p className="border-l-3 border-y-hover/80 pl-3 text-pretty leading-relaxed">
-            {service.description}
-          </p>
+          <EditingField
+            isEdited={isEdited}
+            value={description}
+            onApply={setDescription}
+            className="border-l-3 border-y-hover/80 pl-3 text-pretty leading-relaxed whitespace-pre-wrap"
+          />
         </div>
       </div>
 
