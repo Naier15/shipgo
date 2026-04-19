@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import ServiceFullCard from "@/components/ServiceFullCard";
 import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
+import { decodeJwtPayload } from "@/lib/authTokens";
 import Link from "next/link";
 import { Button } from "@/ui/button";
 
@@ -17,6 +18,7 @@ export default function ServiceDetailClient() {
   const id = params.id as string;
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isEdited, setIsEdited] = useState(false);
 
   useEffect(() => {
     const el = contentRef.current;
@@ -59,6 +61,24 @@ export default function ServiceDetailClient() {
     enabled: Boolean(id),
   });
 
+  useEffect(() => {
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken || !data) {
+      setIsEdited(false);
+      return;
+    }
+
+    const payload = decodeJwtPayload(accessToken);
+    const tokenUserId = Number(payload?.sub);
+    if (!Number.isInteger(tokenUserId) || tokenUserId <= 0) {
+      setIsEdited(false);
+      return;
+    }
+
+    const belongsToCurrentUser = data.supplier.id === tokenUserId;
+    setIsEdited(belongsToCurrentUser);
+  }, [data]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <Navbar
@@ -71,21 +91,24 @@ export default function ServiceDetailClient() {
           className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
         >
           <div className="md:sticky top-0 z-30 shrink-0 bg-transparent p-2 text-center md:text-left">
-            <Link href="/">
+            <Link href={isEdited ? "/profile" : "/"}>
               <Button variant="ghost" size="lg" className="text-y-first hover:text-y-hover">
                 <CircleChevronLeft className="" />
                 <span>Все услуги</span>
               </Button>
             </Link>
           </div>
-          <div className="container mx-auto max-w-3xl px-4">
+          <div
+            className="container mx-auto max-w-3xl px-4"
+            data-is-edited={isEdited ? "true" : "false"}
+          >
             {isLoading && <p className="text-w-second">Загрузка…</p>}
             {error && (
               <p className="text-red-400">
                 {error instanceof Error ? error.message : "Ошибка загрузки"}
               </p>
             )}
-            {data ? <ServiceFullCard service={data} /> : null}
+            {data ? <ServiceFullCard service={data} isEdited={isEdited} /> : null}
           </div>
         </div>
       </div>

@@ -101,19 +101,10 @@ const ProfilePage = () => {
       setIsServicesLoading(true);
       try {
         const response = await fetch(apiUrl(`/v1/services?supplier_id=${userId}`), {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-          credentials: "include",
+          method: "GET"
         });
 
         if (!response.ok) {
-          if (response.status === 401 || response.status === 403) {
-            localStorage.removeItem("access_token");
-            router.replace("/sign-in");
-            return;
-          }
           setServices([]);
           return;
         }
@@ -248,6 +239,7 @@ const ProfilePage = () => {
                     services.map((service) => (
                       <div
                         key={service.id}
+                        onClick={() => router.push(`/service/${service.id}`)}
                         className="h-28 bg-w-first/6 cursor-pointer glass-card p-6 hover-scale hover:border border-y-first rounded-2xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first"
                       >
                         <p className="font-medium">{service.title}</p>

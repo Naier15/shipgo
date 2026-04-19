@@ -6,11 +6,11 @@ import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
-import { Building2, FileImage, FileText, Phone, Share2, Tag, X } from "lucide-react";
+import { Building2, FileImage, FileText, PencilLine, Phone, Share2, Tag, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
 
-const ServiceFullCard = ({ service }: { service: Service }) => {
+const ServiceFullCard = ({ service, isEdited = false }: { service: Service; isEdited?: boolean }) => {
   const [selectedDoc, setSelectedDoc] = useState<Document | undefined>(() =>
     service.documents.find((d) => d.primary) ?? service.documents[0] ?? undefined,
   );
@@ -69,6 +69,12 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
           </h1>
         </div>
         <div className="col-span-3 flex min-h-0 flex-col gap-3">
+          {isEdited && (
+            <span className="absolute top-0 left-0 z-10 inline-flex w-fit items-center gap-1 rounded-full border border-y-hover/10 px-3 py-1 text-xs font-medium text-y-first">
+              <PencilLine className="size-3.5" aria-hidden />
+              Редактирование включено
+            </span>
+          )}
           <span className="absolute top-0 right-0 z-10 inline-flex w-fit items-center gap-1 rounded-full border border-y-hover/10 px-3 py-1 text-xs font-medium text-y-first">
             <Tag className="size-3.5" aria-hidden />
             {service.category.title}
