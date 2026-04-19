@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Body, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 
@@ -79,9 +79,9 @@ async def signin_(
 
 @router_v1.post("/refresh", response_model=SessionR)
 async def refresh_(
-    request: Request, 
+    request: Request,
     response: Response,
-    payload: SessionU | None = None,
+    payload: SessionU | None = Body(default=None),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
 ) -> SessionR:

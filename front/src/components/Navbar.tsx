@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Menu, X, Search } from "lucide-react";
+import { Menu, X, Search, UserCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Moto from "@/components/Moto";
 import { Button } from "@/ui/button";
 import Logo from "./Logo";
+import { isAccessTokenValid, refreshTokens } from "@/lib/authTokens";
 
 
 interface NavbarProps {
@@ -22,6 +23,9 @@ const Navbar = (props: NavbarProps) => {
   const [isBurgerMenuOpen, setBurgerMenuOpen] = useState(false);
   const [searchInput, setSearchInput] = useState(props.searchQuery ?? "");
   const pathname = usePathname();
+  const router = useRouter();
+  /** Сессия по access_token (+ refresh через cookie при истечении) */
+  const [authSession, setAuthSession] = useState<"loading" | "guest" | "signedIn">("loading");
   const motos = [
     <Moto
       key="1"
@@ -59,7 +63,43 @@ const Navbar = (props: NavbarProps) => {
     setSearchInput(props.searchQuery ?? "");
   }, [props.searchQuery]);
 
-  const scrollToTop = () => props.onLogoClick();
+  useEffect(() => {
+    let cancelled = false;
+    setAuthSession("loading");
+
+    const run = async () => {
+      const token = localStorage.getItem("access_token");
+      if (!token) {
+        if (!cancelled) setAuthSession("guest");
+        return;
+      }
+      if (isAccessTokenValid(token)) {
+        if (!cancelled) setAuthSession("signedIn");
+        return;
+      }
+      const ok = await refreshTokens();
+      if (cancelled) return;
+      if (ok) {
+        setAuthSession("signedIn");
+      } else {
+        localStorage.removeItem("access_token");
+        setAuthSession("guest");
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const handleLogoClick = () => {
+    if (pathname === "/profile") {
+      router.push("/");
+      return;
+    }
+    props.onLogoClick();
+  };
 
   const handleSearchSubmit = () => {
     props.onSearchSubmit?.(searchInput.trim());
@@ -82,7 +122,8 @@ const Navbar = (props: NavbarProps) => {
         <div className="container mx-auto flex items-center justify-between gap-4">
           {/* Левый край — логотип */}
           <button
-            onClick={scrollToTop}
+            type="button"
+            onClick={handleLogoClick}
             className={`flex items-center justify-start text-left cursor-pointer gap-2 ml-2 ${isMobileSearchOpen && "hidden"}`}
           >
             <Logo />
@@ -138,11 +179,23 @@ const Navbar = (props: NavbarProps) => {
             >
               О нас
             </Link>
-            <Link href="/sign-in">
-              <Button className="cursor-pointer bg-y-first hover:bg-y-hover text-b-first">
-                Войти в аккаунт
-              </Button>
-            </Link>
+            {authSession === "signedIn" ? (
+              <Link
+                href="/profile"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-y-hover/60 text-y-first transition-colors hover:bg-y-hover hover:text-b-first"
+                aria-label="Профиль"
+              >
+                <UserCheck className="size-6" strokeWidth={2} />
+              </Link>
+            ) : authSession === "loading" ? (
+              <span className="inline-block h-10 w-24 rounded-md bg-w-first/10" aria-hidden />
+            ) : (
+              <Link href="/sign-in">
+                <Button className="cursor-pointer bg-y-first hover:bg-y-hover text-b-first">
+                  Войти в аккаунт
+                </Button>
+              </Link>
+            )}
           </div>
 
           {/* Мобильное меню (мобилки и планшеты) */}
@@ -171,11 +224,23 @@ const Navbar = (props: NavbarProps) => {
                 О нас
               </Link>
               <div className="flex flex-col gap-2 pt-2 border-t border-slate-200 w-full">
-                <Link href="/sign-in" className="w-full">
-                  <Button className="w-full cursor-pointer bg-y-first hover:bg-y-hover text-b-first">
-                    Войти в аккаунт
-                  </Button>
-                </Link>
+                {authSession === "signedIn" ? (
+                  <Link
+                    href="/profile"
+                    className="flex w-full items-center justify-center gap-2 rounded-md border border-y-hover/60 py-3 text-b-first hover:bg-y-hover/20"
+                  >
+                    <UserCheck className="size-6 text-y-first" strokeWidth={2} />
+                    <span className="font-medium">Профиль</span>
+                  </Link>
+                ) : authSession === "loading" ? (
+                  <div className="h-12 w-full rounded-md bg-slate-100" aria-hidden />
+                ) : (
+                  <Link href="/sign-in" className="w-full">
+                    <Button className="w-full cursor-pointer bg-y-first hover:bg-y-hover text-b-first">
+                      Войти в аккаунт
+                    </Button>
+                  </Link>
+                )}
               </div>
             </div>
           </div>
