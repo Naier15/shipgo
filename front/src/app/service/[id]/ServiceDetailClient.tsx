@@ -19,6 +19,7 @@ export default function ServiceDetailClient() {
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isEdited, setIsEdited] = useState(false);
+  const [backHref, setBackHref] = useState("/");
 
   useEffect(() => {
     const el = contentRef.current;
@@ -79,6 +80,15 @@ export default function ServiceDetailClient() {
     setIsEdited(belongsToCurrentUser);
   }, [data]);
 
+  useEffect(() => {
+    const previousPath = sessionStorage.getItem("previousPath");
+    if (previousPath === "/" || previousPath === "/profile") {
+      setBackHref(previousPath);
+      return;
+    }
+    setBackHref(isEdited ? "/profile" : "/");
+  }, [isEdited]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <Navbar
@@ -91,10 +101,10 @@ export default function ServiceDetailClient() {
           className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
         >
           <div className="md:sticky top-0 z-30 shrink-0 bg-transparent p-2 text-center md:text-left">
-            <Link href={isEdited ? "/profile" : "/"}>
+            <Link href={backHref}>
               <Button variant="ghost" size="lg" className="text-y-first hover:text-y-hover">
                 <CircleChevronLeft className="" />
-                <span>Все услуги</span>
+                <span>{backHref === "/profile" ? "Назад" : "Все услуги"}</span>
               </Button>
             </Link>
           </div>

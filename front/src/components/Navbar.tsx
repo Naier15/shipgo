@@ -60,6 +60,14 @@ const Navbar = (props: NavbarProps) => {
   }, [pathname]);
 
   useEffect(() => {
+    const currentPath = sessionStorage.getItem("currentPath");
+    if (currentPath && currentPath !== pathname) {
+      sessionStorage.setItem("previousPath", currentPath);
+    }
+    sessionStorage.setItem("currentPath", pathname);
+  }, [pathname]);
+
+  useEffect(() => {
     setSearchInput(props.searchQuery ?? "");
   }, [props.searchQuery]);
 
