@@ -5,8 +5,6 @@ import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import { User, Package, Settings, LogOut } from "lucide-react";
-import { Button } from "@/ui/button";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiUrl } from "@/lib/api";
 import { logoutSession } from "@/lib/authTokens";
@@ -94,13 +92,13 @@ const ProfilePage = () => {
 
   const fullName = useMemo(() => {
     if (!profile) {
-      return "Иван Петров";
+      return "Пользователь не найден";
     }
     const value = [profile.surname, profile.name, profile.middle_name]
       .filter(Boolean)
       .join(" ")
       .trim();
-    return value || "Пользователь";
+    return value || "Пользователь не найден";
   }, [profile]);
 
   const email = profile?.email || "example@mail.com";
@@ -119,7 +117,7 @@ const ProfilePage = () => {
         }}
       />
 
-      <section className="pt-28 pb-24 px-6">
+      <section className="pt-12 px-6">
         <div className="container mx-auto max-w-6xl">
 
           {/* Заголовок */}
@@ -133,7 +131,7 @@ const ProfilePage = () => {
             <h1 className="text-3xl md:text-4xl font-bold mb-3">
               Личный кабинет
             </h1>
-            <p className="text-slate-600">
+            <p className="text-w-second">
               Управляйте своими услугами и настройками аккаунта
             </p>
           </motion.div>
@@ -161,7 +159,7 @@ const ProfilePage = () => {
                 className="w-full text-left text-red-500 flex flex-row items-center cursor-pointer hover:underline"
               >
                 <LogOut className="w-4 h-4 mr-2 shrink-0" />
-                Выйти
+                Выйти из аккаунта
               </button>
             </div>
 
