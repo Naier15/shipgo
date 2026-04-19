@@ -9,6 +9,7 @@ import { Button } from "@/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiUrl } from "@/lib/api";
+import { logoutSession } from "@/lib/authTokens";
 
 type UserProfile = {
   id: number;
@@ -104,6 +105,11 @@ const ProfilePage = () => {
 
   const email = profile?.email || "example@mail.com";
 
+  const handleLogout = async () => {
+    await logoutSession();
+    router.replace("/");
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
@@ -149,10 +155,14 @@ const ProfilePage = () => {
                 </div>
               </div>
 
-              <Link href={'/'} className="w-full text-red-500 flex flex-row">
-                <LogOut className="w-4 h-4 mr-2" />
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="w-full text-left text-red-500 flex flex-row items-center cursor-pointer hover:underline"
+              >
+                <LogOut className="w-4 h-4 mr-2 shrink-0" />
                 Выйти
-              </Link>
+              </button>
             </div>
 
             {/* Правая часть */}

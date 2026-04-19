@@ -5,7 +5,7 @@ import logging
 from internal.core.context import Context
 from pkg.postgres import get_session
 from internal.auth.dto import SessionU, SessionC, SessionR, UserC
-from internal.auth.usecases import refresh_tokens, signin, signup
+from internal.auth.usecases import logout as logout_user, refresh_tokens, signin, signup
 from internal.middleware.auth import require_access_token
 
 logger = logging.getLogger(__name__)
@@ -109,3 +109,29 @@ async def refresh_(
         path="/",
     )
     return session_data
+
+
+@router_v1.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout_(
+    request: Request,
+    response: Response,
+    payload: dict = Depends(require_access_token),
+    session: AsyncSession = Depends(get_session),
+    refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
+) -> None:
+    user_id = int(payload["sub"])
+    await logout_user(
+        user_id,
+        refresh_token_cookie,
+        Context(
+            config=request.app.state.config,
+            session=session,
+        ),
+    )
+    response.delete_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+    )

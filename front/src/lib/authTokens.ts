@@ -51,3 +51,22 @@ export async function refreshTokens(): Promise<boolean> {
     return false;
   }
 }
+
+/** Выход: отзыв сессии на сервере (Bearer access + cookie refresh), очистка localStorage. */
+export async function logoutSession(): Promise<void> {
+  const access = localStorage.getItem("access_token");
+  try {
+    if (access) {
+      await fetch(apiUrl("/v1/auth/logout"), {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${access}`,
+        },
+        credentials: "include",
+      });
+    }
+  } finally {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+  }
+}

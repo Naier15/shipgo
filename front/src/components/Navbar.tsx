@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Menu, X, Search, UserCheck } from "lucide-react";
+import { Menu, X, Search, UserRoundCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Moto from "@/components/Moto";
 import { Button } from "@/ui/button";
@@ -182,10 +182,10 @@ const Navbar = (props: NavbarProps) => {
             {authSession === "signedIn" ? (
               <Link
                 href="/profile"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-y-hover/60 text-y-first transition-colors hover:bg-y-hover hover:text-b-first"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-green-600 transition-colors hover:bg-y-hover hover:text-b-first"
                 aria-label="Профиль"
               >
-                <UserCheck className="size-6" strokeWidth={2} />
+                <UserRoundCheck className="size-6" strokeWidth={2} />
               </Link>
             ) : authSession === "loading" ? (
               <span className="inline-block h-10 w-24 rounded-md bg-w-first/10" aria-hidden />
@@ -229,7 +229,7 @@ const Navbar = (props: NavbarProps) => {
                     href="/profile"
                     className="flex w-full items-center justify-center gap-2 rounded-md border border-y-hover/60 py-3 text-b-first hover:bg-y-hover/20"
                   >
-                    <UserCheck className="size-6 text-y-first" strokeWidth={2} />
+                    <UserRoundCheck className="size-6 text-y-first" strokeWidth={2} />
                     <span className="font-medium">Профиль</span>
                   </Link>
                 ) : authSession === "loading" ? (
