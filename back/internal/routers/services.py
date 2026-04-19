@@ -23,6 +23,7 @@ async def list_services_(
     limit: int = 10,
     category_id: int | None = None,
     category_ids: list[int] | None = Query(default=None),
+    supplier_id: int | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> list[ServiceR]:
     return await get_services(
@@ -31,6 +32,7 @@ async def list_services_(
         limit=limit,
         category_id=category_id,
         category_ids=category_ids,
+        supplier_id=supplier_id,
     )
 
 

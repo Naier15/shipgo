@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
-import { User, Package, Settings, LogOut } from "lucide-react";
+import { User, Package, Settings, LogOut, LockKeyhole } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiUrl } from "@/lib/api";
 import { logoutSession } from "@/lib/authTokens";
@@ -15,6 +15,14 @@ type UserProfile = {
   name: string;
   middle_name: string | null;
   email: string | null;
+};
+
+type ProfileService = {
+  id: number;
+  title: string;
+  category: {
+    title: string;
+  };
 };
 
 type AccessTokenPayload = {
@@ -44,6 +52,8 @@ const ProfilePage = () => {
   });
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [services, setServices] = useState<ProfileService[]>([]);
+  const [isServicesLoading, setIsServicesLoading] = useState(false);
 
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
@@ -87,7 +97,38 @@ const ProfilePage = () => {
       }
     };
 
+    const fetchServices = async () => {
+      setIsServicesLoading(true);
+      try {
+        const response = await fetch(apiUrl(`/v1/services?supplier_id=${userId}`), {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            localStorage.removeItem("access_token");
+            router.replace("/sign-in");
+            return;
+          }
+          setServices([]);
+          return;
+        }
+
+        const list = (await response.json()) as ProfileService[];
+        setServices(list);
+      } catch {
+        setServices([]);
+      } finally {
+        setIsServicesLoading(false);
+      }
+    };
+
     void fetchProfile();
+    void fetchServices();
   }, [router]);
 
   const fullName = useMemo(() => {
@@ -112,12 +153,20 @@ const ProfilePage = () => {
     <div className="min-h-screen flex flex-col">
       <Navbar
         isScrolled={false}
+        onSearchSubmit={(query) => {
+          const normalized = query.trim();
+          if (normalized) {
+            router.push(`/?q=${encodeURIComponent(normalized)}`);
+            return;
+          }
+          router.push("/");
+        }}
         onLogoClick={() => {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
 
-      <section className="pt-12 px-6">
+      <section className="pt-10 px-6">
         <div className="container mx-auto max-w-6xl">
 
           {/* Заголовок */}
@@ -126,7 +175,7 @@ const ProfilePage = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.5 }}
-            className="mb-12"
+            className="mb-3"
           >
             <h1 className="text-3xl md:text-4xl font-bold mb-3">
               Личный кабинет
@@ -150,17 +199,23 @@ const ProfilePage = () => {
                   <p className="text-sm text-slate-500">
                     {email}
                   </p>
+                  <button
+                    type="button"
+                    className="w-full text-left mt-3 text-orange-300 flex flex-row items-center cursor-pointer hover:underline"
+                  >
+                    <LockKeyhole className="w-4 h-4 mr-2 shrink-0" />
+                    Сменить пароль
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleLogout()}
+                    className="w-full text-left mt-1 text-red-500 flex flex-row items-center cursor-pointer hover:underline"
+                  >
+                    <LogOut className="w-4 h-4 mr-2 shrink-0" />
+                    Выйти из аккаунта
+                  </button>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                className="w-full text-left text-red-500 flex flex-row items-center cursor-pointer hover:underline"
-              >
-                <LogOut className="w-4 h-4 mr-2 shrink-0" />
-                Выйти из аккаунта
-              </button>
             </div>
 
             {/* Правая часть */}
@@ -175,32 +230,33 @@ const ProfilePage = () => {
 
               {/* Мои услуги */}
               <div className="glass-card p-6">
-                <div className="flex items-center gap-3 mb-10">
+                <div className="flex items-center justify-center gap-3 mb-6">
                   <Package className="w-5 h-5 text-y-first" />
                   <h3 className="text-lg text-y-first font-semibold">Мои услуги</h3>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="bg-w-first/6 cursor-pointer glass-card p-6 hover-scale hover:border border-y-first rounded-2xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first">
-                    <p className="font-medium">Аренда лайнера</p>
-                    <p className="text-sm text-slate-500">
-                      Активна
+                <div className="grid grid-cols-2 gap-4 p-6 border-t border-y-hover/80 shadow-[0_-30px_30px_-40px_#FFD400] max-h-none overflow-visible md:max-h-[calc(100dvh-20rem)] md:overflow-y-auto">
+                  {isServicesLoading ? (
+                    <p className="col-span-2 text-center text-sm text-w-second">
+                      Загружаем услуги...
                     </p>
-                  </div>
-
-                  <div className="bg-w-first/6 cursor-pointer glass-card p-6 hover-scale hover:border border-y-first rounded-2xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first">
-                    <p className="font-medium">Ремонт винта</p>
-                    <p className="text-sm text-slate-500">
-                      В обработке
+                  ) : services.length === 0 ? (
+                    <p className="col-span-2 text-center text-sm text-w-second">
+                      У вас пока нет услуг
                     </p>
-                  </div>
-
-                  <div className="bg-w-first/6 cursor-pointer glass-card p-6 hover-scale hover:border border-y-first rounded-2xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first">
-                    <p className="font-medium">Ремонт винта</p>
-                    <p className="text-sm text-slate-500">
-                      В обработке
-                    </p>
-                  </div>
+                  ) : (
+                    services.map((service) => (
+                      <div
+                        key={service.id}
+                        className="h-28 bg-w-first/6 cursor-pointer glass-card p-6 hover-scale hover:border border-y-first rounded-2xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first"
+                      >
+                        <p className="font-medium">{service.title}</p>
+                        <p className="text-sm text-slate-500">
+                          {service.category?.title ?? "Без категории"}
+                        </p>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>

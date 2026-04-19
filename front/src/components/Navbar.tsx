@@ -114,7 +114,7 @@ const Navbar = (props: NavbarProps) => {
   return (
     <div>
       <header
-        className={`sticky z-60 transition-all duration-300 bg-[#141414] border-b-2 border-y-hover rounded-b-xl ${props.isScrolled
+        className={`sticky top-0 z-60 transition-all duration-300 bg-[#141414] border-b-2 border-y-hover rounded-b-xl ${props.isScrolled
           ? "backdrop-blur-xs shadow-sm py-2"
           : "py-3"
           }`}
