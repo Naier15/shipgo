@@ -65,7 +65,7 @@ const EditingField = ({
         <textarea
           value={draftValue}
           onChange={(event) => setDraftValue(event.target.value)}
-          className={inputClassName ?? "min-h-24 w-full rounded-md border border-white bg-b-second px-2 py-1 text-pretty leading-relaxed text-w-first outline-none"}
+          className={inputClassName ?? "min-h-24 w-full rounded-md border border-y-first bg-b-second px-2 py-1 text-pretty leading-relaxed text-w-first outline-none"}
           autoFocus
         />
       ) : (
@@ -73,15 +73,15 @@ const EditingField = ({
           type="text"
           value={draftValue}
           onChange={(event) => setDraftValue(event.target.value)}
-          className={inputClassName ?? "w-full rounded-md border border-white bg-b-second px-2 py-1 text-w-first outline-none"}
+          className={inputClassName ?? "w-full rounded-md border border-y-first bg-b-second px-2 py-1 text-w-first outline-none"}
           autoFocus
         />
       )}
-      <div className="flex gap-1">
+      <div className="flex gap-1 flex-col">
         <button
           type="button"
           onClick={handleApply}
-          className="rounded-md border border-white bg-b-second p-1 text-w-first hover:bg-b-first"
+          className="rounded-md border border-y-first bg-b-second p-1 text-w-first hover:bg-b-first"
           aria-label={applyAriaLabel}
         >
           <Check className="size-4" />
@@ -89,7 +89,7 @@ const EditingField = ({
         <button
           type="button"
           onClick={handleCancel}
-          className="rounded-md border border-white bg-b-second p-1 text-w-first hover:bg-b-first"
+          className="rounded-md border border-y-first bg-b-second p-1 text-w-first hover:bg-b-first"
           aria-label={cancelAriaLabel}
         >
           <X className="size-4" />

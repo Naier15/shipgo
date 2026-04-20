@@ -43,6 +43,12 @@ class Config:
             "http://localhost:3000,http://127.0.0.1:3000",
         )
     )
+    CORS_ORIGIN_REGEX: str = field(
+        default_factory=lambda: environ.get(
+            "CORS_ORIGIN_REGEX",
+            r"^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$",
+        )
+    )
 
     ELASTIC_HOST: str = field(
         default_factory=lambda: environ.get("ELASTIC_HOST", "elastic")

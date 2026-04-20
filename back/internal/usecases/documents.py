@@ -143,3 +143,30 @@ async def update_document(
         except Exception:
             pass
     return updated.id
+
+
+async def delete_document(
+    *,
+    document_id: int,
+    context: Context
+) -> None:
+    doc_repo = DocumentAdapter(context.session)
+    doc = await doc_repo.get(document_id)
+    if doc is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+
+    storage_path = doc.storage_path
+    try:
+        deleted = await doc_repo.delete(document_id)
+        if not deleted:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        await context.session.commit()
+    except Exception:
+        await context.session.rollback()
+        raise
+
+    try:
+        await context.minio.delete_by_storage_path(storage_path)
+    except Exception:
+        # Файл уже может отсутствовать в хранилище. Блокируем только удаление из БД.
+        pass

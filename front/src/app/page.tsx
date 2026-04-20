@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import ServiceSection from "@/components/ServiceSection";
 import FiltersSidebar from "@/components/FiltersSidebar";
@@ -9,7 +8,6 @@ import CategoriesSidebar from "@/components/CategoriesSidebar";
 
 
 export default function Home() {
-  const searchParams = useSearchParams();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -46,12 +44,13 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const query = searchParams.get("q")?.trim() ?? "";
+    const params = new URLSearchParams(window.location.search);
+    const query = params.get("q")?.trim() ?? "";
     setSearchQuery(query);
     if (query.length > 0) {
       setAppliedCategoryIds(null);
     }
-  }, [searchParams]);
+  }, []);
 
   // На мобильных браузерах иначе скроллится весь document (резиновая прокрутка тянет navbar).
   useEffect(() => {
