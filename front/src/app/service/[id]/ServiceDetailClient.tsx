@@ -11,6 +11,7 @@ import { apiUrl } from "@/lib/api";
 import { decodeJwtPayload } from "@/lib/authTokens";
 import Link from "next/link";
 import { Button } from "@/ui/button";
+import { useServiceEditorStore } from "@/store/serviceEditorStore";
 
 export default function ServiceDetailClient() {
   const params = useParams();
@@ -18,8 +19,18 @@ export default function ServiceDetailClient() {
   const id = params.id as string;
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isEdited, setIsEdited] = useState(false);
   const [backHref, setBackHref] = useState("/");
+  const canEdit = useServiceEditorStore((state) => state.canEdit);
+  const isEditMode = useServiceEditorStore((state) => state.isEditMode);
+  const setCanEdit = useServiceEditorStore((state) => state.setCanEdit);
+  const toggleEditMode = useServiceEditorStore((state) => state.toggleEditMode);
+  const requestSave = useServiceEditorStore((state) => state.requestSave);
+  const isSaving = useServiceEditorStore((state) => state.isSaving);
+  const saveStatus = useServiceEditorStore((state) => state.saveStatus);
+  const saveResultId = useServiceEditorStore((state) => state.saveResultId);
+  const lastSaveSuccess = useServiceEditorStore((state) => state.lastSaveSuccess);
+  const clearSaveStatus = useServiceEditorStore((state) => state.clearSaveStatus);
+  const resetServiceEditorState = useServiceEditorStore((state) => state.resetServiceEditorState);
 
   useEffect(() => {
     const el = contentRef.current;
@@ -52,10 +63,6 @@ export default function ServiceDetailClient() {
     };
   }, []);
 
-  const [saveRequestId, setSaveRequestId] = useState(0);
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState("");
-
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["service", id],
     queryFn: async () => {
@@ -69,20 +76,20 @@ export default function ServiceDetailClient() {
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
     if (!accessToken || !data) {
-      setIsEdited(false);
+      setCanEdit(false);
       return;
     }
 
     const payload = decodeJwtPayload(accessToken);
     const tokenUserId = Number(payload?.sub);
     if (!Number.isInteger(tokenUserId) || tokenUserId <= 0) {
-      setIsEdited(false);
+      setCanEdit(false);
       return;
     }
 
     const belongsToCurrentUser = data.supplier.id === tokenUserId;
-    setIsEdited(belongsToCurrentUser);
-  }, [data]);
+    setCanEdit(belongsToCurrentUser);
+  }, [data, setCanEdit]);
 
   useEffect(() => {
     const previousPath = sessionStorage.getItem("previousPath");
@@ -90,20 +97,29 @@ export default function ServiceDetailClient() {
       setBackHref(previousPath);
       return;
     }
-    setBackHref(isEdited ? "/profile" : "/");
-  }, [isEdited]);
+    setBackHref(canEdit ? "/profile" : "/");
+  }, [canEdit]);
 
   useEffect(() => {
     if (saveStatus !== "Изменения сохранены") {
       return;
     }
     const timeoutId = window.setTimeout(() => {
-      setSaveStatus("");
+      clearSaveStatus();
     }, 5000);
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [saveStatus]);
+  }, [saveStatus, clearSaveStatus]);
+
+  useEffect(() => {
+    if (saveResultId === 0 || !lastSaveSuccess) return;
+    void refetch();
+  }, [saveResultId, lastSaveSuccess, refetch]);
+
+  useEffect(() => () => {
+    resetServiceEditorState();
+  }, [resetServiceEditorState]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -117,23 +133,34 @@ export default function ServiceDetailClient() {
           className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
         >
           <div className="md:sticky top-0 z-30 shrink-0 bg-transparent p-2">
-            <div className="flex items-center justify-between">
+            <div className="relative flex items-center justify-between">
               <Link href={backHref}>
                 <Button variant="ghost" size="lg" className="text-y-first hover:text-y-hover">
                   <CircleChevronLeft className="" />
                   <span>{backHref === "/profile" ? "Назад" : "Все услуги"}</span>
                 </Button>
               </Link>
-              {isEdited ? (
+              {canEdit ? (
+                <div className="pointer-events-none absolute left-1/2 -translate-x-1/2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="lg"
+                    onClick={toggleEditMode}
+                    className={`pointer-events-auto glass-card rounded-full px-5 backdrop-blur-md ${
+                      isEditMode ? "text-y-first hover:text-y-hover" : "text-w-second hover:text-w-first"
+                    }`}
+                  >
+                    {isEditMode ? "Редактирование включено" : "Редактирование выключено"}
+                  </Button>
+                </div>
+              ) : null}
+              {canEdit && isEditMode ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="lg"
-                  onClick={() => {
-                    setIsSaving(true);
-                    setSaveStatus("");
-                    setSaveRequestId((previous) => previous + 1);
-                  }}
+                  onClick={requestSave}
                   disabled={isSaving}
                   className={saveStatus === "Изменения сохранены" ? "text-green-500 hover:text-green-300" : "text-y-first hover:text-y-hover"}
                 >
@@ -149,7 +176,7 @@ export default function ServiceDetailClient() {
           </div>
           <div
             className="container mx-auto max-w-3xl px-4"
-            data-is-edited={isEdited ? "true" : "false"}
+            data-is-edited={isEditMode ? "true" : "false"}
           >
             {isLoading && <p className="text-w-second">Загрузка…</p>}
             {error && (
@@ -158,18 +185,7 @@ export default function ServiceDetailClient() {
               </p>
             )}
             {data ? (
-              <ServiceFullCard
-                service={data}
-                isEdited={isEdited}
-                saveRequestId={saveRequestId}
-                onSaveComplete={({ success, message }) => {
-                  setIsSaving(false);
-                  setSaveStatus(message);
-                  if (success) {
-                    void refetch();
-                  }
-                }}
-              />
+              <ServiceFullCard service={data} />
             ) : null}
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Viewer, { getSource, isPdf } from "@/components/Viewer";
 import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
@@ -8,31 +8,28 @@ import { apiUrl } from "@/lib/api";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
 import EditingField from "@/components/EditingField";
-import { Building2, FileImage, FilePlus2, FileText, PencilLine, Phone, Share2, Tag, X } from "lucide-react";
+import { Building2, Check, FileImage, FilePlus2, FileText, Pencil, Phone, Share2, Tag, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { useServiceEditorStore } from "@/store/serviceEditorStore";
 
 type CategoryOption = {
   id: number;
   title: string;
 };
 
-type QueuedDocument = {
-  title: string;
-  file: File;
-  primary: boolean;
-};
-
-const ServiceFullCard = ({
-  service,
-  isEdited = false,
-  saveRequestId = 0,
-  onSaveComplete,
-}: {
-  service: Service;
-  isEdited?: boolean;
-  saveRequestId?: number;
-  onSaveComplete?: (result: { success: boolean; message: string }) => void;
-}) => {
+const ServiceFullCard = ({ service }: { service: Service }) => {
+  const isEdited = useServiceEditorStore((state) => state.isEditMode);
+  const canEdit = useServiceEditorStore((state) => state.canEdit);
+  const saveRequestId = useServiceEditorStore((state) => state.saveRequestId);
+  const completeSave = useServiceEditorStore((state) => state.completeSave);
+  const documentChanges = useServiceEditorStore((state) => state.documentChanges);
+  const queueDocumentCreate = useServiceEditorStore((state) => state.queueDocumentCreate);
+  const updateDocumentCreate = useServiceEditorStore((state) => state.updateDocumentCreate);
+  const removeDocumentCreate = useServiceEditorStore((state) => state.removeDocumentCreate);
+  const queueDocumentDelete = useServiceEditorStore((state) => state.queueDocumentDelete);
+  const queueDocumentUpdate = useServiceEditorStore((state) => state.queueDocumentUpdate);
+  const clearDocumentUpdate = useServiceEditorStore((state) => state.clearDocumentUpdate);
+  const resetDocumentChanges = useServiceEditorStore((state) => state.resetDocumentChanges);
   const [selectedDoc, setSelectedDoc] = useState<Document | undefined>(() =>
     service.documents.find((d) => d.primary) ?? service.documents[0] ?? undefined,
   );
@@ -40,28 +37,56 @@ const ServiceFullCard = ({
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [addDocumentModalOpen, setAddDocumentModalOpen] = useState(false);
+  const [editDocumentModalOpen, setEditDocumentModalOpen] = useState(false);
+  const [editingDocumentId, setEditingDocumentId] = useState<number | null>(null);
+  const [editingDocumentTitle, setEditingDocumentTitle] = useState("");
+  const [editingDocumentPrimary, setEditingDocumentPrimary] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
-  const [visibleDocuments, setVisibleDocuments] = useState<Document[]>(service.documents);
   const [title, setTitle] = useState(service.title);
   const [description, setDescription] = useState(service.description ?? "");
   const [category, setCategory] = useState(service.category);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [isCategoriesLoading, setIsCategoriesLoading] = useState(false);
-  const [queuedDocuments, setQueuedDocuments] = useState<QueuedDocument[]>([]);
-  const [removedDocumentIds, setRemovedDocumentIds] = useState<number[]>([]);
   const [queuedDocumentPreviewUrls, setQueuedDocumentPreviewUrls] = useState<string[]>([]);
   const [newDocumentTitle, setNewDocumentTitle] = useState("");
   const [newDocumentFile, setNewDocumentFile] = useState<File | null>(null);
   const [newDocumentPrimary, setNewDocumentPrimary] = useState(false);
   const [isPersisting, setIsPersisting] = useState(false);
 
+  const createdDocumentChanges = useMemo(
+    () => documentChanges.filter((change) => change.kind === "create"),
+    [documentChanges],
+  );
+  const deletedDocumentIds = useMemo(
+    () => new Set(documentChanges.filter((change) => change.kind === "delete").map((change) => change.documentId)),
+    [documentChanges],
+  );
+  const updatedDocumentMap = useMemo(
+    () => new Map(documentChanges
+      .filter((change) => change.kind === "update")
+      .map((change) => [change.documentId, change])),
+    [documentChanges],
+  );
+  const visibleDocuments = useMemo(() => (
+    service.documents
+      .filter((doc) => !deletedDocumentIds.has(doc.id))
+      .map((doc) => {
+        const queuedUpdate = updatedDocumentMap.get(doc.id);
+        if (!queuedUpdate) return doc;
+        return {
+          ...doc,
+          title: queuedUpdate.title,
+          primary: queuedUpdate.primary,
+        };
+      })
+  ), [service.documents, deletedDocumentIds, updatedDocumentMap]);
+
   useEffect(() => {
-    setVisibleDocuments(service.documents);
-    setRemovedDocumentIds([]);
+    resetDocumentChanges();
     const next =
       service.documents.find((d) => d.primary) ?? service.documents[0] ?? undefined;
     setSelectedDoc(next);
-  }, [service.id, service.documents]);
+  }, [service.id, service.documents, resetDocumentChanges]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -116,12 +141,23 @@ const ServiceFullCard = ({
   }, [categoryModalOpen, categories.length]);
 
   useEffect(() => {
-    const urls = queuedDocuments.map((doc) => URL.createObjectURL(doc.file));
+    const urls = createdDocumentChanges.map((doc) => URL.createObjectURL(doc.file));
     setQueuedDocumentPreviewUrls(urls);
     return () => {
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [queuedDocuments]);
+  }, [createdDocumentChanges]);
+
+  useEffect(() => {
+    setSelectedDoc((current) => {
+      if (visibleDocuments.length === 0) return undefined;
+      if (!current) {
+        return visibleDocuments.find((doc) => doc.primary) ?? visibleDocuments[0];
+      }
+      const next = visibleDocuments.find((doc) => doc.id === current.id);
+      return next ?? visibleDocuments.find((doc) => doc.primary) ?? visibleDocuments[0];
+    });
+  }, [visibleDocuments]);
 
   const selectedSrc = getSource(selectedDoc);
   const selectedIsPdf = isPdf(selectedDoc);
@@ -156,34 +192,89 @@ const ServiceFullCard = ({
   const queueDocumentForSave = () => {
     if (!newDocumentFile) return;
     const fallbackTitle = newDocumentFile.name.replace(/\.[^.]+$/, "");
-    setQueuedDocuments((previous) => [
-      ...previous,
-      {
-        title: newDocumentTitle.trim() || fallbackTitle,
-        file: newDocumentFile,
-        primary: canChoosePrimary ? newDocumentPrimary : false,
-      },
-    ]);
+    queueDocumentCreate({
+      clientId: crypto.randomUUID(),
+      title: newDocumentTitle.trim() || fallbackTitle,
+      file: newDocumentFile,
+      primary: canChoosePrimary ? newDocumentPrimary : false,
+    });
+    if (canChoosePrimary && newDocumentPrimary) {
+      visibleDocuments.forEach((doc) => {
+        if (!doc.primary) return;
+        const original = service.documents.find((item) => item.id === doc.id);
+        if (!original) return;
+        const queuedUpdate = updatedDocumentMap.get(doc.id);
+        const nextTitle = queuedUpdate?.title ?? original.title;
+        if (nextTitle === original.title && original.primary === false) {
+          clearDocumentUpdate(doc.id);
+          return;
+        }
+        queueDocumentUpdate({
+          documentId: doc.id,
+          title: nextTitle,
+          primary: false,
+        });
+      });
+    }
     setAddDocumentModalOpen(false);
     resetNewDocumentForm();
   };
 
   const queueExistingDocumentRemoval = (documentId: number) => {
-    setRemovedDocumentIds((previous) => (
-      previous.includes(documentId) ? previous : [...previous, documentId]
-    ));
-    setVisibleDocuments((previous) => {
-      const next = previous.filter((doc) => doc.id !== documentId);
-      setSelectedDoc((current) => {
-        if (current?.id !== documentId) return current;
-        return next.find((doc) => doc.primary) ?? next[0] ?? undefined;
-      });
-      return next;
-    });
+    queueDocumentDelete(documentId);
   };
 
-  const removeQueuedDocumentFromQueue = (index: number) => {
-    setQueuedDocuments((previous) => previous.filter((_, queuedIndex) => queuedIndex !== index));
+  const openEditDocumentModal = (doc: Document) => {
+    const queuedUpdate = updatedDocumentMap.get(doc.id);
+    setEditingDocumentId(doc.id);
+    setEditingDocumentTitle(queuedUpdate?.title ?? doc.title);
+    setEditingDocumentPrimary(queuedUpdate?.primary ?? doc.primary);
+    setEditDocumentModalOpen(true);
+  };
+
+  const applyDocumentUpdateQueue = () => {
+    if (editingDocumentId === null) return;
+    const original = service.documents.find((doc) => doc.id === editingDocumentId);
+    if (!original) return;
+
+    const nextTitle = editingDocumentTitle.trim() || original.title;
+    if (editingDocumentPrimary) {
+      createdDocumentChanges.forEach((change) => {
+        if (!change.primary) return;
+        updateDocumentCreate(change.clientId, { primary: false });
+      });
+      visibleDocuments.forEach((doc) => {
+        if (doc.id === editingDocumentId || !doc.primary) return;
+        const source = service.documents.find((item) => item.id === doc.id);
+        if (!source) return;
+        const queuedUpdate = updatedDocumentMap.get(doc.id);
+        const docTitle = queuedUpdate?.title ?? source.title;
+        if (docTitle === source.title && source.primary === false) {
+          clearDocumentUpdate(doc.id);
+          return;
+        }
+        queueDocumentUpdate({
+          documentId: doc.id,
+          title: docTitle,
+          primary: false,
+        });
+      });
+    }
+
+    if (nextTitle === original.title && editingDocumentPrimary === original.primary) {
+      clearDocumentUpdate(editingDocumentId);
+    } else {
+      queueDocumentUpdate({
+        documentId: editingDocumentId,
+        title: nextTitle,
+        primary: editingDocumentPrimary,
+      });
+    }
+    setEditDocumentModalOpen(false);
+  };
+
+  const removeQueuedDocumentFromQueue = (clientId: string) => {
+    removeDocumentCreate(clientId);
   };
 
   const persistChanges = async () => {
@@ -205,12 +296,16 @@ const ServiceFullCard = ({
         }),
       });
       if (!serviceUpdate.ok) {
-        onSaveComplete?.({ success: false, message: "Не удалось сохранить изменения услуги" });
+        completeSave({ success: false, message: "Не удалось сохранить изменения услуги" });
         return;
       }
 
-      for (const documentId of removedDocumentIds) {
-        const documentDelete = await fetch(apiUrl(`/v1/documents/${documentId}`), {
+      const deleteChanges = documentChanges.filter((change) => change.kind === "delete");
+      const updateChanges = documentChanges.filter((change) => change.kind === "update");
+      const createChanges = documentChanges.filter((change) => change.kind === "create");
+
+      for (const change of deleteChanges) {
+        const documentDelete = await fetch(apiUrl(`/v1/documents/${change.documentId}`), {
           method: "DELETE",
           headers: {
             ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -218,17 +313,36 @@ const ServiceFullCard = ({
           credentials: "include",
         });
         if (!documentDelete.ok) {
-          onSaveComplete?.({ success: false, message: "Не удалось удалить документы из очереди" });
+          completeSave({ success: false, message: "Не удалось удалить документы из очереди" });
           return;
         }
       }
 
-      for (const doc of queuedDocuments) {
+      for (const change of updateChanges) {
+        const formData = new FormData();
+        formData.append("title", change.title);
+        formData.append("primary", String(change.primary));
+
+        const documentUpdate = await fetch(apiUrl(`/v1/documents/${change.documentId}`), {
+          method: "PUT",
+          headers: {
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          },
+          credentials: "include",
+          body: formData,
+        });
+        if (!documentUpdate.ok) {
+          completeSave({ success: false, message: "Не удалось обновить документы из очереди" });
+          return;
+        }
+      }
+
+      for (const change of createChanges) {
         const formData = new FormData();
         formData.append("service_id", String(service.id));
-        formData.append("title", doc.title);
-        formData.append("primary", String(doc.primary));
-        formData.append("file", doc.file);
+        formData.append("title", change.title);
+        formData.append("primary", String(change.primary));
+        formData.append("file", change.file);
 
         const documentCreate = await fetch(apiUrl("/v1/documents"), {
           method: "POST",
@@ -239,16 +353,15 @@ const ServiceFullCard = ({
           body: formData,
         });
         if (!documentCreate.ok) {
-          onSaveComplete?.({ success: false, message: "Не удалось сохранить документы из очереди" });
+          completeSave({ success: false, message: "Не удалось сохранить документы из очереди" });
           return;
         }
       }
 
-      setQueuedDocuments([]);
-      setRemovedDocumentIds([]);
-      onSaveComplete?.({ success: true, message: "Изменения сохранены" });
+      resetDocumentChanges();
+      completeSave({ success: true, message: "Изменения сохранены" });
     } catch {
-      onSaveComplete?.({ success: false, message: "Ошибка сети при сохранении" });
+      completeSave({ success: false, message: "Ошибка сети при сохранении" });
     } finally {
       setIsPersisting(false);
     }
@@ -281,12 +394,6 @@ const ServiceFullCard = ({
           />
         </div>
         <div className="col-span-3 flex min-h-0 flex-col gap-3">
-          {isEdited && (
-            <span className="absolute top-0 left-0 z-10 inline-flex w-fit items-center gap-1 rounded-full border border-y-hover/10 px-3 py-1 text-xs font-medium text-y-first">
-              <PencilLine className="size-3.5" aria-hidden />
-              Редактирование включено
-            </span>
-          )}
           {isEdited ? (
             <button
               type="button"
@@ -363,7 +470,7 @@ const ServiceFullCard = ({
         </h2>
 
         {isEdited || visibleDocuments.length > 0 ? (
-          <ul className="flex flex-wrap gap-3">
+          <ul className={`flex flex-wrap ${isEdited ? "gap-3 sm:gap-8" : "gap-3"}`}>
             {isEdited && (
               <li>
                 <button
@@ -375,9 +482,9 @@ const ServiceFullCard = ({
                   <div className="flex h-20 w-20 items-center justify-center text-y-first sm:h-24 sm:w-24">
                     <FilePlus2 className="size-7" />
                   </div>
-                  {queuedDocuments.length > 0 ? (
+                  {createdDocumentChanges.length > 0 ? (
                     <span className="absolute -right-2 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-y-first px-1 text-[10px] font-semibold text-b-first">
-                      {queuedDocuments.length}
+                      {createdDocumentChanges.length}
                     </span>
                   ) : null}
                 </button>
@@ -386,6 +493,7 @@ const ServiceFullCard = ({
             {visibleDocuments.map((doc) => {
               const src = getSource(doc);
               const isActive = selectedDoc?.id === doc.id;
+              const hasQueuedUpdate = updatedDocumentMap.has(doc.id);
               return (
                 <li key={doc.id}>
                   <div className="relative">
@@ -416,7 +524,31 @@ const ServiceFullCard = ({
                           —
                         </div>
                       )}
+                      {hasQueuedUpdate ? (
+                        <span className="absolute top-1 left-1 rounded bg-b-first/80 px-1.5 py-0.5 text-[10px] text-y-first">
+                          изменится
+                        </span>
+                      ) : null}
                     </button>
+                    {canEdit && doc.primary ? (
+                      <span className="absolute -bottom-2 -left-2 inline-flex size-5 items-center justify-center rounded-full border border-y-hover/40 bg-b-first text-y-first">
+                        <Check className="size-4" />
+                      </span>
+                    ) : null}
+                    {isEdited ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          openEditDocumentModal(doc);
+                        }}
+                        className="absolute -left-2 -top-2 inline-flex size-5 items-center justify-center rounded-full border border-y-hover/40 bg-b-first text-w-second transition-colors hover:bg-b-second hover:text-w-first"
+                        aria-label={`Изменить ${doc.title || `документ ${doc.id}`}`}
+                      >
+                        <Pencil className="size-4" />
+                      </button>
+                    ) : null}
                     {isEdited ? (
                       <button
                         type="button"
@@ -428,18 +560,18 @@ const ServiceFullCard = ({
                         className="absolute -right-2 -top-2 inline-flex size-5 items-center justify-center rounded-full border border-y-hover/40 bg-b-first text-w-second transition-colors hover:bg-b-second hover:text-w-first"
                         aria-label={`Удалить ${doc.title || `документ ${doc.id}`} в очередь удаления`}
                       >
-                        <X className="size-3.5" />
+                        <X className="size-4" />
                       </button>
                     ) : null}
                   </div>
                 </li>
               );
             })}
-            {queuedDocuments.map((queued, index) => {
+            {createdDocumentChanges.map((queued, index) => {
               const previewUrl = queuedDocumentPreviewUrls[index];
               const isImage = queued.file.type.startsWith("image/");
               return (
-                <li key={`queued-${queued.title}-${index}`}>
+                <li key={queued.clientId}>
                   <div className="relative">
                     <div className="relative block overflow-hidden rounded-xl border-2 border-dashed border-y-first/60 bg-b-second/40">
                       {isImage && previewUrl ? (
@@ -457,14 +589,19 @@ const ServiceFullCard = ({
                         в очереди
                       </span>
                     </div>
+                    {canEdit && queued.primary ? (
+                      <span className="absolute -bottom-2 -left-2 inline-flex size-5 items-center justify-center rounded-full border border-y-hover/40 bg-b-first text-y-first">
+                        <Check className="size-4" />
+                      </span>
+                    ) : null}
                     {isEdited ? (
                       <button
                         type="button"
-                        onClick={() => removeQueuedDocumentFromQueue(index)}
+                        onClick={() => removeQueuedDocumentFromQueue(queued.clientId)}
                         className="absolute -right-2 -top-2 inline-flex size-5 items-center justify-center rounded-full border border-y-hover/40 bg-b-first text-w-second transition-colors hover:bg-b-second hover:text-w-first"
                         aria-label={`Убрать ${queued.title} из очереди`}
                       >
-                        <X className="size-3.5" />
+                        <X className="size-4" />
                       </button>
                     ) : null}
                   </div>
@@ -617,6 +754,70 @@ const ServiceFullCard = ({
           </div>
         </div>
       ) : null}
+      {editDocumentModalOpen ? (
+        <div
+          className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Изменение документа"
+          onClick={() => setEditDocumentModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setEditDocumentModalOpen(false)}
+              className="absolute right-3 top-3 rounded-full p-1 text-w-second transition-colors hover:bg-b-second hover:text-w-first"
+              aria-label="Закрыть окно изменения документа"
+            >
+              <X className="size-5" />
+            </button>
+
+            <h3 className="mb-4 text-center text-xl font-semibold text-w-first">Изменить документ</h3>
+            <div className="space-y-4">
+              <label className="block space-y-2">
+                <span className="text-sm text-w-second">Название</span>
+                <input
+                  type="text"
+                  value={editingDocumentTitle}
+                  onChange={(event) => setEditingDocumentTitle(event.target.value)}
+                  placeholder="Введите название документа"
+                  className="w-full rounded-md border border-y-hover/40 bg-b-second px-3 py-2 text-w-first outline-none"
+                />
+              </label>
+
+              <label className="flex items-center gap-2 text-sm text-w-first">
+                <input
+                  type="checkbox"
+                  checked={editingDocumentPrimary}
+                  onChange={(event) => setEditingDocumentPrimary(event.target.checked)}
+                  className="accent-y-first"
+                />
+                Сделать основным
+              </label>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={applyDocumentUpdateQueue}
+                className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second"
+              >
+                Добавить в очередь
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditDocumentModalOpen(false)}
+                className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second"
+              >
+                Закрыть
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {addDocumentModalOpen ? (
         <div
           className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"
@@ -682,7 +883,7 @@ const ServiceFullCard = ({
                     onChange={(event) => setNewDocumentPrimary(event.target.checked)}
                     className="accent-y-first"
                   />
-                  Сделать главной
+                  Сделать основным
                 </label>
               ) : null}
             </div>
