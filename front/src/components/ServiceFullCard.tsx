@@ -5,9 +5,12 @@ import Viewer, { getSource, isPdf } from "@/components/Viewer";
 import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
+import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
 import EditingField from "@/components/EditingField";
+import AddDocumentModal from "@/components/AddDocumentModal";
+import EditDocumentModal from "@/components/EditDocumentModal";
 import { Building2, Check, FileImage, FilePlus2, FileText, Pencil, Phone, Share2, Tag, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
@@ -282,86 +285,18 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
     setIsPersisting(true);
     const accessToken = localStorage.getItem("access_token");
     try {
-      const serviceUpdate = await fetch(apiUrl(`/v1/services?service_id=${service.id}`), {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          title: title.trim(),
-          description,
-          category_id: category.id,
-        }),
+      const result = await saveServiceDocumentChanges({
+        serviceId: service.id,
+        title,
+        description,
+        categoryId: category.id,
+        documentChanges,
+        accessToken,
       });
-      if (!serviceUpdate.ok) {
-        completeSave({ success: false, message: "Не удалось сохранить изменения услуги" });
-        return;
+      if (result.success) {
+        resetDocumentChanges();
       }
-
-      const deleteChanges = documentChanges.filter((change) => change.kind === "delete");
-      const updateChanges = documentChanges.filter((change) => change.kind === "update");
-      const createChanges = documentChanges.filter((change) => change.kind === "create");
-
-      for (const change of deleteChanges) {
-        const documentDelete = await fetch(apiUrl(`/v1/documents/${change.documentId}`), {
-          method: "DELETE",
-          headers: {
-            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-          },
-          credentials: "include",
-        });
-        if (!documentDelete.ok) {
-          completeSave({ success: false, message: "Не удалось удалить документы из очереди" });
-          return;
-        }
-      }
-
-      for (const change of updateChanges) {
-        const formData = new FormData();
-        formData.append("title", change.title);
-        formData.append("primary", String(change.primary));
-
-        const documentUpdate = await fetch(apiUrl(`/v1/documents/${change.documentId}`), {
-          method: "PUT",
-          headers: {
-            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-          },
-          credentials: "include",
-          body: formData,
-        });
-        if (!documentUpdate.ok) {
-          completeSave({ success: false, message: "Не удалось обновить документы из очереди" });
-          return;
-        }
-      }
-
-      for (const change of createChanges) {
-        const formData = new FormData();
-        formData.append("service_id", String(service.id));
-        formData.append("title", change.title);
-        formData.append("primary", String(change.primary));
-        formData.append("file", change.file);
-
-        const documentCreate = await fetch(apiUrl("/v1/documents"), {
-          method: "POST",
-          headers: {
-            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-          },
-          credentials: "include",
-          body: formData,
-        });
-        if (!documentCreate.ok) {
-          completeSave({ success: false, message: "Не удалось сохранить документы из очереди" });
-          return;
-        }
-      }
-
-      resetDocumentChanges();
-      completeSave({ success: true, message: "Изменения сохранены" });
-    } catch {
-      completeSave({ success: false, message: "Ошибка сети при сохранении" });
+      completeSave(result);
     } finally {
       setIsPersisting(false);
     }
@@ -754,163 +689,35 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
           </div>
         </div>
       ) : null}
-      {editDocumentModalOpen ? (
-        <div
-          className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Изменение документа"
-          onClick={() => setEditDocumentModalOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setEditDocumentModalOpen(false)}
-              className="absolute right-3 top-3 rounded-full p-1 text-w-second transition-colors hover:bg-b-second hover:text-w-first"
-              aria-label="Закрыть окно изменения документа"
-            >
-              <X className="size-5" />
-            </button>
-
-            <h3 className="mb-4 text-center text-xl font-semibold text-w-first">Изменить документ</h3>
-            <div className="space-y-4">
-              <label className="block space-y-2">
-                <span className="text-sm text-w-second">Название</span>
-                <input
-                  type="text"
-                  value={editingDocumentTitle}
-                  onChange={(event) => setEditingDocumentTitle(event.target.value)}
-                  placeholder="Введите название документа"
-                  className="w-full rounded-md border border-y-hover/40 bg-b-second px-3 py-2 text-w-first outline-none"
-                />
-              </label>
-
-              <label className="flex items-center gap-2 text-sm text-w-first">
-                <input
-                  type="checkbox"
-                  checked={editingDocumentPrimary}
-                  onChange={(event) => setEditingDocumentPrimary(event.target.checked)}
-                  className="accent-y-first"
-                />
-                Сделать основным
-              </label>
-            </div>
-
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={applyDocumentUpdateQueue}
-                className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second"
-              >
-                Добавить в очередь
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditDocumentModalOpen(false)}
-                className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second"
-              >
-                Закрыть
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-      {addDocumentModalOpen ? (
-        <div
-          className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Добавление нового документа"
-          onClick={() => {
-            setAddDocumentModalOpen(false);
-            resetNewDocumentForm();
-          }}
-        >
-          <div
-            className="relative w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setAddDocumentModalOpen(false);
-                resetNewDocumentForm();
-              }}
-              className="absolute right-3 top-3 rounded-full p-1 text-w-second transition-colors hover:bg-b-second hover:text-w-first"
-              aria-label="Закрыть окно добавления документа"
-            >
-              <X className="size-5" />
-            </button>
-
-            <h3 className="mb-4 text-center text-xl font-semibold text-w-first">Новый документ</h3>
-
-            <div className="space-y-4">
-              <label className="block space-y-2">
-                <span className="text-sm text-w-second">Название</span>
-                <input
-                  type="text"
-                  value={newDocumentTitle}
-                  onChange={(event) => setNewDocumentTitle(event.target.value)}
-                  placeholder="Введите название документа"
-                  className="w-full rounded-md border border-y-hover/40 bg-b-second px-3 py-2 text-w-first outline-none"
-                />
-              </label>
-
-              <label className="block space-y-2">
-                <span className="text-sm text-w-second">Файл</span>
-                <input
-                  type="file"
-                  accept=".png,.jpg,.jpeg,.pdf,.gif,.webp,.bmp"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0] ?? null;
-                    setNewDocumentFile(file);
-                    if (!file) {
-                      setNewDocumentPrimary(false);
-                    }
-                  }}
-                  className="w-full rounded-md border border-y-hover/40 bg-b-second px-3 py-2 text-w-first file:mr-3 file:rounded-md file:border-0 file:bg-y-first file:px-3 file:py-1 file:text-b-first"
-                />
-              </label>
-
-              {canChoosePrimary ? (
-                <label className="flex items-center gap-2 text-sm text-w-first">
-                  <input
-                    type="checkbox"
-                    checked={newDocumentPrimary}
-                    onChange={(event) => setNewDocumentPrimary(event.target.checked)}
-                    className="accent-y-first"
-                  />
-                  Сделать основным
-                </label>
-              ) : null}
-            </div>
-
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={queueDocumentForSave}
-                disabled={!newDocumentFile}
-                className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Сохранить
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddDocumentModalOpen(false);
-                  resetNewDocumentForm();
-                }}
-                className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second"
-              >
-                Закрыть
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <EditDocumentModal
+        open={editDocumentModalOpen}
+        title={editingDocumentTitle}
+        primary={editingDocumentPrimary}
+        onTitleChange={setEditingDocumentTitle}
+        onPrimaryChange={setEditingDocumentPrimary}
+        onApply={applyDocumentUpdateQueue}
+        onClose={() => setEditDocumentModalOpen(false)}
+      />
+      <AddDocumentModal
+        open={addDocumentModalOpen}
+        title={newDocumentTitle}
+        primary={newDocumentPrimary}
+        canChoosePrimary={canChoosePrimary}
+        onTitleChange={setNewDocumentTitle}
+        onFileChange={(file) => {
+          setNewDocumentFile(file);
+          if (!file) {
+            setNewDocumentPrimary(false);
+          }
+        }}
+        onPrimaryChange={setNewDocumentPrimary}
+        onSave={queueDocumentForSave}
+        onClose={() => {
+          setAddDocumentModalOpen(false);
+          resetNewDocumentForm();
+        }}
+        saveDisabled={!newDocumentFile}
+      />
     </article>
   );
 };
