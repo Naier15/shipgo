@@ -39,5 +39,6 @@ services:
     environment:
       SERVER_URL: ${SERVER_URL:-http://localhost:8000}
     volumes:
+      - ../front:/app
       - /app/node_modules
       - /app/.next

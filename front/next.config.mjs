@@ -1,11 +1,11 @@
-import type { NextConfig } from "next";
 import path from "path";
 import { loadEnvConfig } from "@next/env";
 
 const projectRoot = process.cwd();
 loadEnvConfig(path.join(projectRoot, "configs"));
 
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   reactCompiler: true,
   cacheComponents: true,
   allowedDevOrigins: ["*", "192.168.31.242", "172.20.10.4", "192.168.0.102"],

@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from elasticsearch import BadRequestError
 
+from prometheus_fastapi_instrumentator import Instrumentator
+
 from internal.core.config import Config, get_config
 from internal.routers import add_routes
 from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
@@ -161,4 +163,5 @@ def create_app() -> FastAPI:
     )
 
     add_routes(app)
+    Instrumentator().instrument(app).expose(app)
     return app

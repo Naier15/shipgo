@@ -82,5 +82,3 @@ services:
     build:
       context: ..
       dockerfile: front/deployments/Dockerfile
-    volumes:
-      - ../front:/app
