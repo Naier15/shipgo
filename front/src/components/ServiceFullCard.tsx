@@ -11,7 +11,7 @@ import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
 import EditingField from "@/components/EditingField";
 import AddDocumentModal from "@/components/AddDocumentModal";
 import EditDocumentModal from "@/components/EditDocumentModal";
-import { Building2, Check, FileImage, FilePlus2, FileText, Pencil, Phone, Share2, Tag, X } from "lucide-react";
+import { Building2, CameraOff, Check, FileImage, FilePlus2, FileText, Pencil, Phone, Share2, Tag, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
 
@@ -425,6 +425,11 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                 </button>
               </li>
             )}
+            {isEdited && visibleDocuments.length === 0 && createdDocumentChanges.length === 0 ? (
+              <li>
+                <Viewer document={selectedDoc} />
+              </li>
+            ) : null}
             {visibleDocuments.map((doc) => {
               const src = getSource(doc);
               const isActive = selectedDoc?.id === doc.id;
@@ -576,11 +581,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                 </span>
               </span>
             </button>
-          ) : (
-            <div className="overflow-hidden rounded-2xl border border-y-hover/30 bg-b-second/50">
-              <Viewer document={selectedDoc} />
-            </div>
-          )}
+          ) : null}
         </div>
 
         {fullscreenOpen && selectedSrc ? (

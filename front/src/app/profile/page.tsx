@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
-import { User, Package, Settings, LogOut, LockKeyhole } from "lucide-react";
+import { User, Package, Settings, LogOut, LockKeyhole, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiUrl } from "@/lib/api";
 import { logoutSession } from "@/lib/authTokens";
@@ -54,6 +54,12 @@ const ProfilePage = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [services, setServices] = useState<ProfileService[]>([]);
   const [isServicesLoading, setIsServicesLoading] = useState(false);
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
@@ -140,6 +146,73 @@ const ProfilePage = () => {
     router.replace("/");
   };
 
+  const resetPasswordForm = () => {
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+    setPasswordError("");
+  };
+
+  const handleChangePassword = async () => {
+    setPasswordError("");
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+      setPasswordError("Заполните все поля");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError("Новый пароль должен содержать минимум 8 символов");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError("Подтверждение пароля не совпадает");
+      return;
+    }
+
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken) {
+      router.replace("/sign-in");
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      const response = await fetch(apiUrl("/v1/users/password"), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+          new_password_confirm: confirmNewPassword,
+        }),
+      });
+
+      if (response.ok) {
+        setIsPasswordModalOpen(false);
+        resetPasswordForm();
+        return;
+      }
+
+      let detail = "Не удалось сменить пароль";
+      try {
+        const data = (await response.json()) as { detail?: string };
+        if (data.detail) {
+          detail = data.detail;
+        }
+      } catch {
+        // ignore invalid json body
+      }
+      setPasswordError(detail);
+    } catch {
+      setPasswordError("Ошибка сети, попробуйте еще раз");
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
@@ -192,6 +265,10 @@ const ProfilePage = () => {
                   </p>
                   <button
                     type="button"
+                    onClick={() => {
+                      resetPasswordForm();
+                      setIsPasswordModalOpen(true);
+                    }}
                     className="w-full text-left mt-3 text-orange-300 flex flex-row items-center cursor-pointer hover:underline"
                   >
                     <LockKeyhole className="w-4 h-4 mr-2 shrink-0" />
@@ -255,6 +332,88 @@ const ProfilePage = () => {
           </div>
         </div>
       </section>
+      {isPasswordModalOpen ? (
+        <div
+          className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Смена пароля"
+          onClick={() => {
+            setIsPasswordModalOpen(false);
+            resetPasswordForm();
+          }}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setIsPasswordModalOpen(false);
+                resetPasswordForm();
+              }}
+              className="absolute right-3 top-3 rounded-full p-1 text-w-second transition-colors hover:bg-b-second hover:text-w-first"
+              aria-label="Закрыть окно смены пароля"
+            >
+              <X className="size-5" />
+            </button>
+            <h3 className="mb-4 text-center text-xl font-semibold text-w-first">Смена пароля</h3>
+            <div className="space-y-4">
+              <label className="block space-y-2">
+                <span className="text-sm text-w-second">Текущий пароль</span>
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  className="w-full rounded-md border border-y-hover/40 bg-b-second px-3 py-2 text-w-first outline-none"
+                />
+              </label>
+              <label className="block space-y-2">
+                <span className="text-sm text-w-second">Новый пароль</span>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  className="w-full rounded-md border border-y-hover/40 bg-b-second px-3 py-2 text-w-first outline-none"
+                />
+              </label>
+              <label className="block space-y-2">
+                <span className="text-sm text-w-second">Подтверждение нового пароля</span>
+                <input
+                  type="password"
+                  value={confirmNewPassword}
+                  onChange={(event) => setConfirmNewPassword(event.target.value)}
+                  className="w-full rounded-md border border-y-hover/40 bg-b-second px-3 py-2 text-w-first outline-none"
+                />
+              </label>
+              {passwordError ? (
+                <p className="text-sm text-red-400">{passwordError}</p>
+              ) : null}
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPasswordModalOpen(false);
+                  resetPasswordForm();
+                }}
+                className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second"
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleChangePassword()}
+                disabled={isChangingPassword}
+                className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isChangingPassword ? "Сохраняем..." : "Сменить пароль"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };
