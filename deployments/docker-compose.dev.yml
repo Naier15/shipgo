@@ -2,8 +2,7 @@ services:
   postgres:
     container_name: postgres_dev
     volumes:
-      - ../configs/dev_data:/var/lib/postgresql/data
-      - ../configs/backup:/var/lib/postgresql/backup
+      - ../configs/data/dev_data:/var/lib/postgresql/data
 
   back:
     container_name: back_dev
@@ -34,10 +33,9 @@ services:
     container_name: front_dev
     build:
       target: dev
-    ports:
-      - "3000:3000"
     environment:
       SERVER_URL: ${SERVER_URL:-http://localhost:8000}
     volumes:
+      - ../front:/app
       - /app/node_modules
       - /app/.next

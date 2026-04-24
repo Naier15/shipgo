@@ -1,5 +1,6 @@
 FROM oven/bun:1 AS deps
 WORKDIR /app
+ENV PATH="/app/node_modules/.bin:${PATH}"
 COPY /front/package.json /front/bun.lock ./
 RUN bun install --frozen-lockfile
 
@@ -23,10 +24,11 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+ENV PATH="/app/node_modules/.bin:${PATH}"
 COPY /front/package.json /front/bun.lock ./
 RUN bun install --frozen-lockfile --production
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/next.config.ts ./next.config.ts
+COPY --from=builder /app/next.config.mjs ./next.config.mjs
 EXPOSE 3000
 ENTRYPOINT ["bun", "start"]

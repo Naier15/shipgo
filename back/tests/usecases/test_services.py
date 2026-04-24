@@ -203,5 +203,5 @@ async def test_get_services_delegates_to_adapter(session):
         with patch("internal.usecases.services.ServiceR.model_validate", side_effect=lambda s: MagicMock(id=s.id)):
             results = await get_services(session, skip=0, limit=3, category_id=None)
 
-    MockRepo.return_value.get_some.assert_awaited_once_with(skip=0, limit=3, category_id=None)
+    MockRepo.return_value.get_some.assert_awaited_once_with(skip=0, limit=3, category_ids=None)
     assert len(results) == 3

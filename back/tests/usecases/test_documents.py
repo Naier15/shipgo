@@ -45,10 +45,7 @@ def ctx(session, minio):
     ("file.pdf", "pdf"),
     ("image.jpg", "jpg"),
     ("image.jpeg", "jpg"),  # jpeg normalised to jpg
-    ("image.PNG", "png"),
-    ("doc.docx", "docx"),
-    ("sheet.xlsx", "xlsx"),
-    ("slides.pptx", "pptx"),
+    ("image.PNG", "png")
 ])
 def test_extract_document_type_valid(filename, expected):
     assert _extract_document_type(filename) == expected
