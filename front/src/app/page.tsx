@@ -43,6 +43,15 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const query = params.get("q")?.trim() ?? "";
+    setSearchQuery(query);
+    if (query.length > 0) {
+      setAppliedCategoryIds(null);
+    }
+  }, []);
+
   // На мобильных браузерах иначе скроллится весь document (резиновая прокрутка тянет navbar).
   useEffect(() => {
     const html = document.documentElement;

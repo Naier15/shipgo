@@ -18,12 +18,18 @@ async def get_services(
     limit: int = 10,
     category_id: int | None = None,
     category_ids: list[int] | None = None,
+    supplier_id: int | None = None,
 ) -> list[ServiceR]:
     repo = ServiceAdapter(session)
     filter_category_ids = category_ids
     if filter_category_ids is None and category_id is not None:
         filter_category_ids = [category_id]
-    services = await repo.get_some(skip=skip, limit=limit, category_ids=filter_category_ids)
+    services = await repo.get_some(
+        skip=skip,
+        limit=limit,
+        category_ids=filter_category_ids,
+        supplier_id=supplier_id,
+    )
     return [ServiceR.model_validate(s) for s in services]
 
 

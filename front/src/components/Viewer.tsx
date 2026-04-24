@@ -30,8 +30,8 @@ const Viewer = (
   const { document } = props;
   if (!document) {
     return (
-      <div className="text-4xl text-y-first flex justify-center">
-        <CameraOff className="w-10 h-10" />
+      <div className="flex h-20 items-center justify-center rounded-xl text-y-first w-auto">
+        <CameraOff className="size-10" />
       </div>
     );
   }
@@ -52,8 +52,8 @@ const Viewer = (
   }
 
   return (
-    <div className="text-4xl text-y-first flex justify-center">
-      <CameraOff className="w-10 h-10" />
+    <div className="flex h-20 items-center justify-center rounded-xl text-y-first w-auto">
+      <CameraOff className="size-10" />
     </div>
   );
 };

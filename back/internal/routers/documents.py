@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from internal.core.context import Context
 from internal.dto.document import DocumentR
 from internal.middleware.auth import require_access_token
-from internal.usecases.documents import create_document, get_document, update_document
+from internal.usecases.documents import create_document, delete_document, get_document, update_document
 from pkg.minio import Minio, get_file, get_minio
 from pkg.postgres import get_session
 
@@ -73,6 +73,22 @@ async def update_document_(
         title=title,
         primary=primary,
         file=file,
+        context=Context(
+            session=session,
+            minio=minio
+        )
+    )
+
+
+@router_v1.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_document_(
+    document_id: int,
+    session: AsyncSession = Depends(get_session),
+    minio: Minio = Depends(get_minio),
+    payload: dict = Depends(require_access_token)
+) -> None:
+    await delete_document(
+        document_id=document_id,
         context=Context(
             session=session,
             minio=minio

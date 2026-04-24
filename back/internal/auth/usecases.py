@@ -91,6 +91,36 @@ async def signin(payload: SessionC, context: Context) -> SessionR:
     )
 
 
+async def logout(
+    user_id: int,
+    refresh_token_plain: str | None,
+    context: Context,
+) -> None:
+    """Помечает сессию(и) пользователя как revoked по refresh-токену из cookie или все активные сессии."""
+    session_repo = Session(context.session)
+
+    if refresh_token_plain:
+        token_hash = hash_refresh_token(refresh_token_plain)
+        row = await session_repo.get_by_refresh_token_hash(token_hash)
+        if row is not None:
+            if row.user_id != user_id:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Refresh session does not belong to this user",
+                )
+            await session_repo.update(row.id, revoked=True)
+        else:
+            for s in await session_repo.get_by_user_id(user_id):
+                if not s.revoked:
+                    await session_repo.update(s.id, revoked=True)
+    else:
+        for s in await session_repo.get_by_user_id(user_id):
+            if not s.revoked:
+                await session_repo.update(s.id, revoked=True)
+
+    await context.session.commit()
+
+
 async def refresh_tokens(payload: SessionU, context: Context) -> SessionR:
     try:
         print('here')

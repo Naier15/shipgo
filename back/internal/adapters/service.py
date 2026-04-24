@@ -26,7 +26,8 @@ class Service(BaseCRUD[ServiceModel]):
         self, 
         skip: int = 0, 
         limit: int = 10, 
-        category_ids: list[int] | None = None
+        category_ids: list[int] | None = None,
+        supplier_id: int | None = None,
     ) -> list[ServiceModel]:
         query = (
             select(ServiceModel)
@@ -40,6 +41,8 @@ class Service(BaseCRUD[ServiceModel]):
             if len(category_ids) == 0:
                 return []
             query = query.where(ServiceModel.category_id.in_(category_ids))
+        if supplier_id is not None:
+            query = query.where(ServiceModel.supplier_id == supplier_id)
 
         query = (
             query.offset(skip)
