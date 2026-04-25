@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Viewer, { getSource, isPdf } from "@/components/Viewer";
 import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
-import { decodeJwtPayload } from "@/lib/authTokens";
 import Logo from "@/components/Logo";
-import { saveServiceDocumentChanges } from "@/lib/documentChanges";
+import { useServiceSaveFlow } from "@/hooks/useServiceSaveFlow";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
 import EditingField from "@/ui/editiingField";
@@ -40,7 +39,8 @@ const ServiceFullCard = (
     onServiceCreated?: (serviceId: number) => void;
   },
 ) => {
-  const isEdited = useServiceEditorStore((state) => state.isEditMode);
+  const mode = useServiceEditorStore((state) => state.mode);
+  const isEdited = mode !== "view";
   const canEdit = useServiceEditorStore((state) => state.canEdit);
   const saveRequestId = useServiceEditorStore((state) => state.saveRequestId);
   const completeSave = useServiceEditorStore((state) => state.completeSave);
@@ -73,22 +73,18 @@ const ServiceFullCard = (
   const [newDocumentTitle, setNewDocumentTitle] = useState("");
   const [newDocumentFile, setNewDocumentFile] = useState<File | null>(null);
   const [newDocumentPrimary, setNewDocumentPrimary] = useState(false);
-  const [isPersisting, setIsPersisting] = useState(false);
-  const [isCreatingService, setIsCreatingService] = useState(false);
-  const [createError, setCreateError] = useState("");
   const [hasAutoOpenedCategoryModal, setHasAutoOpenedCategoryModal] = useState(false);
-
-  useEffect(() => {
-    if (!createError) {
-      return;
-    }
-    const timeoutId = window.setTimeout(() => {
-      setCreateError("");
-    }, 6000);
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [createError]);
+  const lastHandledSaveRequestIdRef = useRef(0);
+  const {
+    isPersisting,
+    isCreatingService,
+    createError,
+    saveChanges,
+  } = useServiceSaveFlow({
+    onCompleteSave: completeSave,
+    onResetDocumentChanges: resetDocumentChanges,
+    onServiceCreated,
+  });
 
   useEffect(() => {
     if (!isNewService || hasAutoOpenedCategoryModal) {
@@ -322,95 +318,20 @@ const ServiceFullCard = (
     removeDocumentCreate(clientId);
   };
 
-  const persistChanges = async () => {
-    if (!isEdited || isPersisting) return;
-    setCreateError("");
-    setIsPersisting(true);
-    const accessToken = localStorage.getItem("access_token");
-    try {
-      if (isNewService) {
-        const supplierId = Number(decodeJwtPayload(accessToken ?? "")?.sub);
-        if (!Number.isInteger(supplierId) || supplierId <= 0 || category.id <= 0) {
-          setCreateError("Произошла ошибка");
-          completeSave({ success: false, message: "Произошла ошибка" });
-          return;
-        }
-        setIsCreatingService(true);
-        const createResponse = await fetch(apiUrl("/v1/services"), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: accessToken ? `Bearer ${accessToken}` : "",
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            title: title.trim() || "Новая услуга",
-            description,
-            supplier_id: supplierId,
-            category_id: category.id,
-          }),
-        });
-        if (!createResponse.ok) {
-          let message = "Произошла ошибка";
-          try {
-            const data = (await createResponse.json()) as { detail?: string };
-            if (data.detail) {
-              message = data.detail;
-            }
-          } catch {
-            // ignore invalid error payloads
-          }
-          console.error("[ServiceFullCard] create service failed", {
-            status: createResponse.status,
-            message,
-          });
-          setCreateError(message);
-          completeSave({ success: false, message: "Произошла ошибка" });
-          return;
-        }
-        const createdServiceId = (await createResponse.json()) as number;
-        const result = await saveServiceDocumentChanges({
-          serviceId: createdServiceId,
-          title,
-          description,
-          categoryId: category.id,
-          documentChanges,
-          accessToken,
-        });
-        if (result.success) {
-          resetDocumentChanges();
-          onServiceCreated?.(createdServiceId);
-        } else {
-          console.error("[ServiceFullCard] post-create save failed", {
-            message: result.message,
-          });
-          setCreateError(result.message || "Произошла ошибка");
-        }
-        completeSave(result.success ? result : { success: false, message: "Произошла ошибка" });
-        return;
-      }
-      const result = await saveServiceDocumentChanges({
-        serviceId: service.id,
-        title,
-        description,
-        categoryId: category.id,
-        documentChanges,
-        accessToken,
-      });
-      if (result.success) {
-        resetDocumentChanges();
-      }
-      completeSave(result);
-    } finally {
-      setIsCreatingService(false);
-      setIsPersisting(false);
-    }
-  };
-
   useEffect(() => {
     if (saveRequestId === 0) return;
-    void persistChanges();
-  }, [saveRequestId]);
+    if (lastHandledSaveRequestIdRef.current === saveRequestId) return;
+    lastHandledSaveRequestIdRef.current = saveRequestId;
+    void saveChanges({
+      isEdited,
+      isNewService,
+      serviceId: service.id,
+      title,
+      description,
+      categoryId: category.id,
+      documentChanges,
+    });
+  }, [saveRequestId, saveChanges, isEdited, isNewService, service.id, title, description, category.id, documentChanges]);
 
   return (
     <article className="relative overflow-hidden rounded-3xl border-2 border-y-hover/80 bg-b-first">

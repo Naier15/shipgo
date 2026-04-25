@@ -24,7 +24,6 @@ const Navbar = (props: NavbarProps) => {
   const [searchInput, setSearchInput] = useState(props.searchQuery ?? "");
   const pathname = usePathname();
   const router = useRouter();
-  /** Сессия по access_token (+ refresh через cookie при истечении) */
   const [authSession, setAuthSession] = useState<"loading" | "guest" | "signedIn">("loading");
   const motos = [
     <Moto
@@ -40,7 +39,9 @@ const Navbar = (props: NavbarProps) => {
     <Moto
       key="3"
       logo_text="Подсказка"
-      description="Нажмите здесь, чтобы вернуться наверх"
+      description={pathname === "/"
+        ? "Нажмите, чтобы переместиться наверх"
+        : "Нажмите, для перехода на главную страницу"}
     />
   ];
 

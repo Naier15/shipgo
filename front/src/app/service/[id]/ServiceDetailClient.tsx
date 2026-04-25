@@ -41,9 +41,10 @@ export default function ServiceDetailClient() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [backHref, setBackHref] = useState("/");
   const canEdit = useServiceEditorStore((state) => state.canEdit);
+  const mode = useServiceEditorStore((state) => state.mode);
   const isEditMode = useServiceEditorStore((state) => state.isEditMode);
   const setCanEdit = useServiceEditorStore((state) => state.setCanEdit);
-  const setEditMode = useServiceEditorStore((state) => state.setEditMode);
+  const setMode = useServiceEditorStore((state) => state.setMode);
   const toggleEditMode = useServiceEditorStore((state) => state.toggleEditMode);
   const requestSave = useServiceEditorStore((state) => state.requestSave);
   const isSaving = useServiceEditorStore((state) => state.isSaving);
@@ -148,11 +149,15 @@ export default function ServiceDetailClient() {
 
   useEffect(() => {
     if (isNewService) {
-      setEditMode(true);
+      setMode("create");
       return;
     }
-    setEditMode(canEdit && searchParams.get("edit") === "1");
-  }, [canEdit, searchParams, setEditMode, isNewService]);
+    if (canEdit && searchParams.get("edit") === "1") {
+      setMode("edit");
+      return;
+    }
+    setMode("view");
+  }, [canEdit, searchParams, setMode, isNewService]);
 
   useEffect(() => {
     if (saveStatus !== "Изменения сохранены") {
@@ -212,7 +217,7 @@ export default function ServiceDetailClient() {
                       isEditMode ? "text-y-first hover:text-y-hover" : "text-w-second hover:text-w-first"
                     }`}
                   >
-                    {isEditMode ? "Редактирование включено" : "Редактирование выключено"}
+                    {mode === "view" ? "Редактирование выключено" : "Редактирование включено"}
                   </Button>
                 </div>
               ) : null}

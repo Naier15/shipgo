@@ -25,7 +25,10 @@ export type DocumentChangeQueueItem =
   | DocumentCreateChange
   | DocumentUpdateChange;
 
+export type ServiceEditorMode = "view" | "edit" | "create";
+
 type ServiceEditorState = {
+  mode: ServiceEditorMode;
   canEdit: boolean;
   isEditMode: boolean;
   saveRequestId: number;
@@ -34,6 +37,7 @@ type ServiceEditorState = {
   saveResultId: number;
   lastSaveSuccess: boolean;
   documentChanges: DocumentChangeQueueItem[];
+  setMode: (mode: ServiceEditorMode) => void;
   setCanEdit: (canEdit: boolean) => void;
   setEditMode: (enabled: boolean) => void;
   toggleEditMode: () => void;
@@ -51,6 +55,7 @@ type ServiceEditorState = {
 };
 
 const initialState = {
+  mode: "view" as ServiceEditorMode,
   canEdit: false,
   isEditMode: false,
   saveRequestId: 0,
@@ -63,15 +68,31 @@ const initialState = {
 
 export const useServiceEditorStore = create<ServiceEditorState>((set) => ({
   ...initialState,
+  setMode: (mode) => set((state) => ({
+    mode,
+    isEditMode: mode !== "view",
+    canEdit: mode === "create" ? true : state.canEdit,
+  })),
   setCanEdit: (canEdit) => set((state) => ({
     canEdit,
-    isEditMode: canEdit ? (state.canEdit ? state.isEditMode : true) : false,
+    mode: canEdit
+      ? state.mode
+      : (state.mode === "create" || state.mode === "edit" ? "view" : state.mode),
+    isEditMode: canEdit ? state.isEditMode : false,
   })),
   setEditMode: (enabled) => set((state) => ({
+    mode: state.canEdit
+      ? (enabled ? (state.mode === "create" ? "create" : "edit") : "view")
+      : "view",
     isEditMode: state.canEdit ? enabled : false,
   })),
   toggleEditMode: () => set((state) => ({
-    isEditMode: state.canEdit ? !state.isEditMode : false,
+    mode: state.canEdit
+      ? (state.mode === "create" ? "create" : (state.mode === "edit" ? "view" : "edit"))
+      : "view",
+    isEditMode: state.canEdit
+      ? (state.mode === "create" ? true : state.mode !== "edit")
+      : false,
   })),
   requestSave: () => set((state) => ({
     isSaving: true,
