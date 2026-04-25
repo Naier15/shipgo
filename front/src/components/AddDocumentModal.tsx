@@ -80,7 +80,7 @@ export default function AddDocumentModal({
                 type="checkbox"
                 checked={primary}
                 onChange={(event) => onPrimaryChange(event.target.checked)}
-                className="accent-y-first"
+                className="accent-y-first size-4"
               />
               Сделать основным
             </label>

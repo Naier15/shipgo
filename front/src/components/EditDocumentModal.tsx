@@ -62,7 +62,7 @@ export default function EditDocumentModal({
               type="checkbox"
               checked={primary}
               onChange={(event) => onPrimaryChange(event.target.checked)}
-              className="accent-y-first"
+              className="accent-y-first size-4"
             />
             Сделать основным
           </label>
@@ -74,7 +74,7 @@ export default function EditDocumentModal({
             onClick={onApply}
             className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second"
           >
-            Добавить в очередь
+            Сохранить
           </button>
           <button
             type="button"

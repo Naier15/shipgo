@@ -11,7 +11,7 @@ import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
 import EditingField from "@/components/EditingField";
 import AddDocumentModal from "@/components/AddDocumentModal";
 import EditDocumentModal from "@/components/EditDocumentModal";
-import { Building2, CameraOff, Check, FileImage, FilePlus2, FileText, Pencil, Phone, Share2, Tag, X } from "lucide-react";
+import { Building2, Check, FileImage, FilePlus2, FileText, Pencil, Phone, Share2, Tag, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
 
@@ -19,6 +19,13 @@ type CategoryOption = {
   id: number;
   title: string;
 };
+
+function createClientId(): string {
+  if (typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  return `queued-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 const ServiceFullCard = ({ service }: { service: Service }) => {
   const isEdited = useServiceEditorStore((state) => state.isEditMode);
@@ -196,7 +203,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
     if (!newDocumentFile) return;
     const fallbackTitle = newDocumentFile.name.replace(/\.[^.]+$/, "");
     queueDocumentCreate({
-      clientId: crypto.randomUUID(),
+      clientId: createClientId(),
       title: newDocumentTitle.trim() || fallbackTitle,
       file: newDocumentFile,
       primary: canChoosePrimary ? newDocumentPrimary : false,
@@ -415,13 +422,8 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                   className="relative block overflow-hidden rounded-xl border-2 border-dashed border-y-first/60 bg-b-second/60 transition-colors hover:border-y-first hover:bg-b-second"
                 >
                   <div className="flex h-20 w-20 items-center justify-center text-y-first sm:h-24 sm:w-24">
-                    <FilePlus2 className="size-7" />
+                    <FilePlus2 className="size-7 " />
                   </div>
-                  {createdDocumentChanges.length > 0 ? (
-                    <span className="absolute -right-2 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-y-first px-1 text-[10px] font-semibold text-b-first">
-                      {createdDocumentChanges.length}
-                    </span>
-                  ) : null}
                 </button>
               </li>
             )}
@@ -466,7 +468,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                       )}
                       {hasQueuedUpdate ? (
                         <span className="absolute top-1 left-1 rounded bg-b-first/80 px-1.5 py-0.5 text-[10px] text-y-first">
-                          изменится
+                          изменен
                         </span>
                       ) : null}
                     </button>
@@ -526,7 +528,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                         </div>
                       )}
                       <span className="absolute bottom-1 right-1 rounded bg-b-first/80 px-1.5 py-0.5 text-[10px] text-y-first">
-                        в очереди
+                        новый
                       </span>
                     </div>
                     {canEdit && queued.primary ? (
