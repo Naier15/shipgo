@@ -6,8 +6,8 @@ import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import { User, Package, Plus, LogOut, LockKeyhole, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { apiUrl } from "@/lib/api";
-import { logoutSession } from "@/lib/authTokens";
+import { apiJson, apiRequest, toApiError } from "@/lib/apiClient";
+import { decodeJwtPayload, logoutSession } from "@/lib/authTokens";
 import ServiceCard from "@/app/profile/ServiceCard";
 
 type UserProfile = {
@@ -32,26 +32,6 @@ type ProfileService = {
     storage_path?: string;
   }>;
 };
-
-type AccessTokenPayload = {
-  sub?: string | number;
-};
-
-function decodeAccessTokenPayload(token: string): AccessTokenPayload | null {
-  const tokenParts = token.split(".");
-  if (tokenParts.length < 2) {
-    return null;
-  }
-
-  try {
-    const base64 = tokenParts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const normalized = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-    const payload = JSON.parse(atob(normalized)) as AccessTokenPayload;
-    return payload;
-  } catch {
-    return null;
-  }
-}
 
 const ProfilePage = () => {
   const [ref, inView] = useInView({
@@ -78,7 +58,7 @@ const ProfilePage = () => {
       return;
     }
 
-    const payload = decodeAccessTokenPayload(accessToken);
+    const payload = decodeJwtPayload(accessToken);
     const subject = payload?.sub;
     const userId = Number(subject);
     if (!Number.isInteger(userId) || userId <= 0) {
@@ -89,26 +69,17 @@ const ProfilePage = () => {
 
     const fetchProfile = async () => {
       try {
-        const response = await fetch(apiUrl(`/v1/users/${userId}`), {
+        const user = await apiJson<UserProfile>(`/v1/users/${userId}`, {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-          credentials: "include",
+          accessToken,
         });
-
-        if (!response.ok) {
-          if (response.status === 401 || response.status === 403) {
-            localStorage.removeItem("access_token");
-            router.replace("/sign-in");
-            return;
-          }
-          return;
-        }
-
-        const user = (await response.json()) as UserProfile;
         setProfile(user);
-      } catch {
+      } catch (error) {
+        const apiError = toApiError(error);
+        if (apiError.status === 401 || apiError.status === 403) {
+          localStorage.removeItem("access_token");
+          router.replace("/sign-in");
+        }
         // Keep static placeholders when profile loading fails.
       }
     };
@@ -116,16 +87,7 @@ const ProfilePage = () => {
     const fetchServices = async () => {
       setIsServicesLoading(true);
       try {
-        const response = await fetch(apiUrl(`/v1/services?supplier_id=${userId}`), {
-          method: "GET"
-        });
-
-        if (!response.ok) {
-          setServices([]);
-          return;
-        }
-
-        const list = (await response.json()) as ProfileService[];
+        const list = await apiJson<ProfileService[]>(`/v1/services?supplier_id=${userId}`);
         setServices(list);
       } catch {
         setServices([]);
@@ -186,38 +148,20 @@ const ProfilePage = () => {
 
     setIsChangingPassword(true);
     try {
-      const response = await fetch(apiUrl("/v1/users/password"), {
+      await apiRequest("/v1/users/password", {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        credentials: "include",
-        body: JSON.stringify({
+        accessToken,
+        body: {
           current_password: currentPassword,
           new_password: newPassword,
           new_password_confirm: confirmNewPassword,
-        }),
+        },
       });
-
-      if (response.ok) {
-        setIsPasswordModalOpen(false);
-        resetPasswordForm();
-        return;
-      }
-
-      let detail = "Не удалось сменить пароль";
-      try {
-        const data = (await response.json()) as { detail?: string };
-        if (data.detail) {
-          detail = data.detail;
-        }
-      } catch {
-        // ignore invalid json body
-      }
-      setPasswordError(detail);
-    } catch {
-      setPasswordError("Ошибка сети, попробуйте еще раз");
+      setIsPasswordModalOpen(false);
+      resetPasswordForm();
+    } catch (error) {
+      const apiError = toApiError(error, "Ошибка сети, попробуйте еще раз");
+      setPasswordError(apiError.detail || "Ошибка сети, попробуйте еще раз");
     } finally {
       setIsChangingPassword(false);
     }
@@ -235,16 +179,10 @@ const ProfilePage = () => {
 
     setIsDeletingService(true);
     try {
-      const response = await fetch(apiUrl(`/v1/services/${servicePendingDelete.id}/archive`), {
+      await apiRequest(`/v1/services/${servicePendingDelete.id}/archive`, {
         method: "GET",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        credentials: "include",
+        accessToken,
       });
-      if (!response.ok) {
-        return;
-      }
       setServices((previous) => previous.filter((item) => item.id !== servicePendingDelete.id));
       setServicePendingDelete(null);
     } finally {

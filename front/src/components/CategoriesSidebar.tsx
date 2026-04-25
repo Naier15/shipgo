@@ -22,7 +22,6 @@ const CategoriesSidebar = (
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const isTracking = useRef(false);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
 
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
@@ -73,13 +72,13 @@ const CategoriesSidebar = (
   };
 
   const { data, isLoading, error } = useCategories();
+  const categories: Category[] = data ?? [];
 
   useEffect(() => {
-    if (!data)
+    if (!categories.length)
       return;
 
-    setCategories(data);
-    const availableIds = data.map((category) => category.id);
+    const availableIds = categories.map((category) => category.id);
     const appliedCategoryIds = props.appliedCategoryIds ?? null;
 
     setSelectedCategoryIds((previousIds) => {

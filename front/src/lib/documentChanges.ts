@@ -1,4 +1,4 @@
-import { apiUrl } from "@/lib/api";
+import { apiRequest, toApiError } from "@/lib/apiClient";
 import type { DocumentChangeQueueItem } from "@/store/serviceEditorStore";
 
 type SaveServiceDocumentChangesArgs = {
@@ -24,38 +24,25 @@ export async function saveServiceDocumentChanges({
   accessToken,
 }: SaveServiceDocumentChangesArgs): Promise<SaveResult> {
   try {
-    const serviceUpdate = await fetch(apiUrl(`/v1/services?service_id=${serviceId}`), {
+    await apiRequest(`/v1/services?service_id=${serviceId}`, {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      },
-      credentials: "include",
-      body: JSON.stringify({
+      accessToken,
+      body: {
         title: title.trim(),
         description,
         category_id: categoryId,
-      }),
+      },
     });
-    if (!serviceUpdate.ok) {
-      return { success: false, message: "Не удалось сохранить изменения услуги" };
-    }
 
     const deleteChanges = documentChanges.filter((change) => change.kind === "delete");
     const updateChanges = documentChanges.filter((change) => change.kind === "update");
     const createChanges = documentChanges.filter((change) => change.kind === "create");
 
     for (const change of deleteChanges) {
-      const documentDelete = await fetch(apiUrl(`/v1/documents/${change.documentId}`), {
+      await apiRequest(`/v1/documents/${change.documentId}`, {
         method: "DELETE",
-        headers: {
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        },
-        credentials: "include",
+        accessToken,
       });
-      if (!documentDelete.ok) {
-        return { success: false, message: "Не удалось удалить документы из очереди" };
-      }
     }
 
     for (const change of updateChanges) {
@@ -63,17 +50,11 @@ export async function saveServiceDocumentChanges({
       formData.append("title", change.title);
       formData.append("primary", String(change.primary));
 
-      const documentUpdate = await fetch(apiUrl(`/v1/documents/${change.documentId}`), {
+      await apiRequest(`/v1/documents/${change.documentId}`, {
         method: "PUT",
-        headers: {
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        },
-        credentials: "include",
+        accessToken,
         body: formData,
       });
-      if (!documentUpdate.ok) {
-        return { success: false, message: "Не удалось обновить документы из очереди" };
-      }
     }
 
     for (const change of createChanges) {
@@ -83,21 +64,16 @@ export async function saveServiceDocumentChanges({
       formData.append("primary", String(change.primary));
       formData.append("file", change.file);
 
-      const documentCreate = await fetch(apiUrl("/v1/documents"), {
+      await apiRequest("/v1/documents", {
         method: "POST",
-        headers: {
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        },
-        credentials: "include",
+        accessToken,
         body: formData,
       });
-      if (!documentCreate.ok) {
-        return { success: false, message: "Не удалось сохранить документы из очереди" };
-      }
     }
 
     return { success: true, message: "Изменения сохранены" };
-  } catch {
-    return { success: false, message: "Ошибка сети при сохранении" };
+  } catch (error) {
+    const apiError = toApiError(error, "Ошибка сети при сохранении");
+    return { success: false, message: apiError.detail || "Ошибка сети при сохранении" };
   }
 }

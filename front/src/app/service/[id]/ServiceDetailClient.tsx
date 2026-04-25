@@ -7,7 +7,7 @@ import { CheckCheck, CircleChevronLeft, Save } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ServiceFullCard from "@/components/ServiceFullCard";
 import type { Service } from "@/components/ServiceSection";
-import { apiUrl } from "@/lib/api";
+import { apiJson } from "@/lib/apiClient";
 import { decodeJwtPayload } from "@/lib/authTokens";
 import { useCategories } from "@/hooks/useCategories";
 import Link from "next/link";
@@ -92,11 +92,7 @@ export default function ServiceDetailClient() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["service", id],
-    queryFn: async () => {
-      const res = await fetch(apiUrl(`/v1/services/${id}`));
-      if (!res.ok) throw new Error("Не удалось загрузить услугу");
-      return res.json() as Promise<Service>;
-    },
+    queryFn: () => apiJson<Service>(`/v1/services/${id}`),
     enabled: Boolean(Number(id)) && !isNewService,
   });
 

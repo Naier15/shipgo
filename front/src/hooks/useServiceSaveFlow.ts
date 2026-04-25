@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiUrl } from "@/lib/api";
+import { apiJson, toApiError } from "@/lib/apiClient";
 import { decodeJwtPayload } from "@/lib/authTokens";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import type { DocumentChangeQueueItem } from "@/store/serviceEditorStore";
@@ -67,39 +67,16 @@ export function useServiceSaveFlow({
         }
 
         setIsCreatingService(true);
-        const createResponse = await fetch(apiUrl("/v1/services"), {
+        const createdServiceId = await apiJson<number>("/v1/services", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-          },
-          credentials: "include",
-          body: JSON.stringify({
+          accessToken,
+          body: {
             title: title.trim() || "Новая услуга",
             description,
             supplier_id: supplierId,
             category_id: categoryId,
-          }),
+          },
         });
-
-        if (!createResponse.ok) {
-          let message = "Произошла ошибка";
-          try {
-            const data = (await createResponse.json()) as { detail?: string };
-            if (data.detail) message = data.detail;
-          } catch {
-            // ignore invalid error payloads
-          }
-          console.error("[useServiceSaveFlow] create service failed", {
-            status: createResponse.status,
-            message,
-          });
-          setCreateError(message);
-          onCompleteSave({ success: false, message: "Произошла ошибка" });
-          return;
-        }
-
-        const createdServiceId = (await createResponse.json()) as number;
         const result = await saveServiceDocumentChanges({
           serviceId: createdServiceId,
           title,
@@ -136,6 +113,18 @@ export function useServiceSaveFlow({
         onResetDocumentChanges();
       }
       onCompleteSave(result);
+    } catch (error) {
+      const apiError = toApiError(error, "Произошла ошибка");
+      console.error("[useServiceSaveFlow] create service failed", {
+        status: apiError.status,
+        message: apiError.detail,
+      });
+      if (isNewService) {
+        setCreateError(apiError.detail || "Произошла ошибка");
+        onCompleteSave({ success: false, message: "Произошла ошибка" });
+      } else {
+        onCompleteSave({ success: false, message: apiError.detail || "Ошибка сети при сохранении" });
+      }
     } finally {
       setIsCreatingService(false);
       setIsPersisting(false);

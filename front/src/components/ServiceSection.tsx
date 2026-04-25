@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import ServiceModal from '@/components/ServiceModal';
 import ServiceCard from '@/components/ServiceCard';
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { apiUrl } from "@/lib/api";
+import { apiJson } from "@/lib/apiClient";
 import { Document } from "@/dto/document";
 
 export type Supplier = {
@@ -88,11 +88,7 @@ const ServiceSection = (
       const endpoint = normalizedSearchQuery.length > 0
         ? `/v1/services/search?${params.toString()}`
         : `/v1/services?${params.toString()}`;
-      const res = await fetch(apiUrl(endpoint));
-      if (!res.ok) {
-        throw new Error("Ошибка загрузки");
-      }
-      return res.json();
+      return apiJson<Service[]>(endpoint);
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {

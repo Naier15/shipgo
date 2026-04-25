@@ -1,4 +1,4 @@
-import { apiUrl } from "@/lib/api";
+import { apiJson, apiRequest } from "@/lib/apiClient";
 
 type JwtPayload = {
   exp?: number;
@@ -38,12 +38,9 @@ type SessionResponse = {
 
 export async function refreshTokens(): Promise<boolean> {
   try {
-    const response = await fetch(apiUrl("/v1/auth/refresh"), {
+    const data = await apiJson<SessionResponse>("/v1/auth/refresh", {
       method: "POST",
-      credentials: "include",
     });
-    if (!response.ok) return false;
-    const data = (await response.json()) as SessionResponse;
     if (!data.access_token || !data.refresh_token) return false;
     localStorage.setItem("access_token", data.access_token);
     return true;
@@ -57,12 +54,9 @@ export async function logoutSession(): Promise<void> {
   const access = localStorage.getItem("access_token");
   try {
     if (access) {
-      await fetch(apiUrl("/v1/auth/logout"), {
+      await apiRequest("/v1/auth/logout", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${access}`,
-        },
-        credentials: "include",
+        accessToken: access,
       });
     }
   } finally {

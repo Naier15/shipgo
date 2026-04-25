@@ -9,7 +9,7 @@ import { Label } from '@/ui/label';
 import { Card, CardContent, CardFooter } from '@/ui/card';
 import { CircleChevronLeft, Loader2 } from 'lucide-react';
 import { useRouter } from "next/navigation"
-import { apiUrl } from '@/lib/api';
+import { ApiError, apiJson } from '@/lib/apiClient';
 
 
 type SignInResponse = {
@@ -48,34 +48,22 @@ export default function SignIn() {
     setAuthErrorMessage('');
 
     try {
-      const response = await fetch(apiUrl('/v1/auth/signin'), {
+      const tokens = await apiJson<SignInResponse>('/v1/auth/signin', {
         method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+        body: {
           email,
           password,
-        }),
+        },
       });
-
-      if (response.ok) {
-        const tokens = (await response.json()) as SignInResponse;
-        localStorage.setItem("access_token", tokens.access_token);
-        localStorage.removeItem("refresh_token");
-        router.push("/profile");
-        return;
-      }
-
-      if (response.status === 401) {
+      localStorage.setItem("access_token", tokens.access_token);
+      localStorage.removeItem("refresh_token");
+      router.push("/profile");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
         setAuthErrorMessage('данные введены некорректно');
-        return;
+      } else {
+        setAuthErrorMessage('Не удалось выполнить вход. Попробуйте снова.');
       }
-
-      setAuthErrorMessage('Не удалось выполнить вход. Попробуйте снова.');
-    } catch {
-      setAuthErrorMessage('Не удалось выполнить вход. Попробуйте снова.');
     } finally {
       setIsLoading(false);
     }
