@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import CategoriesSection from "./CategoriesSection";
 import { useCategories, type CategoryOption } from "@/hooks/useCategories";
 import { Button } from "@/ui/button";
 import { CATEGORY_ICON_BY_ID, DEFAULT_CATEGORY_ICON } from "@/lib/categoryIcons";
@@ -120,40 +119,45 @@ const CategoriesSidebar = (
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        <CategoriesSection>
-          {categories.map((category) => {
-            const CategoryIcon = CATEGORY_ICON_BY_ID[category.id] ?? DEFAULT_CATEGORY_ICON;
-
-            return (
-              <label key={category.id} className="flex items-center gap-4 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={selectedCategoryIds.includes(category.id)}
-                  onChange={() => toggleCategory(category.id)}
-                  className="scale-130 hover:scale-150 accent-y-hover"
-                />
-                <span className="text-b-first">{category.title}</span>
-                <CategoryIcon className="ml-auto h-4 w-4 text-b-second/60" />
-              </label>
-            );
-          })}
-          <div className="mt-4 flex items-center gap-2">
-            <Button
-              type="button"
-              className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
-              onClick={() => props.onApply?.(selectedCategoryIds)}
-            >
-              Применить
-            </Button>
-            <Button
-              type="button"
-              className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
-              onClick={toggleAllCategories}
-            >
-              Сбросить
-            </Button>
+        <div className="rounded-lg bg-w-first overflow-hidden m-2">
+          <div className="flex justify-between items-center px-4 py-3 bg-b-second">
+            <span className="font-medium m-auto text-y-first">Категории</span>
           </div>
-        </CategoriesSection>
+          <div className="p-4 space-y-3 text-sm">
+            {categories.map((category) => {
+              const CategoryIcon = CATEGORY_ICON_BY_ID[category.id] ?? DEFAULT_CATEGORY_ICON;
+
+              return (
+                <label key={category.id} className="flex items-center gap-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedCategoryIds.includes(category.id)}
+                    onChange={() => toggleCategory(category.id)}
+                    className="scale-130 hover:scale-150 accent-y-hover"
+                  />
+                  <span className="text-b-first">{category.title}</span>
+                  <CategoryIcon className="ml-auto h-4 w-4 text-b-second/60" />
+                </label>
+              );
+            })}
+            <div className="mt-4 flex items-center gap-2">
+              <Button
+                type="button"
+                className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
+                onClick={() => props.onApply?.(selectedCategoryIds)}
+              >
+                Применить
+              </Button>
+              <Button
+                type="button"
+                className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
+                onClick={toggleAllCategories}
+              >
+                Сбросить
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
