@@ -10,7 +10,7 @@ import Logo from "@/components/Logo";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
-import EditingField from "@/components/EditingField";
+import EditingField from "@/ui/editiingField";
 import AddDocumentModal from "@/components/AddDocumentModal";
 import EditDocumentModal from "@/components/EditDocumentModal";
 import { Building2, Check, FileImage, FilePlus2, FileText, Pencil, Phone, Share2, Tag, X } from "lucide-react";
