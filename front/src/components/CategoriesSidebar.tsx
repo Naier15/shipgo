@@ -2,15 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import CategoriesSection from "./CategoriesSection";
-import { useQuery } from "@tanstack/react-query";
-import { apiUrl } from "@/lib/api";
+import { useCategories, type CategoryOption } from "@/hooks/useCategories";
 import { Button } from "@/ui/button";
 import { CATEGORY_ICON_BY_ID, DEFAULT_CATEGORY_ICON } from "@/lib/categoryIcons";
 
-export type Category = {
-  id: number;
-  title: string;
-}
+export type Category = CategoryOption;
 
 const CategoriesSidebar = (
   props: {
@@ -76,16 +72,7 @@ const CategoriesSidebar = (
     touchStartY.current = null;
   };
 
-  const { data, isLoading, error } = useQuery<Category[]>({
-    queryKey: ["categories"],
-    queryFn: async () => {
-      const res = await fetch(apiUrl("/v1/categories"));
-      if (!res.ok) {
-        throw new Error("Ошибка загрузки");
-      }
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useCategories();
 
   useEffect(() => {
     if (!data)

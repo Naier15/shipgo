@@ -6,6 +6,7 @@ import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
 import Logo from "@/components/Logo";
+import { useCategories, type CategoryOption } from "@/hooks/useCategories";
 import { useServiceSaveFlow } from "@/hooks/useServiceSaveFlow";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
@@ -15,11 +16,6 @@ import EditDocumentModal from "@/components/EditDocumentModal";
 import { Building2, Check, FileImage, FilePlus2, FileText, Pencil, Phone, Share2, Tag, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
-
-type CategoryOption = {
-  id: number;
-  title: string;
-};
 
 function createClientId(): string {
   if (typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID) {
@@ -67,8 +63,6 @@ const ServiceFullCard = (
   const [title, setTitle] = useState(service.title);
   const [description, setDescription] = useState(service.description ?? "");
   const [category, setCategory] = useState(service.category);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [isCategoriesLoading, setIsCategoriesLoading] = useState(false);
   const [queuedDocumentPreviewUrls, setQueuedDocumentPreviewUrls] = useState<string[]>([]);
   const [newDocumentTitle, setNewDocumentTitle] = useState("");
   const [newDocumentFile, setNewDocumentFile] = useState<File | null>(null);
@@ -93,6 +87,11 @@ const ServiceFullCard = (
     setCategoryModalOpen(true);
     setHasAutoOpenedCategoryModal(true);
   }, [isNewService, hasAutoOpenedCategoryModal]);
+
+  const {
+    data: categories = [],
+    isLoading: isCategoriesLoading,
+  } = useCategories();
 
   const createdDocumentChanges = useMemo(
     () => documentChanges.filter((change) => change.kind === "create"),
@@ -152,34 +151,6 @@ const ServiceFullCard = (
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [shareModalOpen]);
-
-  useEffect(() => {
-    if (!categoryModalOpen || categories.length > 0) return;
-
-    let cancelled = false;
-    const fetchCategories = async () => {
-      setIsCategoriesLoading(true);
-      try {
-        const response = await fetch(apiUrl("/v1/categories"));
-        if (!response.ok) {
-          return;
-        }
-        const data = (await response.json()) as CategoryOption[];
-        if (!cancelled) {
-          setCategories(data);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsCategoriesLoading(false);
-        }
-      }
-    };
-
-    void fetchCategories();
-    return () => {
-      cancelled = true;
-    };
-  }, [categoryModalOpen, categories.length]);
 
   useEffect(() => {
     const urls = createdDocumentChanges.map((doc) => URL.createObjectURL(doc.file));

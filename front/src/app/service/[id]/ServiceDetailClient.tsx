@@ -9,6 +9,7 @@ import ServiceFullCard from "@/components/ServiceFullCard";
 import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
 import { decodeJwtPayload } from "@/lib/authTokens";
+import { useCategories } from "@/hooks/useCategories";
 import Link from "next/link";
 import { Button } from "@/ui/button";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
@@ -99,15 +100,7 @@ export default function ServiceDetailClient() {
     enabled: Boolean(Number(id)) && !isNewService,
   });
 
-  const { data: categories } = useQuery({
-    queryKey: ["categories", "new-service"],
-    queryFn: async () => {
-      const res = await fetch(apiUrl("/v1/categories"));
-      if (!res.ok) return [] as Array<{ id: number; title: string }>;
-      return (await res.json()) as Array<{ id: number; title: string }>;
-    },
-    enabled: isNewService,
-  });
+  const { data: categories } = useCategories();
 
   useEffect(() => {
     if (isNewService) {
