@@ -3,23 +3,10 @@
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import Viewer from "@/components/Viewer";
 import type { Document } from "@/dto/document";
-
-export type ProfileServiceCardData = {
-  id: number;
-  title: string;
-  category?: {
-    title: string;
-  } | null;
-  documents?: Array<{
-    id: number;
-    primary: boolean;
-    storagePath?: string;
-    storage_path?: string;
-  }>;
-};
+import type { Service } from "@/dto/document";
 
 type ServiceCardProps = {
-  service: ProfileServiceCardData;
+  service: Pick<Service, "id" | "title" | "category" | "documents">;
   onView: (serviceId: number) => void;
   onEdit: (serviceId: number) => void;
   onDelete: () => void;

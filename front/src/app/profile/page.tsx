@@ -4,35 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
+import { useQuery } from "@tanstack/react-query";
 import { User, Package, Plus, LogOut, LockKeyhole, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiJson, toApiError } from "@/lib/apiClient";
 import { decodeJwtPayload, logoutSession } from "@/lib/authTokens";
 import ServiceCard from "@/app/profile/ServiceCard";
 import { useArchiveServiceMutation, useChangePasswordMutation } from "@/hooks/useProfileMutations";
-
-type UserProfile = {
-  id: number;
-  surname: string | null;
-  name: string;
-  middle_name: string | null;
-  email: string | null;
-};
-
-type ProfileService = {
-  id: number;
-  title: string;
-  description: string | null;
-  category: {
-    title: string;
-  };
-  documents: Array<{
-    id: number;
-    primary: boolean;
-    storagePath?: string;
-    storage_path?: string;
-  }>;
-};
+import type { Service, UserProfile } from "@/types/api";
 
 const ProfilePage = () => {
   const [ref, inView] = useInView({
@@ -40,15 +19,14 @@ const ProfilePage = () => {
     threshold: 0.1,
   });
   const router = useRouter();
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [services, setServices] = useState<ProfileService[]>([]);
-  const [isServicesLoading, setIsServicesLoading] = useState(false);
+  const [authUserId, setAuthUserId] = useState<number | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
-  const [servicePendingDelete, setServicePendingDelete] = useState<ProfileService | null>(null);
+  const [servicePendingDelete, setServicePendingDelete] = useState<ApiService | null>(null);
   const changePasswordMutation = useChangePasswordMutation();
   const archiveServiceMutation = useArchiveServiceMutation();
 
@@ -67,39 +45,53 @@ const ProfilePage = () => {
       router.replace("/sign-in");
       return;
     }
+    setAuthUserId(userId);
+    setAccessToken(accessToken);
+  }, [router]);
 
-    const fetchProfile = async () => {
+  const {
+    data: profile,
+  } = useQuery({
+    queryKey: ["profile", authUserId],
+    queryFn: async () => {
       try {
-        const user = await apiJson<UserProfile>(`/v1/users/${userId}`, {
+        return await apiJson<UserProfile>(`/v1/users/${authUserId}`, {
           method: "GET",
           accessToken,
         });
-        setProfile(user);
       } catch (error) {
         const apiError = toApiError(error);
         if (apiError.status === 401 || apiError.status === 403) {
           localStorage.removeItem("access_token");
           router.replace("/sign-in");
         }
-        // Keep static placeholders when profile loading fails.
+        throw error;
       }
-    };
+    },
+    enabled: authUserId !== null && Boolean(accessToken),
+    retry: 1,
+  });
 
-    const fetchServices = async () => {
-      setIsServicesLoading(true);
+  const {
+    data: services = [],
+    isLoading: isServicesLoading,
+  } = useQuery({
+    queryKey: ["services", "mine", authUserId],
+    queryFn: async () => {
       try {
-        const list = await apiJson<ProfileService[]>(`/v1/services?supplier_id=${userId}`);
-        setServices(list);
-      } catch {
-        setServices([]);
-      } finally {
-        setIsServicesLoading(false);
+        return await apiJson<Service[]>(`/v1/services?supplier_id=${authUserId}`);
+      } catch (error) {
+        const apiError = toApiError(error);
+        if (apiError.status === 401 || apiError.status === 403) {
+          localStorage.removeItem("access_token");
+          router.replace("/sign-in");
+        }
+        throw error;
       }
-    };
-
-    void fetchProfile();
-    void fetchServices();
-  }, [router]);
+    },
+    enabled: authUserId !== null,
+    retry: 1,
+  });
 
   const fullName = useMemo(() => {
     if (!profile) {
@@ -141,15 +133,15 @@ const ProfilePage = () => {
       return;
     }
 
-    const accessToken = localStorage.getItem("access_token");
-    if (!accessToken) {
+    const token = accessToken ?? localStorage.getItem("access_token");
+    if (!token) {
       router.replace("/sign-in");
       return;
     }
 
     try {
       await changePasswordMutation.mutateAsync({
-        accessToken,
+        accessToken: token,
         currentPassword,
         newPassword,
         confirmNewPassword,
@@ -166,18 +158,17 @@ const ProfilePage = () => {
     if (!servicePendingDelete || archiveServiceMutation.isPending) {
       return;
     }
-    const accessToken = localStorage.getItem("access_token");
-    if (!accessToken) {
+    const token = accessToken ?? localStorage.getItem("access_token");
+    if (!token) {
       router.replace("/sign-in");
       return;
     }
 
     try {
       await archiveServiceMutation.mutateAsync({
-        accessToken,
+        accessToken: token,
         serviceId: servicePendingDelete.id,
       });
-      setServices((previous) => previous.filter((item) => item.id !== servicePendingDelete.id));
       setServicePendingDelete(null);
     } catch {
       // keep modal open so user can retry
