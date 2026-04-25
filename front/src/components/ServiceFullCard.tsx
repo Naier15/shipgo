@@ -37,7 +37,7 @@ const ServiceFullCard = (
 ) => {
   const mode = useServiceEditorStore((state) => state.mode);
   const isEdited = mode !== "view";
-  const canEdit = useServiceEditorStore((state) => state.canEdit);
+  const canEdit = useServiceEditorStore((state) => state.editPermission);
   const saveRequestId = useServiceEditorStore((state) => state.saveRequestId);
   const completeSave = useServiceEditorStore((state) => state.completeSave);
   const documentChanges = useServiceEditorStore((state) => state.documentChanges);

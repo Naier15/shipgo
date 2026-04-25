@@ -41,10 +41,10 @@ export default function ServiceDetailClient() {
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [backHref, setBackHref] = useState("/");
-  const canEdit = useServiceEditorStore((state) => state.canEdit);
   const mode = useServiceEditorStore((state) => state.mode);
-  const isEditMode = useServiceEditorStore((state) => state.isEditMode);
-  const setCanEdit = useServiceEditorStore((state) => state.setCanEdit);
+  const canEdit = useServiceEditorStore((state) => state.editPermission || state.mode === "create");
+  const isEditMode = useServiceEditorStore((state) => state.mode !== "view");
+  const setEditPermission = useServiceEditorStore((state) => state.setEditPermission);
   const setMode = useServiceEditorStore((state) => state.setMode);
   const toggleEditMode = useServiceEditorStore((state) => state.toggleEditMode);
   const requestSave = useServiceEditorStore((state) => state.requestSave);
@@ -100,19 +100,19 @@ export default function ServiceDetailClient() {
 
   useEffect(() => {
     if (isNewService) {
-      setCanEdit(true);
+      setEditPermission(true);
       return;
     }
     const accessToken = localStorage.getItem("access_token");
     if (!accessToken || !data) {
-      setCanEdit(false);
+      setEditPermission(false);
       return;
     }
 
     const payload = decodeJwtPayload(accessToken);
     const tokenUserId = Number(payload?.sub);
     if (!Number.isInteger(tokenUserId) || tokenUserId <= 0) {
-      setCanEdit(false);
+      setEditPermission(false);
       return;
     }
 
@@ -120,8 +120,8 @@ export default function ServiceDetailClient() {
     const belongsToCurrentUser = ownerUserId != null
       ? ownerUserId === tokenUserId
       : data.supplier.id === tokenUserId;
-    setCanEdit(belongsToCurrentUser);
-  }, [data, isNewService, setCanEdit]);
+    setEditPermission(belongsToCurrentUser);
+  }, [data, isNewService, setEditPermission]);
 
   useEffect(() => {
     if (isNewService) {

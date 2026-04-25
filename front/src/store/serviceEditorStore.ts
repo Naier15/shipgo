@@ -29,8 +29,7 @@ export type ServiceEditorMode = "view" | "edit" | "create";
 
 type ServiceEditorState = {
   mode: ServiceEditorMode;
-  canEdit: boolean;
-  isEditMode: boolean;
+  editPermission: boolean;
   saveRequestId: number;
   isSaving: boolean;
   saveStatus: string;
@@ -38,8 +37,7 @@ type ServiceEditorState = {
   lastSaveSuccess: boolean;
   documentChanges: DocumentChangeQueueItem[];
   setMode: (mode: ServiceEditorMode) => void;
-  setCanEdit: (canEdit: boolean) => void;
-  setEditMode: (enabled: boolean) => void;
+  setEditPermission: (enabled: boolean) => void;
   toggleEditMode: () => void;
   requestSave: () => void;
   completeSave: (result: { success: boolean; message: string }) => void;
@@ -56,8 +54,7 @@ type ServiceEditorState = {
 
 const initialState = {
   mode: "view" as ServiceEditorMode,
-  canEdit: false,
-  isEditMode: false,
+  editPermission: false,
   saveRequestId: 0,
   isSaving: false,
   saveStatus: "",
@@ -69,31 +66,23 @@ const initialState = {
 export const useServiceEditorStore = create<ServiceEditorState>((set) => ({
   ...initialState,
   setMode: (mode) => set((state) => ({
-    mode,
-    isEditMode: mode !== "view",
-    canEdit: mode === "create" ? true : state.canEdit,
+    mode: state.editPermission ? mode : "view",
   })),
-  setCanEdit: (canEdit) => set((state) => ({
-    canEdit,
-    mode: canEdit
-      ? state.mode
-      : (state.mode === "create" || state.mode === "edit" ? "view" : state.mode),
-    isEditMode: canEdit ? state.isEditMode : false,
+  setEditPermission: (enabled) => set((state) => ({
+    editPermission: enabled,
+    mode: enabled ? state.mode : "view",
   })),
-  setEditMode: (enabled) => set((state) => ({
-    mode: state.canEdit
-      ? (enabled ? (state.mode === "create" ? "create" : "edit") : "view")
-      : "view",
-    isEditMode: state.canEdit ? enabled : false,
-  })),
-  toggleEditMode: () => set((state) => ({
-    mode: state.canEdit
-      ? (state.mode === "create" ? "create" : (state.mode === "edit" ? "view" : "edit"))
-      : "view",
-    isEditMode: state.canEdit
-      ? (state.mode === "create" ? true : state.mode !== "edit")
-      : false,
-  })),
+  toggleEditMode: () => set((state) => {
+    if (!state.editPermission) {
+      return state;
+    }
+    if (state.mode === "create") {
+      return state;
+    }
+    return {
+      mode: state.mode === "edit" ? "view" : "edit",
+    };
+  }),
   requestSave: () => set((state) => ({
     isSaving: true,
     saveStatus: "",
