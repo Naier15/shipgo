@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
-import { User, Package, LogOut, LockKeyhole, X } from "lucide-react";
+import { User, Package, Plus, LogOut, LockKeyhole, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiUrl } from "@/lib/api";
 import { logoutSession } from "@/lib/authTokens";
@@ -337,9 +337,20 @@ const ProfilePage = () => {
 
               {/* Мои услуги */}
               <div className="glass-card p-6">
-                <div className="flex items-center justify-center gap-3 mb-6">
-                  <Package className="w-5 h-5 text-y-first" />
-                  <h3 className="text-lg text-y-first font-semibold">Мои услуги</h3>
+                <div className="flex items-center justify-between gap-3 mb-6">
+                  <div />
+                  <div className="flex items-center justify-center gap-3">
+                    <Package className="w-5 h-5 text-y-first" />
+                    <h3 className="text-lg text-y-first font-semibold">Мои услуги</h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/service/0")}
+                    className="cursor-pointer inline-flex items-center justify-center rounded-full border border-y-hover/40 p-2 text-y-first hover:bg-b-second hover:text-y-hover"
+                    aria-label="Создать новую услугу"
+                  >
+                    <Plus className="size-5 stroke-3" />
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 p-6 border-t border-y-hover/80 shadow-[0_-30px_30px_-40px_#FFD400] max-h-none overflow-visible md:max-h-[calc(100dvh-20rem)] md:overflow-y-auto">

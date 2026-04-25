@@ -7,10 +7,12 @@ type EditingFieldProps = {
   value: string;
   onApply: (nextValue: string) => void;
   editBehavior?: "click" | "always";
+  containerClassName?: string;
   className?: string;
   multiline?: boolean;
   readTag?: ElementType;
   inputClassName?: string;
+  placeholder?: string;
 };
 
 const EditingField = ({
@@ -18,10 +20,12 @@ const EditingField = ({
   value,
   onApply,
   editBehavior = "click",
+  containerClassName,
   className,
   multiline = true,
   readTag: ReadTag = "p",
   inputClassName,
+  placeholder,
 }: EditingFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [draftValue, setDraftValue] = useState(value);
@@ -42,26 +46,29 @@ const EditingField = ({
 
   if (!shouldRenderEditor) {
     return (
-      <ReadTag
-        className={`${className ?? ""} ${isEdited ? "cursor-text" : ""}`.trim()}
-        onClick={() => {
-          if (!isEdited) return;
-          setDraftValue(value);
-          setIsEditing(true);
-        }}
-      >
-        {value}
-      </ReadTag>
+      <div className={containerClassName}>
+        <ReadTag
+          className={`${className ?? ""} ${isEdited ? "cursor-text" : ""}`.trim()}
+          onClick={() => {
+            if (!isEdited) return;
+            setDraftValue(value);
+            setIsEditing(true);
+          }}
+        >
+          {value}
+        </ReadTag>
+      </div>
     );
   }
 
   return (
-    <div className="flex items-start">
+    <div className={`${containerClassName ?? ""} flex items-start`}>
       {multiline ? (
         <textarea
           value={draftValue}
           onChange={(event) => setDraftValue(event.target.value)}
           onBlur={handleApply}
+          placeholder={placeholder}
           className={inputClassName ?? "min-h-24 w-full rounded-md border border-y-first bg-b-second px-2 py-1 text-pretty leading-relaxed text-w-first outline-none"}
           autoFocus
         />
@@ -71,6 +78,7 @@ const EditingField = ({
           value={draftValue}
           onChange={(event) => setDraftValue(event.target.value)}
           onBlur={handleApply}
+          placeholder={placeholder}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();

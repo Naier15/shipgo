@@ -13,11 +13,30 @@ import Link from "next/link";
 import { Button } from "@/ui/button";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
 
+const NEW_SERVICE_PLACEHOLDER: Service = {
+  id: 0,
+  title: "",
+  description: "",
+  supplier: {
+    id: 0,
+    title: "",
+    inn: 0,
+    phone: "",
+    created_by_user_id: 0,
+  },
+  category: {
+    id: 0,
+    title: "Выберите категорию",
+  },
+  documents: [],
+};
+
 export default function ServiceDetailClient() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
   const id = params.id as string;
+  const isNewService = id === "0";
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [backHref, setBackHref] = useState("/");
@@ -33,6 +52,10 @@ export default function ServiceDetailClient() {
   const lastSaveSuccess = useServiceEditorStore((state) => state.lastSaveSuccess);
   const clearSaveStatus = useServiceEditorStore((state) => state.clearSaveStatus);
   const resetServiceEditorState = useServiceEditorStore((state) => state.resetServiceEditorState);
+
+  useEffect(() => {
+    console.log("[ServiceDetailClient] route state", { id, isNewService });
+  }, [id, isNewService]);
 
   useEffect(() => {
     const el = contentRef.current;
@@ -72,10 +95,24 @@ export default function ServiceDetailClient() {
       if (!res.ok) throw new Error("Не удалось загрузить услугу");
       return res.json() as Promise<Service>;
     },
-    enabled: Boolean(id),
+    enabled: Boolean(Number(id)) && !isNewService,
+  });
+
+  const { data: categories } = useQuery({
+    queryKey: ["categories", "new-service"],
+    queryFn: async () => {
+      const res = await fetch(apiUrl("/v1/categories"));
+      if (!res.ok) return [] as Array<{ id: number; title: string }>;
+      return (await res.json()) as Array<{ id: number; title: string }>;
+    },
+    enabled: isNewService,
   });
 
   useEffect(() => {
+    if (isNewService) {
+      setCanEdit(true);
+      return;
+    }
     const accessToken = localStorage.getItem("access_token");
     if (!accessToken || !data) {
       setCanEdit(false);
@@ -94,20 +131,28 @@ export default function ServiceDetailClient() {
       ? ownerUserId === tokenUserId
       : data.supplier.id === tokenUserId;
     setCanEdit(belongsToCurrentUser);
-  }, [data, setCanEdit]);
+  }, [data, isNewService, setCanEdit]);
 
   useEffect(() => {
+    if (isNewService) {
+      setBackHref("/profile");
+      return;
+    }
     const previousPath = sessionStorage.getItem("previousPath");
     if (previousPath === "/" || previousPath === "/profile") {
       setBackHref(previousPath);
       return;
     }
     setBackHref(canEdit ? "/profile" : "/");
-  }, [canEdit]);
+  }, [canEdit, isNewService]);
 
   useEffect(() => {
+    if (isNewService) {
+      setEditMode(true);
+      return;
+    }
     setEditMode(canEdit && searchParams.get("edit") === "1");
-  }, [canEdit, searchParams, setEditMode]);
+  }, [canEdit, searchParams, setEditMode, isNewService]);
 
   useEffect(() => {
     if (saveStatus !== "Изменения сохранены") {
@@ -129,6 +174,13 @@ export default function ServiceDetailClient() {
   useEffect(() => () => {
     resetServiceEditorState();
   }, [resetServiceEditorState]);
+
+  const serviceToRender = isNewService
+    ? {
+      ...NEW_SERVICE_PLACEHOLDER,
+      category: categories?.[0] ?? NEW_SERVICE_PLACEHOLDER.category,
+    }
+    : data;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -187,14 +239,20 @@ export default function ServiceDetailClient() {
             className="container mx-auto max-w-3xl px-4"
             data-is-edited={isEditMode ? "true" : "false"}
           >
-            {isLoading && <p className="text-w-second">Загрузка…</p>}
-            {error && (
+            {!isNewService && isLoading && <p className="text-w-second">Загрузка…</p>}
+            {!isNewService && error && (
               <p className="text-red-400">
                 {error instanceof Error ? error.message : "Ошибка загрузки"}
               </p>
             )}
-            {data ? (
-              <ServiceFullCard service={data} />
+            {serviceToRender ? (
+              <ServiceFullCard
+                service={serviceToRender}
+                isNewService={isNewService}
+                onServiceCreated={(createdServiceId) => {
+                  router.replace(`/service/${createdServiceId}?edit=1`);
+                }}
+              />
             ) : null}
           </div>
         </div>

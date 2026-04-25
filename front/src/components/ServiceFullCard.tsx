@@ -5,6 +5,8 @@ import Viewer, { getSource, isPdf } from "@/components/Viewer";
 import type { Document } from "@/dto/document";
 import type { Service } from "@/components/ServiceSection";
 import { apiUrl } from "@/lib/api";
+import { decodeJwtPayload } from "@/lib/authTokens";
+import Logo from "@/components/Logo";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import { telHref } from "@/lib/utils";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
@@ -27,7 +29,17 @@ function createClientId(): string {
   return `queued-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const ServiceFullCard = ({ service }: { service: Service }) => {
+const ServiceFullCard = (
+  {
+    service,
+    isNewService = false,
+    onServiceCreated,
+  }: {
+    service: Service;
+    isNewService?: boolean;
+    onServiceCreated?: (serviceId: number) => void;
+  },
+) => {
   const isEdited = useServiceEditorStore((state) => state.isEditMode);
   const canEdit = useServiceEditorStore((state) => state.canEdit);
   const saveRequestId = useServiceEditorStore((state) => state.saveRequestId);
@@ -62,6 +74,29 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
   const [newDocumentFile, setNewDocumentFile] = useState<File | null>(null);
   const [newDocumentPrimary, setNewDocumentPrimary] = useState(false);
   const [isPersisting, setIsPersisting] = useState(false);
+  const [isCreatingService, setIsCreatingService] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const [hasAutoOpenedCategoryModal, setHasAutoOpenedCategoryModal] = useState(false);
+
+  useEffect(() => {
+    if (!createError) {
+      return;
+    }
+    const timeoutId = window.setTimeout(() => {
+      setCreateError("");
+    }, 6000);
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [createError]);
+
+  useEffect(() => {
+    if (!isNewService || hasAutoOpenedCategoryModal) {
+      return;
+    }
+    setCategoryModalOpen(true);
+    setHasAutoOpenedCategoryModal(true);
+  }, [isNewService, hasAutoOpenedCategoryModal]);
 
   const createdDocumentChanges = useMemo(
     () => documentChanges.filter((change) => change.kind === "create"),
@@ -289,9 +324,71 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
 
   const persistChanges = async () => {
     if (!isEdited || isPersisting) return;
+    setCreateError("");
     setIsPersisting(true);
     const accessToken = localStorage.getItem("access_token");
     try {
+      if (isNewService) {
+        const supplierId = Number(decodeJwtPayload(accessToken ?? "")?.sub);
+        if (!Number.isInteger(supplierId) || supplierId <= 0 || category.id <= 0) {
+          setCreateError("Произошла ошибка");
+          completeSave({ success: false, message: "Произошла ошибка" });
+          return;
+        }
+        setIsCreatingService(true);
+        const createResponse = await fetch(apiUrl("/v1/services"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: accessToken ? `Bearer ${accessToken}` : "",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            title: title.trim() || "Новая услуга",
+            description,
+            supplier_id: supplierId,
+            category_id: category.id,
+          }),
+        });
+        if (!createResponse.ok) {
+          let message = "Произошла ошибка";
+          try {
+            const data = (await createResponse.json()) as { detail?: string };
+            if (data.detail) {
+              message = data.detail;
+            }
+          } catch {
+            // ignore invalid error payloads
+          }
+          console.error("[ServiceFullCard] create service failed", {
+            status: createResponse.status,
+            message,
+          });
+          setCreateError(message);
+          completeSave({ success: false, message: "Произошла ошибка" });
+          return;
+        }
+        const createdServiceId = (await createResponse.json()) as number;
+        const result = await saveServiceDocumentChanges({
+          serviceId: createdServiceId,
+          title,
+          description,
+          categoryId: category.id,
+          documentChanges,
+          accessToken,
+        });
+        if (result.success) {
+          resetDocumentChanges();
+          onServiceCreated?.(createdServiceId);
+        } else {
+          console.error("[ServiceFullCard] post-create save failed", {
+            message: result.message,
+          });
+          setCreateError(result.message || "Произошла ошибка");
+        }
+        completeSave(result.success ? result : { success: false, message: "Произошла ошибка" });
+        return;
+      }
       const result = await saveServiceDocumentChanges({
         serviceId: service.id,
         title,
@@ -305,6 +402,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
       }
       completeSave(result);
     } finally {
+      setIsCreatingService(false);
       setIsPersisting(false);
     }
   };
@@ -312,7 +410,6 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
   useEffect(() => {
     if (saveRequestId === 0) return;
     void persistChanges();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveRequestId]);
 
   return (
@@ -320,44 +417,37 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
       <div className="h-1.5 bg-linear-to-r from-y-first/10 via-y-first to-y-first/10" aria-hidden />
 
       <div className="relative grid grid-cols-5 items-stretch gap-6 px-6 pb-4 pt-10">
-        <div className="col-span-2">
-          <EditingField
-            isEdited={isEdited}
-            editBehavior="always"
-            value={title}
-            onApply={(nextValue) => {
-              setTitle((previous) => nextValue.trim() || previous);
-            }}
-            readTag="h1"
-            multiline={false}
-            className="text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl"
-            inputClassName="w-full rounded-md border border-y-hover/80 bg-b-second px-3 py-2 text-2xl font-bold tracking-tight text-w-first outline-none"
-          />
-        </div>
-        <div className="col-span-3 flex min-h-0 flex-col gap-3">
-          {isEdited ? (
-            <button
-              type="button"
-              onClick={() => setCategoryModalOpen(true)}
-              className="absolute top-0 right-0 z-10 inline-flex w-fit items-center gap-1 rounded-full border border-y-hover/10 px-3 py-1 text-xs font-medium text-y-first hover:bg-b-second/70"
-            >
-              <Tag className="size-3.5" aria-hidden />
-              {category.title}
-            </button>
-          ) : (
-            <span className="absolute top-0 right-0 z-10 inline-flex w-fit items-center gap-1 rounded-full border border-y-hover/10 px-3 py-1 text-xs font-medium text-y-first">
-              <Tag className="size-3.5" aria-hidden />
-              {category.title}
-            </span>
-          )}
-          <EditingField
-            isEdited={isEdited}
-            editBehavior="always"
-            value={description}
-            onApply={setDescription}
-            className="border-l-3 border-y-hover/80 pl-3 text-pretty leading-relaxed whitespace-pre-wrap"
-          />
-        </div>
+        <button
+          type="button"
+          onClick={() => isEdited && setCategoryModalOpen(true)}
+          className={`absolute top-0 right-0 z-10 inline-flex w-fit items-center gap-1 rounded-full border border-y-hover/10 px-3 py-1 text-xs font-medium text-y-first ${isEdited && "cursor-pointer hover:bg-b-second/70"}`}
+        >
+          <Tag className="size-3.5" aria-hidden />
+          {category.title}
+        </button>
+        <EditingField
+          isEdited={isEdited}
+          editBehavior="always"
+          containerClassName="col-span-2"
+          value={title}
+          onApply={(nextValue) => {
+            setTitle((previous) => nextValue.trim() || previous);
+          }}
+          readTag="h1"
+          multiline={false}
+          className="text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl"
+          inputClassName="w-full rounded-md border border-y-hover/80 bg-b-second px-3 py-2 text-2xl font-bold tracking-tight text-w-first outline-none"
+          placeholder="Название"
+        />
+        <EditingField
+          isEdited={isEdited}
+          editBehavior="always"
+          containerClassName="col-span-3"
+          value={description}
+          onApply={setDescription}
+          className="border-l-3 border-y-hover/80 pl-3 text-pretty leading-relaxed whitespace-pre-wrap"
+          placeholder="Описание"
+        />
       </div>
 
       <section
@@ -677,11 +767,10 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
                         setCategory(option);
                         setCategoryModalOpen(false);
                       }}
-                      className={`w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
-                        category.id === option.id
-                          ? "border-y-first bg-y-first/10 text-y-first"
-                          : "border-y-hover/30 text-w-first hover:bg-b-second"
-                      }`}
+                      className={`w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors ${category.id === option.id
+                        ? "border-y-first bg-y-first/10 text-y-first"
+                        : "border-y-hover/30 text-w-first hover:bg-b-second"
+                        }`}
                     >
                       {option.title}
                     </button>
@@ -721,6 +810,20 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
         }}
         saveDisabled={!newDocumentFile}
       />
+      {(isCreatingService || createError) ? (
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-250 flex justify-center px-4">
+          <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first/95 p-6 shadow-xl backdrop-blur-sm">
+            {createError ? (
+              <p className="text-center text-lg font-semibold text-red-400">Произошла ошибка</p>
+            ) : (
+              <div className="flex flex-col items-center justify-center gap-4">
+                <p className="text-center text-lg font-semibold text-w-first">Услуга создается...</p>
+                <Logo />
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
     </article>
   );
 };
