@@ -6,9 +6,10 @@ import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import { User, Package, Plus, LogOut, LockKeyhole, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { apiJson, apiRequest, toApiError } from "@/lib/apiClient";
+import { apiJson, toApiError } from "@/lib/apiClient";
 import { decodeJwtPayload, logoutSession } from "@/lib/authTokens";
 import ServiceCard from "@/app/profile/ServiceCard";
+import { useArchiveServiceMutation, useChangePasswordMutation } from "@/hooks/useProfileMutations";
 
 type UserProfile = {
   id: number;
@@ -47,9 +48,9 @@ const ProfilePage = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [servicePendingDelete, setServicePendingDelete] = useState<ProfileService | null>(null);
-  const [isDeletingService, setIsDeletingService] = useState(false);
+  const changePasswordMutation = useChangePasswordMutation();
+  const archiveServiceMutation = useArchiveServiceMutation();
 
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
@@ -146,29 +147,23 @@ const ProfilePage = () => {
       return;
     }
 
-    setIsChangingPassword(true);
     try {
-      await apiRequest("/v1/users/password", {
-        method: "PUT",
+      await changePasswordMutation.mutateAsync({
         accessToken,
-        body: {
-          current_password: currentPassword,
-          new_password: newPassword,
-          new_password_confirm: confirmNewPassword,
-        },
+        currentPassword,
+        newPassword,
+        confirmNewPassword,
       });
       setIsPasswordModalOpen(false);
       resetPasswordForm();
     } catch (error) {
       const apiError = toApiError(error, "Ошибка сети, попробуйте еще раз");
       setPasswordError(apiError.detail || "Ошибка сети, попробуйте еще раз");
-    } finally {
-      setIsChangingPassword(false);
     }
   };
 
   const handleArchiveService = async () => {
-    if (!servicePendingDelete || isDeletingService) {
+    if (!servicePendingDelete || archiveServiceMutation.isPending) {
       return;
     }
     const accessToken = localStorage.getItem("access_token");
@@ -177,16 +172,15 @@ const ProfilePage = () => {
       return;
     }
 
-    setIsDeletingService(true);
     try {
-      await apiRequest(`/v1/services/${servicePendingDelete.id}/archive`, {
-        method: "GET",
+      await archiveServiceMutation.mutateAsync({
         accessToken,
+        serviceId: servicePendingDelete.id,
       });
       setServices((previous) => previous.filter((item) => item.id !== servicePendingDelete.id));
       setServicePendingDelete(null);
-    } finally {
-      setIsDeletingService(false);
+    } catch {
+      // keep modal open so user can retry
     }
   };
 
@@ -390,10 +384,10 @@ const ProfilePage = () => {
               <button
                 type="button"
                 onClick={() => void handleChangePassword()}
-                disabled={isChangingPassword}
+                disabled={changePasswordMutation.isPending}
                 className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isChangingPassword ? "Сохраняем..." : "Сменить пароль"}
+                {changePasswordMutation.isPending ? "Сохраняем..." : "Сменить пароль"}
               </button>
             </div>
           </div>
@@ -406,7 +400,7 @@ const ProfilePage = () => {
           aria-modal="true"
           aria-label="Подтверждение удаления услуги"
           onClick={() => {
-            if (isDeletingService) return;
+            if (archiveServiceMutation.isPending) return;
             setServicePendingDelete(null);
           }}
         >
@@ -419,15 +413,15 @@ const ProfilePage = () => {
               <button
                 type="button"
                 onClick={() => void handleArchiveService()}
-                disabled={isDeletingService}
+                disabled={archiveServiceMutation.isPending}
                 className="w-28 rounded-md border border-red-400/50 px-4 py-2 text-sm font-medium text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isDeletingService ? "Удаляем..." : "Удалить"}
+                {archiveServiceMutation.isPending ? "Удаляем..." : "Удалить"}
               </button>
               <button
                 type="button"
                 onClick={() => setServicePendingDelete(null)}
-                disabled={isDeletingService}
+                disabled={archiveServiceMutation.isPending}
                 className="w-28 rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Назад

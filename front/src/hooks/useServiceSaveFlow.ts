@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiJson, toApiError } from "@/lib/apiClient";
 import { decodeJwtPayload } from "@/lib/authTokens";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
@@ -27,12 +28,16 @@ type UseServiceSaveFlowOptions = {
   onServiceCreated?: (serviceId: number) => void;
 };
 
+type SaveMutationResult = {
+  createdServiceId?: number;
+};
+
 export function useServiceSaveFlow({
   onCompleteSave,
   onResetDocumentChanges,
   onServiceCreated,
 }: UseServiceSaveFlowOptions) {
-  const [isPersisting, setIsPersisting] = useState(false);
+  const queryClient = useQueryClient();
   const [isCreatingService, setIsCreatingService] = useState(false);
   const [createError, setCreateError] = useState("");
 
@@ -42,31 +47,23 @@ export function useServiceSaveFlow({
     return () => window.clearTimeout(timeoutId);
   }, [createError]);
 
-  const saveChanges = useCallback(async ({
-    isEdited,
-    isNewService,
-    serviceId,
-    title,
-    description,
-    categoryId,
-    documentChanges,
-  }: SaveChangesArgs) => {
-    if (!isEdited || isPersisting) return;
-
-    setCreateError("");
-    setIsPersisting(true);
-    const accessToken = localStorage.getItem("access_token");
-
-    try {
+  const saveMutation = useMutation<SaveMutationResult, Error, SaveChangesArgs>({
+    retry: 1,
+    mutationFn: async ({
+      isNewService,
+      serviceId,
+      title,
+      description,
+      categoryId,
+      documentChanges,
+    }) => {
+      const accessToken = localStorage.getItem("access_token");
       if (isNewService) {
         const supplierId = Number(decodeJwtPayload(accessToken ?? "")?.sub);
         if (!Number.isInteger(supplierId) || supplierId <= 0 || categoryId <= 0) {
-          setCreateError("Произошла ошибка");
-          onCompleteSave({ success: false, message: "Произошла ошибка" });
-          return;
+          throw new Error("Произошла ошибка");
         }
 
-        setIsCreatingService(true);
         const createdServiceId = await apiJson<number>("/v1/services", {
           method: "POST",
           accessToken,
@@ -77,7 +74,7 @@ export function useServiceSaveFlow({
             category_id: categoryId,
           },
         });
-        const result = await saveServiceDocumentChanges({
+        await saveServiceDocumentChanges({
           serviceId: createdServiceId,
           title,
           description,
@@ -85,22 +82,10 @@ export function useServiceSaveFlow({
           documentChanges,
           accessToken,
         });
-
-        if (result.success) {
-          onResetDocumentChanges();
-          onServiceCreated?.(createdServiceId);
-        } else {
-          console.error("[useServiceSaveFlow] post-create save failed", {
-            message: result.message,
-          });
-          setCreateError(result.message || "Произошла ошибка");
-        }
-
-        onCompleteSave(result.success ? result : { success: false, message: "Произошла ошибка" });
-        return;
+        return { createdServiceId };
       }
 
-      const result = await saveServiceDocumentChanges({
+      await saveServiceDocumentChanges({
         serviceId,
         title,
         description,
@@ -108,33 +93,47 @@ export function useServiceSaveFlow({
         documentChanges,
         accessToken,
       });
-
-      if (result.success) {
-        onResetDocumentChanges();
+      return {};
+    },
+    onSuccess: async (result, variables) => {
+      onResetDocumentChanges();
+      if (variables.isNewService && result.createdServiceId) {
+        onServiceCreated?.(result.createdServiceId);
       }
-      onCompleteSave(result);
-    } catch (error) {
+      onCompleteSave({ success: true, message: "Изменения сохранены" });
+      await queryClient.invalidateQueries({ queryKey: ["services"] });
+      if (!variables.isNewService) {
+        await queryClient.invalidateQueries({ queryKey: ["service", String(variables.serviceId)] });
+      }
+    },
+    onError: (error, variables) => {
       const apiError = toApiError(error, "Произошла ошибка");
-      console.error("[useServiceSaveFlow] create service failed", {
-        status: apiError.status,
-        message: apiError.detail,
-      });
-      if (isNewService) {
+      if (variables.isNewService) {
         setCreateError(apiError.detail || "Произошла ошибка");
         onCompleteSave({ success: false, message: "Произошла ошибка" });
       } else {
         onCompleteSave({ success: false, message: apiError.detail || "Ошибка сети при сохранении" });
       }
+    },
+  });
+
+  const saveChanges = useCallback(async (args: SaveChangesArgs) => {
+    if (!args.isEdited || saveMutation.isPending) return;
+    setCreateError("");
+    setIsCreatingService(args.isNewService);
+    try {
+      await saveMutation.mutateAsync(args);
     } finally {
       setIsCreatingService(false);
-      setIsPersisting(false);
     }
-  }, [isPersisting, onCompleteSave, onResetDocumentChanges, onServiceCreated]);
+  }, [saveMutation]);
 
   return {
-    isPersisting,
+    isPersisting: saveMutation.isPending,
     isCreatingService,
     createError,
+    saveError: saveMutation.error ? toApiError(saveMutation.error).detail : "",
+    isSuccess: saveMutation.isSuccess,
     saveChanges,
   };
 }
