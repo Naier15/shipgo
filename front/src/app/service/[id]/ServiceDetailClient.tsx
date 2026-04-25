@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { CheckCheck, CircleChevronLeft, Save } from "lucide-react";
@@ -15,6 +15,7 @@ import { useServiceEditorStore } from "@/store/serviceEditorStore";
 
 export default function ServiceDetailClient() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const id = params.id as string;
   const contentRef = useRef<HTMLDivElement>(null);
@@ -23,6 +24,7 @@ export default function ServiceDetailClient() {
   const canEdit = useServiceEditorStore((state) => state.canEdit);
   const isEditMode = useServiceEditorStore((state) => state.isEditMode);
   const setCanEdit = useServiceEditorStore((state) => state.setCanEdit);
+  const setEditMode = useServiceEditorStore((state) => state.setEditMode);
   const toggleEditMode = useServiceEditorStore((state) => state.toggleEditMode);
   const requestSave = useServiceEditorStore((state) => state.requestSave);
   const isSaving = useServiceEditorStore((state) => state.isSaving);
@@ -87,7 +89,10 @@ export default function ServiceDetailClient() {
       return;
     }
 
-    const belongsToCurrentUser = data.supplier.id === tokenUserId;
+    const ownerUserId = data.supplier.created_by_user_id;
+    const belongsToCurrentUser = ownerUserId != null
+      ? ownerUserId === tokenUserId
+      : data.supplier.id === tokenUserId;
     setCanEdit(belongsToCurrentUser);
   }, [data, setCanEdit]);
 
@@ -99,6 +104,10 @@ export default function ServiceDetailClient() {
     }
     setBackHref(canEdit ? "/profile" : "/");
   }, [canEdit]);
+
+  useEffect(() => {
+    setEditMode(canEdit && searchParams.get("edit") === "1");
+  }, [canEdit, searchParams, setEditMode]);
 
   useEffect(() => {
     if (saveStatus !== "Изменения сохранены") {
@@ -141,13 +150,13 @@ export default function ServiceDetailClient() {
                 </Button>
               </Link>
               {canEdit ? (
-                <div className="pointer-events-none absolute left-1/2 -translate-x-1/2">
+                <div className="absolute left-1/2 -translate-x-1/2">
                   <Button
                     type="button"
                     variant="ghost"
                     size="lg"
                     onClick={toggleEditMode}
-                    className={`pointer-events-auto glass-card rounded-full px-5 backdrop-blur-md ${
+                    className={`cursor-pointer glass-card rounded-full px-5 backdrop-blur-md ${
                       isEditMode ? "text-y-first hover:text-y-hover" : "text-w-second hover:text-w-first"
                     }`}
                   >

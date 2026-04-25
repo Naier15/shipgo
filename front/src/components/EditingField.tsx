@@ -1,30 +1,27 @@
 "use client";
 
 import { type ElementType, useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
 
 type EditingFieldProps = {
   isEdited: boolean;
   value: string;
   onApply: (nextValue: string) => void;
+  editBehavior?: "click" | "always";
   className?: string;
   multiline?: boolean;
   readTag?: ElementType;
   inputClassName?: string;
-  applyAriaLabel?: string;
-  cancelAriaLabel?: string;
 };
 
 const EditingField = ({
   isEdited,
   value,
   onApply,
+  editBehavior = "click",
   className,
   multiline = true,
   readTag: ReadTag = "p",
   inputClassName,
-  applyAriaLabel = "Применить изменения",
-  cancelAriaLabel = "Отменить изменения",
 }: EditingFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [draftValue, setDraftValue] = useState(value);
@@ -36,15 +33,14 @@ const EditingField = ({
 
   const handleApply = () => {
     onApply(draftValue);
-    setIsEditing(false);
+    if (editBehavior === "click") {
+      setIsEditing(false);
+    }
   };
 
-  const handleCancel = () => {
-    setDraftValue(value);
-    setIsEditing(false);
-  };
+  const shouldRenderEditor = isEditing || (isEdited && editBehavior === "always");
 
-  if (!isEditing) {
+  if (!shouldRenderEditor) {
     return (
       <ReadTag
         className={`${className ?? ""} ${isEdited ? "cursor-text" : ""}`.trim()}
@@ -60,11 +56,12 @@ const EditingField = ({
   }
 
   return (
-    <div className="flex items-start gap-1">
+    <div className="flex items-start">
       {multiline ? (
         <textarea
           value={draftValue}
           onChange={(event) => setDraftValue(event.target.value)}
+          onBlur={handleApply}
           className={inputClassName ?? "min-h-24 w-full rounded-md border border-y-first bg-b-second px-2 py-1 text-pretty leading-relaxed text-w-first outline-none"}
           autoFocus
         />
@@ -73,28 +70,17 @@ const EditingField = ({
           type="text"
           value={draftValue}
           onChange={(event) => setDraftValue(event.target.value)}
+          onBlur={handleApply}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              handleApply();
+            }
+          }}
           className={inputClassName ?? "w-full rounded-md border border-y-first bg-b-second px-2 py-1 text-w-first outline-none"}
           autoFocus
         />
       )}
-      <div className="flex gap-1 flex-col">
-        <button
-          type="button"
-          onClick={handleApply}
-          className="rounded-md border border-y-first bg-b-second p-1 text-w-first hover:bg-b-first"
-          aria-label={applyAriaLabel}
-        >
-          <Check className="size-4" />
-        </button>
-        <button
-          type="button"
-          onClick={handleCancel}
-          className="rounded-md border border-y-first bg-b-second p-1 text-w-first hover:bg-b-first"
-          aria-label={cancelAriaLabel}
-        >
-          <X className="size-4" />
-        </button>
-      </div>
     </div>
   );
 };

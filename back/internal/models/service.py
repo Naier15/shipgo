@@ -15,6 +15,7 @@ class Service(Base):
         nullable=False,
         default=lambda: datetime.datetime.now(datetime.timezone.utc),
     )
+    archive = Column(DateTime(timezone=True), nullable=True)
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
     supplier_id = Column(Integer, ForeignKey("supplier.id"), nullable=False, index=True)

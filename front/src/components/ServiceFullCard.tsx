@@ -323,6 +323,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
         <div className="col-span-2">
           <EditingField
             isEdited={isEdited}
+            editBehavior="always"
             value={title}
             onApply={(nextValue) => {
               setTitle((previous) => nextValue.trim() || previous);
@@ -331,8 +332,6 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
             multiline={false}
             className="text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl"
             inputClassName="w-full rounded-md border border-y-hover/80 bg-b-second px-3 py-2 text-2xl font-bold tracking-tight text-w-first outline-none"
-            applyAriaLabel="Применить изменения названия"
-            cancelAriaLabel="Отменить изменения названия"
           />
         </div>
         <div className="col-span-3 flex min-h-0 flex-col gap-3">
@@ -353,6 +352,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
           )}
           <EditingField
             isEdited={isEdited}
+            editBehavior="always"
             value={description}
             onApply={setDescription}
             className="border-l-3 border-y-hover/80 pl-3 text-pretty leading-relaxed whitespace-pre-wrap"
@@ -429,7 +429,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
             )}
             {isEdited && visibleDocuments.length === 0 && createdDocumentChanges.length === 0 ? (
               <li>
-                <Viewer document={selectedDoc} />
+                <Viewer document={selectedDoc} isFullscreen={true} />
               </li>
             ) : null}
             {visibleDocuments.map((doc) => {
@@ -637,7 +637,7 @@ const ServiceFullCard = ({ service }: { service: Service }) => {
             </p>
 
             <div className="mx-auto flex w-fit items-center justify-center rounded-2xl bg-white p-4">
-              <QRCodeSVG value={shareUrl || `https://shipgo.local/service/${service.id}`} size={240} />
+              <QRCodeSVG value={shareUrl} size={240} />
             </div>
           </div>
         </div>

@@ -11,6 +11,7 @@ import { Document } from "@/dto/document";
 
 export type Supplier = {
   id: number;
+  created_by_user_id?: number | null;
   title: string;
   inn: number;
   phone: string;
@@ -152,7 +153,7 @@ const ServiceSection = (
               ) : (
                 (!props.isMobile || !props.isFiltersOpen) && <Button
                   onClick={props.onCategoriesClick}
-                  className={`relative m-3 cursor-pointer rounded-br-3xl border border-y-hover text-y-first hover:bg-y-first hover:text-b-first`}
+                  className="relative m-3 cursor-pointer rounded-br-3xl border border-y-hover text-y-first hover:bg-y-first hover:text-b-first"
                 >
                   Категории
                 </Button>

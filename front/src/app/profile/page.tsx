@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
-import { User, Package, Settings, LogOut, LockKeyhole, X } from "lucide-react";
+import { User, Package, LogOut, LockKeyhole, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiUrl } from "@/lib/api";
 import { logoutSession } from "@/lib/authTokens";
+import ServiceCard from "@/app/profile/ServiceCard";
 
 type UserProfile = {
   id: number;
@@ -20,9 +21,16 @@ type UserProfile = {
 type ProfileService = {
   id: number;
   title: string;
+  description: string | null;
   category: {
     title: string;
   };
+  documents: Array<{
+    id: number;
+    primary: boolean;
+    storagePath?: string;
+    storage_path?: string;
+  }>;
 };
 
 type AccessTokenPayload = {
@@ -60,6 +68,8 @@ const ProfilePage = () => {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [servicePendingDelete, setServicePendingDelete] = useState<ProfileService | null>(null);
+  const [isDeletingService, setIsDeletingService] = useState(false);
 
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
@@ -213,6 +223,35 @@ const ProfilePage = () => {
     }
   };
 
+  const handleArchiveService = async () => {
+    if (!servicePendingDelete || isDeletingService) {
+      return;
+    }
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken) {
+      router.replace("/sign-in");
+      return;
+    }
+
+    setIsDeletingService(true);
+    try {
+      const response = await fetch(apiUrl(`/v1/services/${servicePendingDelete.id}/archive`), {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        credentials: "include",
+      });
+      if (!response.ok) {
+        return;
+      }
+      setServices((previous) => previous.filter((item) => item.id !== servicePendingDelete.id));
+      setServicePendingDelete(null);
+    } finally {
+      setIsDeletingService(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
@@ -314,16 +353,13 @@ const ProfilePage = () => {
                     </p>
                   ) : (
                     services.map((service) => (
-                      <div
+                      <ServiceCard
                         key={service.id}
-                        onClick={() => router.push(`/service/${service.id}`)}
-                        className="h-28 bg-w-first/6 cursor-pointer glass-card p-6 hover-scale hover:border border-y-first rounded-2xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first"
-                      >
-                        <p className="font-medium">{service.title}</p>
-                        <p className="text-sm text-slate-500">
-                          {service.category?.title ?? "Без категории"}
-                        </p>
-                      </div>
+                        service={service}
+                        onView={(serviceId) => router.push(`/service/${serviceId}`)}
+                        onEdit={(serviceId) => router.push(`/service/${serviceId}?edit=1`)}
+                        onDelete={() => setServicePendingDelete(service)}
+                      />
                     ))
                   )}
                 </div>
@@ -409,6 +445,43 @@ const ProfilePage = () => {
                 className="rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isChangingPassword ? "Сохраняем..." : "Сменить пароль"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {servicePendingDelete ? (
+        <div
+          className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Подтверждение удаления услуги"
+          onClick={() => {
+            if (isDeletingService) return;
+            setServicePendingDelete(null);
+          }}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 className="mb-4 text-center text-xl font-semibold text-w-first">Вы тожно уверены в удалении услуги?</h3>
+            <div className="mt-6 flex justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleArchiveService()}
+                disabled={isDeletingService}
+                className="w-28 rounded-md border border-red-400/50 px-4 py-2 text-sm font-medium text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isDeletingService ? "Удаляем..." : "Удалить"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setServicePendingDelete(null)}
+                disabled={isDeletingService}
+                className="w-28 rounded-md border border-y-hover/40 px-4 py-2 text-sm font-medium text-w-first hover:bg-b-second disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Назад
               </button>
             </div>
           </div>

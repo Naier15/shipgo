@@ -10,6 +10,7 @@ from .document import DocumentR
 class ServiceR(BaseTable):
     id: int
     created_at: datetime
+    archive: datetime | None = None
     title: str
     description: str | None = None
     supplier: SupplierR

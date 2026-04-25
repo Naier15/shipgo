@@ -18,7 +18,10 @@ class Service(BaseCRUD[ServiceModel]):
                 selectinload(ServiceModel.category),
                 selectinload(ServiceModel.documents),
             )
-            .where(ServiceModel.id == service_id)
+            .where(
+                ServiceModel.id == service_id,
+                ServiceModel.archive.is_(None),
+            )
         )
         return result.scalar_one_or_none()
 
@@ -43,6 +46,7 @@ class Service(BaseCRUD[ServiceModel]):
             query = query.where(ServiceModel.category_id.in_(category_ids))
         if supplier_id is not None:
             query = query.where(ServiceModel.supplier_id == supplier_id)
+        query = query.where(ServiceModel.archive.is_(None))
 
         query = (
             query.offset(skip)

@@ -24,16 +24,20 @@ export function isPdf(doc: Document | undefined): boolean {
 
 const Viewer = (
   props: {
+    isFullscreen?: boolean;
     document?: Document;
   }
 ) => {
-  const { document } = props;
+  const { document, isFullscreen = false } = props;
+  const emptyStateClassName = isFullscreen ? "h-full w-full" : "h-20 w-auto";
+  const emptyState = (
+    <div className={`flex items-center justify-center rounded-xl text-y-first ${emptyStateClassName}`}>
+      <CameraOff className="size-10" />
+    </div>
+  );
+
   if (!document) {
-    return (
-      <div className="flex h-20 items-center justify-center rounded-xl text-y-first w-auto">
-        <CameraOff className="size-10" />
-      </div>
-    );
+    return emptyState;
   }
 
   const storagePath = getStoragePath(document);
@@ -51,11 +55,7 @@ const Viewer = (
     );
   }
 
-  return (
-    <div className="flex h-20 items-center justify-center rounded-xl text-y-first w-auto">
-      <CameraOff className="size-10" />
-    </div>
-  );
+  return emptyState;
 };
 
 export default Viewer;

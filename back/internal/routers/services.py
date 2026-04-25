@@ -3,7 +3,8 @@ import logging
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.usecases.services import create_service, get_service, get_services, search_services, update_service
+from internal.middleware.auth import require_current_user_id
+from internal.usecases.services import archive_service, create_service, get_service, get_services, search_services, update_service
 from pkg.elasticsearch.core import Elastic, get_elastic
 from pkg.postgres import get_session
 from internal.dto.service import ServiceC, ServiceR, ServiceU
@@ -73,3 +74,18 @@ async def update_services_(
     elastic: Elastic = Depends(get_elastic),
 ) -> int:
     return await update_service(service_id, service, session, elastic)
+
+
+@router_v1.get("/{service_id}/archive", status_code=status.HTTP_204_NO_CONTENT)
+async def archive_service_(
+    service_id: int,
+    current_user_id: int = Depends(require_current_user_id),
+    session: AsyncSession = Depends(get_session),
+    elastic: Elastic = Depends(get_elastic),
+) -> None:
+    await archive_service(
+        service_id=service_id,
+        session=session,
+        user_id=current_user_id,
+        elastic=elastic,
+    )

@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -110,3 +111,26 @@ async def search_services(
             if service is not None and service.category_id in allowed_category_ids
         ]
     return [ServiceR.model_validate(s) for s in services if s is not None]
+
+
+async def archive_service(
+    service_id: int,
+    session: AsyncSession,
+    *,
+    user_id: int,
+    elastic: Elastic,
+) -> None:
+    repo = ServiceAdapter(session)
+    service = await repo.get_with_relations(service_id)
+    if service is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
+    if service.supplier.created_by_user_id is None or service.supplier.created_by_user_id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only archive your own service",
+        )
+
+    await repo.update(service_id, archive=datetime.now(timezone.utc))
+    search = SearchAdapter(elastic)
+    await search.delete_service(service_id)
+    await session.commit()

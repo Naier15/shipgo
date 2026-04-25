@@ -1,3 +1,5 @@
+from elasticsearch import NotFoundError
+
 from pkg.elasticsearch import SERVICES_INDEX, Elastic
 
 
@@ -17,7 +19,10 @@ class SearchAdapter:
         )
 
     async def delete_service(self, service_id: int) -> None:
-        await self._client.delete(index=SERVICES_INDEX, id=service_id, ignore_status=404)
+        try:
+            await self._client.delete(index=SERVICES_INDEX, id=service_id)
+        except NotFoundError:
+            return
 
     async def bulk_index_services(self, services) -> int:
         if not services:
