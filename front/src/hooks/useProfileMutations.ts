@@ -17,7 +17,7 @@ type ArchiveServiceArgs = {
 
 export function useChangePasswordMutation() {
   return useMutation({
-    retry: 1,
+    retry: 5,
     mutationFn: async ({
       accessToken,
       currentPassword,
@@ -40,7 +40,7 @@ export function useChangePasswordMutation() {
 export function useArchiveServiceMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    retry: 1,
+    retry: 5,
     mutationFn: async ({ accessToken, serviceId }: ArchiveServiceArgs) => {
       await apiRequest(`/v1/services/${serviceId}/archive`, {
         method: "GET",

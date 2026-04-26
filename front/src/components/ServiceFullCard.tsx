@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Document } from "@/dto/document";
 import type { ApiService as Service } from "@/types/api";
 import Logo from "@/components/Logo";
-import { useCategories, type CategoryOption } from "@/hooks/useCategories";
+import { useCategories } from "@/hooks/useCategories";
+import { useDocumentQueueViewModel } from "@/hooks/useDocumentQueueViewModel";
 import { useServiceSaveFlow } from "@/hooks/useServiceSaveFlow";
 import AddDocumentModal from "@/components/AddDocumentModal";
 import EditDocumentModal from "@/components/EditDocumentModal";
@@ -90,33 +91,19 @@ const ServiceFullCard = (
     isLoading: isCategoriesLoading,
   } = useCategories();
 
-  const createdDocumentChanges = useMemo(
-    () => documentChanges.filter((change) => change.kind === "create"),
-    [documentChanges],
-  );
-  const deletedDocumentIds = useMemo(
-    () => new Set(documentChanges.filter((change) => change.kind === "delete").map((change) => change.documentId)),
-    [documentChanges],
-  );
-  const updatedDocumentMap = useMemo(
-    () => new Map(documentChanges
-      .filter((change) => change.kind === "update")
-      .map((change) => [change.documentId, change])),
-    [documentChanges],
-  );
-  const visibleDocuments = useMemo(() => (
-    service.documents
-      .filter((doc) => !deletedDocumentIds.has(doc.id))
-      .map((doc) => {
-        const queuedUpdate = updatedDocumentMap.get(doc.id);
-        if (!queuedUpdate) return doc;
-        return {
-          ...doc,
-          title: queuedUpdate.title,
-          primary: queuedUpdate.primary,
-        };
-      })
-  ), [service.documents, deletedDocumentIds, updatedDocumentMap]);
+  const {
+    createdDocumentChanges,
+    updatedDocumentMap,
+    visibleDocuments,
+    applyEditedDocument,
+    clearPrimaryFromExistingVisibleDocuments,
+  } = useDocumentQueueViewModel({
+    service,
+    documentChanges,
+    updateDocumentCreate,
+    queueDocumentUpdate,
+    clearDocumentUpdate,
+  });
 
   useEffect(() => {
     resetDocumentChanges();
@@ -206,22 +193,7 @@ const ServiceFullCard = (
       primary: canChoosePrimary ? newDocumentPrimary : false,
     });
     if (canChoosePrimary && newDocumentPrimary) {
-      visibleDocuments.forEach((doc) => {
-        if (!doc.primary) return;
-        const original = service.documents.find((item) => item.id === doc.id);
-        if (!original) return;
-        const queuedUpdate = updatedDocumentMap.get(doc.id);
-        const nextTitle = queuedUpdate?.title ?? original.title;
-        if (nextTitle === original.title && original.primary === false) {
-          clearDocumentUpdate(doc.id);
-          return;
-        }
-        queueDocumentUpdate({
-          documentId: doc.id,
-          title: nextTitle,
-          primary: false,
-        });
-      });
+      clearPrimaryFromExistingVisibleDocuments();
     }
     setAddDocumentModalOpen(false);
     resetNewDocumentForm();
@@ -241,42 +213,7 @@ const ServiceFullCard = (
 
   const applyDocumentUpdateQueue = () => {
     if (editingDocumentId === null) return;
-    const original = service.documents.find((doc) => doc.id === editingDocumentId);
-    if (!original) return;
-
-    const nextTitle = editingDocumentTitle.trim() || original.title;
-    if (editingDocumentPrimary) {
-      createdDocumentChanges.forEach((change) => {
-        if (!change.primary) return;
-        updateDocumentCreate(change.clientId, { primary: false });
-      });
-      visibleDocuments.forEach((doc) => {
-        if (doc.id === editingDocumentId || !doc.primary) return;
-        const source = service.documents.find((item) => item.id === doc.id);
-        if (!source) return;
-        const queuedUpdate = updatedDocumentMap.get(doc.id);
-        const docTitle = queuedUpdate?.title ?? source.title;
-        if (docTitle === source.title && source.primary === false) {
-          clearDocumentUpdate(doc.id);
-          return;
-        }
-        queueDocumentUpdate({
-          documentId: doc.id,
-          title: docTitle,
-          primary: false,
-        });
-      });
-    }
-
-    if (nextTitle === original.title && editingDocumentPrimary === original.primary) {
-      clearDocumentUpdate(editingDocumentId);
-    } else {
-      queueDocumentUpdate({
-        documentId: editingDocumentId,
-        title: nextTitle,
-        primary: editingDocumentPrimary,
-      });
-    }
+    applyEditedDocument(editingDocumentId, editingDocumentTitle, editingDocumentPrimary);
     setEditDocumentModalOpen(false);
   };
 
