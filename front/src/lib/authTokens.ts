@@ -41,7 +41,7 @@ export async function refreshTokens(): Promise<boolean> {
     const data = await apiJson<SessionResponse>("/v1/auth/refresh", {
       method: "POST",
     });
-    if (!data.access_token || !data.refresh_token) return false;
+    if (!data.access_token) return false;
     localStorage.setItem("access_token", data.access_token);
     return true;
   } catch {

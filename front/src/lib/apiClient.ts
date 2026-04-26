@@ -10,6 +10,7 @@ type ApiRequestOptions = Omit<RequestInit, "body"> & {
   body?: BodyInit | JsonBody;
   accessToken?: string | null;
   timeoutMs?: number;
+  retryOnAuthError?: boolean;
 };
 
 export class ApiError extends Error {
@@ -61,16 +62,21 @@ export function toApiError(error: unknown, fallbackMessage = "Ошибка се�
   return new ApiError(message, 0, message, null);
 }
 
-export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<Response> {
-  const {
-    accessToken,
-    timeoutMs = DEFAULT_TIMEOUT_MS,
-    headers,
-    body,
-    credentials = "include",
-    ...init
-  } = options;
+function getStoredAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("access_token");
+}
 
+function storeAccessToken(token: string): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem("access_token", token);
+}
+
+function resolveHeadersAndBody(
+  headers: HeadersInit | undefined,
+  body: BodyInit | JsonBody | undefined,
+  accessToken: string | null | undefined,
+): { headers: Headers; body: BodyInit | undefined } {
   const resolvedHeaders = new Headers(headers);
   if (accessToken) {
     resolvedHeaders.set("Authorization", `Bearer ${accessToken}`);
@@ -86,6 +92,52 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
     resolvedBody = body;
   }
 
+  return {
+    headers: resolvedHeaders,
+    body: resolvedBody,
+  };
+}
+
+async function tryRefreshAccessToken(timeoutMs: number): Promise<string | null> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(apiUrl("/v1/auth/refresh"), {
+      method: "POST",
+      credentials: "include",
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as { access_token?: string };
+    if (!payload.access_token) return null;
+    storeAccessToken(payload.access_token);
+    return payload.access_token;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<Response> {
+  const {
+    accessToken: accessTokenOverride,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    headers,
+    body,
+    retryOnAuthError = true,
+    credentials = "include",
+    ...init
+  } = options;
+
+  const initialAccessToken = accessTokenOverride ?? getStoredAccessToken();
+  const hasAuthContext = Boolean(initialAccessToken);
+  const { headers: resolvedHeaders, body: resolvedBody } = resolveHeadersAndBody(
+    headers,
+    body,
+    initialAccessToken,
+  );
+
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
 
@@ -97,6 +149,31 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
       body: resolvedBody,
       signal: controller.signal,
     });
+
+    if (
+      response.status === 401
+      && retryOnAuthError
+      && hasAuthContext
+      && path !== "/v1/auth/refresh"
+    ) {
+      const refreshedAccessToken = await tryRefreshAccessToken(timeoutMs);
+      if (refreshedAccessToken) {
+        const retried = resolveHeadersAndBody(headers, body, refreshedAccessToken);
+        const retriedResponse = await fetch(apiUrl(path), {
+          ...init,
+          credentials,
+          headers: retried.headers,
+          body: retried.body,
+          signal: controller.signal,
+        });
+
+        if (!retriedResponse.ok) {
+          const { detail, payload } = await parseErrorPayload(retriedResponse);
+          throw new ApiError(detail, retriedResponse.status, detail, payload);
+        }
+        return retriedResponse;
+      }
+    }
 
     if (!response.ok) {
       const { detail, payload } = await parseErrorPayload(response);
