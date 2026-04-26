@@ -30,18 +30,10 @@ export type ServiceEditorMode = "view" | "edit" | "create";
 type ServiceEditorState = {
   mode: ServiceEditorMode;
   editPermission: boolean;
-  saveRequestId: number;
-  isSaving: boolean;
-  saveStatus: string;
-  saveResultId: number;
-  lastSaveSuccess: boolean;
   documentChanges: DocumentChangeQueueItem[];
   setMode: (mode: ServiceEditorMode) => void;
   setEditPermission: (enabled: boolean) => void;
   toggleEditMode: () => void;
-  requestSave: () => void;
-  completeSave: (result: { success: boolean; message: string }) => void;
-  clearSaveStatus: () => void;
   queueDocumentCreate: (change: Omit<DocumentCreateChange, "kind">) => void;
   updateDocumentCreate: (clientId: string, patch: Partial<Pick<DocumentCreateChange, "title" | "primary">>) => void;
   removeDocumentCreate: (clientId: string) => void;
@@ -55,11 +47,6 @@ type ServiceEditorState = {
 const initialState = {
   mode: "view" as ServiceEditorMode,
   editPermission: false,
-  saveRequestId: 0,
-  isSaving: false,
-  saveStatus: "",
-  saveResultId: 0,
-  lastSaveSuccess: false,
   documentChanges: [] as DocumentChangeQueueItem[],
 };
 
@@ -83,18 +70,6 @@ export const useServiceEditorStore = create<ServiceEditorState>((set) => ({
       mode: state.mode === "edit" ? "view" : "edit",
     };
   }),
-  requestSave: () => set((state) => ({
-    isSaving: true,
-    saveStatus: "",
-    saveRequestId: state.saveRequestId + 1,
-  })),
-  completeSave: ({ success, message }) => set((state) => ({
-    isSaving: false,
-    saveStatus: message,
-    lastSaveSuccess: success,
-    saveResultId: state.saveResultId + 1,
-  })),
-  clearSaveStatus: () => set({ saveStatus: "" }),
   queueDocumentCreate: (change) => set((state) => ({
     documentChanges: [
       ...state.documentChanges.map((queuedChange) => {

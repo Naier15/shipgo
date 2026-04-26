@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Document } from "@/dto/document";
 import type { ApiService as Service } from "@/types/api";
 import Logo from "@/components/Logo";
@@ -27,17 +27,19 @@ const ServiceFullCard = (
     service,
     isNewService = false,
     onServiceCreated,
+    onRegisterSaveAction,
+    onSaveStateChange,
   }: {
     service: Service;
     isNewService?: boolean;
     onServiceCreated?: (serviceId: number) => void;
+    onRegisterSaveAction?: (action: (() => Promise<void>) | null) => void;
+    onSaveStateChange?: (state: { isSaving: boolean; status: string; lastSuccess: boolean }) => void;
   },
 ) => {
   const mode = useServiceEditorStore((state) => state.mode);
   const isEdited = mode !== "view";
   const canEdit = useServiceEditorStore((state) => state.editPermission);
-  const saveRequestId = useServiceEditorStore((state) => state.saveRequestId);
-  const completeSave = useServiceEditorStore((state) => state.completeSave);
   const documentChanges = useServiceEditorStore((state) => state.documentChanges);
   const queueDocumentCreate = useServiceEditorStore((state) => state.queueDocumentCreate);
   const updateDocumentCreate = useServiceEditorStore((state) => state.updateDocumentCreate);
@@ -66,14 +68,23 @@ const ServiceFullCard = (
   const [newDocumentFile, setNewDocumentFile] = useState<File | null>(null);
   const [newDocumentPrimary, setNewDocumentPrimary] = useState(false);
   const [hasAutoOpenedCategoryModal, setHasAutoOpenedCategoryModal] = useState(false);
-  const lastHandledSaveRequestIdRef = useRef(0);
+  const [saveStatus, setSaveStatus] = useState("");
+  const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
   const {
     isPersisting,
     isCreatingService,
     createError,
     saveChanges,
   } = useServiceSaveFlow({
-    onCompleteSave: completeSave,
+    onCompleteSave: (result) => {
+      setSaveStatus(result.message);
+      setLastSaveSuccess(result.success);
+      onSaveStateChange?.({
+        isSaving: false,
+        status: result.message,
+        lastSuccess: result.success,
+      });
+    },
     onResetDocumentChanges: resetDocumentChanges,
     onServiceCreated,
   });
@@ -221,11 +232,11 @@ const ServiceFullCard = (
     removeDocumentCreate(clientId);
   };
 
-  useEffect(() => {
-    if (saveRequestId === 0) return;
-    if (lastHandledSaveRequestIdRef.current === saveRequestId) return;
-    lastHandledSaveRequestIdRef.current = saveRequestId;
-    void saveChanges({
+  const runSave = useCallback(async () => {
+    setSaveStatus("");
+    setLastSaveSuccess(false);
+    onSaveStateChange?.({ isSaving: true, status: "", lastSuccess: false });
+    await saveChanges({
       isEdited,
       isNewService,
       serviceId: service.id,
@@ -234,7 +245,30 @@ const ServiceFullCard = (
       categoryId: category.id,
       documentChanges,
     });
-  }, [saveRequestId, saveChanges, isEdited, isNewService, service.id, title, description, category.id, documentChanges]);
+  }, [
+    category.id,
+    description,
+    documentChanges,
+    isEdited,
+    isNewService,
+    onSaveStateChange,
+    saveChanges,
+    service.id,
+    title,
+  ]);
+
+  useEffect(() => {
+    onRegisterSaveAction?.(runSave);
+    return () => onRegisterSaveAction?.(null);
+  }, [onRegisterSaveAction, runSave]);
+
+  useEffect(() => {
+    onSaveStateChange?.({
+      isSaving: isPersisting,
+      status: saveStatus,
+      lastSuccess: lastSaveSuccess,
+    });
+  }, [isPersisting, lastSaveSuccess, onSaveStateChange, saveStatus]);
 
   return (
     <article className="relative overflow-hidden rounded-3xl border-2 border-y-hover/80 bg-b-first">
@@ -255,6 +289,7 @@ const ServiceFullCard = (
       <ServiceDocumentsPanel
         isEdited={isEdited}
         canEdit={canEdit}
+        canShare={!isNewService}
         visibleDocuments={visibleDocuments}
         selectedDoc={selectedDoc}
         updatedDocumentMap={updatedDocumentMap}

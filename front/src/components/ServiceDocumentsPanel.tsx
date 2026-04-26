@@ -9,6 +9,7 @@ import type { DocumentCreateChange, DocumentUpdateChange } from "@/store/service
 type ServiceDocumentsPanelProps = {
   isEdited: boolean;
   canEdit: boolean;
+  canShare?: boolean;
   visibleDocuments: Document[];
   selectedDoc?: Document;
   updatedDocumentMap: Map<number, DocumentUpdateChange>;
@@ -32,6 +33,7 @@ type ServiceDocumentsPanelProps = {
 const ServiceDocumentsPanel = ({
   isEdited,
   canEdit,
+  canShare = true,
   visibleDocuments,
   selectedDoc,
   updatedDocumentMap,
@@ -254,16 +256,18 @@ const ServiceDocumentsPanel = ({
         />
       ) : null}
 
-      <div className="mt-6 flex justify-center">
-        <button
-          type="button"
-          onClick={onOpenShare}
-          className="inline-flex items-center gap-2 rounded-full border border-y-hover/40 px-6 py-2 text-sm font-semibold text-y-first transition-colors hover:bg-y-hover hover:text-b-first focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
-        >
-          <Share2 className="size-4" aria-hidden />
-          Поделиться
-        </button>
-      </div>
+      {canShare ? (
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={onOpenShare}
+            className="inline-flex items-center gap-2 rounded-full border border-y-hover/40 px-6 py-2 text-sm font-semibold text-y-first transition-colors hover:bg-y-hover hover:text-b-first focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first"
+          >
+            <Share2 className="size-4" aria-hidden />
+            Поделиться
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 };

@@ -41,18 +41,16 @@ export default function ServiceDetailClient() {
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [backHref, setBackHref] = useState("/");
+  const [saveAction, setSaveAction] = useState<(() => Promise<void>) | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("");
+  const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
   const mode = useServiceEditorStore((state) => state.mode);
   const canEdit = useServiceEditorStore((state) => state.editPermission || state.mode === "create");
   const isEditMode = useServiceEditorStore((state) => state.mode !== "view");
   const setEditPermission = useServiceEditorStore((state) => state.setEditPermission);
   const setMode = useServiceEditorStore((state) => state.setMode);
   const toggleEditMode = useServiceEditorStore((state) => state.toggleEditMode);
-  const requestSave = useServiceEditorStore((state) => state.requestSave);
-  const isSaving = useServiceEditorStore((state) => state.isSaving);
-  const saveStatus = useServiceEditorStore((state) => state.saveStatus);
-  const saveResultId = useServiceEditorStore((state) => state.saveResultId);
-  const lastSaveSuccess = useServiceEditorStore((state) => state.lastSaveSuccess);
-  const clearSaveStatus = useServiceEditorStore((state) => state.clearSaveStatus);
   const resetServiceEditorState = useServiceEditorStore((state) => state.resetServiceEditorState);
 
   useEffect(() => {
@@ -153,17 +151,17 @@ export default function ServiceDetailClient() {
       return;
     }
     const timeoutId = window.setTimeout(() => {
-      clearSaveStatus();
+      setSaveStatus("");
     }, 5000);
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [saveStatus, clearSaveStatus]);
+  }, [saveStatus]);
 
   useEffect(() => {
-    if (saveResultId === 0 || !lastSaveSuccess) return;
+    if (!lastSaveSuccess || isSaving) return;
     void refetch();
-  }, [saveResultId, lastSaveSuccess, refetch]);
+  }, [isSaving, lastSaveSuccess, refetch]);
 
   useEffect(() => () => {
     resetServiceEditorState();
@@ -215,8 +213,11 @@ export default function ServiceDetailClient() {
                   type="button"
                   variant="ghost"
                   size="lg"
-                  onClick={requestSave}
-                  disabled={isSaving}
+                    onClick={() => {
+                      if (!saveAction) return;
+                      void saveAction();
+                    }}
+                    disabled={isSaving || !saveAction}
                   className={saveStatus === "Изменения сохранены" ? "text-green-500 hover:text-green-300" : "text-y-first hover:text-y-hover"}
                 >
                   {saveStatus === "Изменения сохранены" ? (
@@ -243,6 +244,12 @@ export default function ServiceDetailClient() {
               <ServiceFullCard
                 service={serviceToRender}
                 isNewService={isNewService}
+                onRegisterSaveAction={setSaveAction}
+                onSaveStateChange={(state) => {
+                  setIsSaving(state.isSaving);
+                  setSaveStatus(state.status);
+                  setLastSaveSuccess(state.lastSuccess);
+                }}
                 onServiceCreated={(createdServiceId) => {
                   router.replace(`/service/${createdServiceId}?edit=1`);
                 }}
