@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Document } from "@/dto/document";
-import type { ApiService as Service } from "@/types/api";
+import type { Service } from "@/components/ServiceSection";
 import Logo from "@/components/Logo";
 import { useCategories } from "@/hooks/useCategories";
 import { useDocumentQueueViewModel } from "@/hooks/useDocumentQueueViewModel";
@@ -79,11 +79,6 @@ const ServiceFullCard = (
     onCompleteSave: (result) => {
       setSaveStatus(result.message);
       setLastSaveSuccess(result.success);
-      onSaveStateChange?.({
-        isSaving: false,
-        status: result.message,
-        lastSuccess: result.success,
-      });
     },
     onResetDocumentChanges: resetDocumentChanges,
     onServiceCreated,
@@ -105,7 +100,7 @@ const ServiceFullCard = (
   const {
     createdDocumentChanges,
     updatedDocumentMap,
-    visibleDocuments,
+    visibleDocuments: rawVisibleDocuments,
     applyEditedDocument,
     clearPrimaryFromExistingVisibleDocuments,
   } = useDocumentQueueViewModel({
@@ -115,6 +110,7 @@ const ServiceFullCard = (
     queueDocumentUpdate,
     clearDocumentUpdate,
   });
+  const visibleDocuments: Document[] = rawVisibleDocuments;
 
   useEffect(() => {
     resetDocumentChanges();
@@ -159,14 +155,14 @@ const ServiceFullCard = (
     setSelectedDoc((current) => {
       if (visibleDocuments.length === 0) return undefined;
       if (!current) {
-        return visibleDocuments.find((doc) => doc.primary) ?? visibleDocuments[0];
+        return visibleDocuments.find((doc: Document) => doc.primary) ?? visibleDocuments[0];
       }
-      const next = visibleDocuments.find((doc) => doc.id === current.id);
-      return next ?? visibleDocuments.find((doc) => doc.primary) ?? visibleDocuments[0];
+      const next = visibleDocuments.find((doc: Document) => doc.id === current.id);
+      return next ?? visibleDocuments.find((doc: Document) => doc.primary) ?? visibleDocuments[0];
     });
   }, [visibleDocuments]);
 
-  const selectedDocIndex = visibleDocuments.findIndex((doc) => doc.id === selectedDoc?.id);
+  const selectedDocIndex = visibleDocuments.findIndex((doc: Document) => doc.id === selectedDoc?.id);
   const hasPrevDoc = selectedDocIndex > 0;
   const hasNextDoc = selectedDocIndex >= 0 && selectedDocIndex < visibleDocuments.length - 1;
 
@@ -235,7 +231,6 @@ const ServiceFullCard = (
   const runSave = useCallback(async () => {
     setSaveStatus("");
     setLastSaveSuccess(false);
-    onSaveStateChange?.({ isSaving: true, status: "", lastSuccess: false });
     await saveChanges({
       isEdited,
       isNewService,

@@ -2,7 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCheck, CircleChevronLeft, Save } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ServiceFullCard from "@/components/ServiceFullCard";
@@ -52,6 +52,9 @@ export default function ServiceDetailClient() {
   const setMode = useServiceEditorStore((state) => state.setMode);
   const toggleEditMode = useServiceEditorStore((state) => state.toggleEditMode);
   const resetServiceEditorState = useServiceEditorStore((state) => state.resetServiceEditorState);
+  const registerSaveAction = useCallback((action: (() => Promise<void>) | null) => {
+    setSaveAction(() => action);
+  }, []);
 
   useEffect(() => {
     console.log("[ServiceDetailClient] route state", { id, isNewService });
@@ -244,7 +247,7 @@ export default function ServiceDetailClient() {
               <ServiceFullCard
                 service={serviceToRender}
                 isNewService={isNewService}
-                onRegisterSaveAction={setSaveAction}
+                onRegisterSaveAction={registerSaveAction}
                 onSaveStateChange={(state) => {
                   setIsSaving(state.isSaving);
                   setSaveStatus(state.status);
