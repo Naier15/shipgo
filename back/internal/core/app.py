@@ -1,13 +1,15 @@
 from contextlib import asynccontextmanager
 from urllib.parse import quote_plus
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from elasticsearch import BadRequestError
 
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from internal.core.config import Config, get_config
+from internal.core.errors import ApplicationError, to_http_exception
 from internal.routers import add_routes
 from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
 from pkg.logger import Logger
@@ -153,6 +155,15 @@ def create_app() -> FastAPI:
         version='0.0.1',
         lifespan=lifespan
     )
+
+    @app.exception_handler(ApplicationError)
+    async def application_error_handler(_: Request, exc: ApplicationError) -> JSONResponse:
+        http_exc = to_http_exception(exc)
+        return JSONResponse(
+            status_code=http_exc.status_code,
+            content={"detail": http_exc.detail},
+            headers=http_exc.headers,
+        )
 
     app.add_middleware(
         CORSMiddleware,

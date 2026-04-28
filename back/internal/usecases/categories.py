@@ -1,10 +1,10 @@
 import logging
 
-from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.category import Category as CategoryAdapter
 from internal.dto.category import CategoryCU, CategoryR
+from internal.core.errors import NotFoundError
 
 
 logger = logging.getLogger(__name__)
@@ -20,7 +20,7 @@ async def get_category(category_id: int, session: AsyncSession) -> CategoryR:
     repo = CategoryAdapter(session)
     category = await repo.get(category_id)
     if category is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+        raise NotFoundError("Category not found")
     return CategoryR.model_validate(category)
 
 
@@ -35,6 +35,6 @@ async def update_category(category_id: int, payload: CategoryCU, session: AsyncS
     repo = CategoryAdapter(session)
     category = await repo.update(category_id, **payload.model_dump(exclude_unset=True))
     if category is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+        raise NotFoundError("Category not found")
     await session.commit()
     return category.id

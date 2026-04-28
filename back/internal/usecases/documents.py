@@ -1,13 +1,14 @@
 import os
 from uuid import uuid4
 
-from fastapi import HTTPException, UploadFile, status
+from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.document import Document as DocumentAdapter
 from internal.adapters.service import Service as ServiceAdapter
 from internal.core.context import Context
 from internal.dto.document import DocumentR
+from internal.core.errors import NotFoundError, ValidationError
 
 
 ALLOWED_DOCUMENT_TYPES = {"png", "jpg", "pdf"}
@@ -19,17 +20,14 @@ def _extract_document_type(filename: str) -> str:
     if ext == "jpeg":
         ext = "jpg"
     if ext not in ALLOWED_DOCUMENT_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Document type not allowed",
-        )
+        raise ValidationError("Document type not allowed")
     return ext
 
 
 async def get_document(document_id: int, session: AsyncSession) -> DocumentR:
     doc = await DocumentAdapter(session).get(document_id)
     if doc is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        raise NotFoundError("Document not found")
     return DocumentR.model_validate(doc)
 
 
@@ -42,11 +40,11 @@ async def create_document(
     context: Context
 ) -> int:
     if not file.filename:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="File is required")
+        raise ValidationError("File is required")
 
     service = await ServiceAdapter(context.session).get(service_id)
     if service is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
+        raise NotFoundError("Service not found")
 
     doc_type = _extract_document_type(file.filename)
     safe_name = os.path.basename(file.filename)
@@ -88,7 +86,7 @@ async def update_document(
     doc_repo = DocumentAdapter(context.session)
     doc = await doc_repo.get(document_id)
     if doc is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        raise NotFoundError("Document not found")
 
     updates: dict[str, object] = {}
     if title is not None:
@@ -101,7 +99,7 @@ async def update_document(
 
     if file is not None:
         if not file.filename:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="File name is empty")
+            raise ValidationError("File name is empty")
         doc_type = _extract_document_type(file.filename)
         safe_name = os.path.basename(file.filename)
         object_name = f"{doc.service_id}/{uuid4().hex}_{safe_name}"
@@ -117,10 +115,7 @@ async def update_document(
         updates["storage_path"] = uploaded_storage_path
 
     if not updates:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Nothing to update",
-        )
+        raise ValidationError("Nothing to update")
 
     try:
         updated = await doc_repo.update(document_id, **updates)
@@ -153,13 +148,13 @@ async def delete_document(
     doc_repo = DocumentAdapter(context.session)
     doc = await doc_repo.get(document_id)
     if doc is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        raise NotFoundError("Document not found")
 
     storage_path = doc.storage_path
     try:
         deleted = await doc_repo.delete(document_id)
         if not deleted:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+            raise NotFoundError("Document not found")
         await context.session.commit()
     except Exception:
         await context.session.rollback()

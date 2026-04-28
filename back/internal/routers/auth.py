@@ -37,7 +37,7 @@ async def signup_(
         )
 
     return await signup(
-        payload, 
+        payload,
         Context(
             config=request.app.state.config,
             session=session
@@ -59,7 +59,7 @@ async def signin_(
         )
 
     session_data = await signin(
-        payload, 
+        payload,
         Context(
             config=request.app.state.config,
             session=session
@@ -93,7 +93,7 @@ async def refresh_(
         )
 
     session_data = await refresh_tokens(
-        SessionU(refresh_token=refresh_token), 
+        SessionU(refresh_token=refresh_token),
         Context(
             config=request.app.state.config,
             session=session

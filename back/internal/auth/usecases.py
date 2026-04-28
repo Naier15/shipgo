@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-from fastapi import HTTPException, status
 
 from internal.adapters.session import Session
 from internal.auth.dto import SessionU, SessionC, SessionR, UserC
@@ -14,21 +13,16 @@ from internal.auth.domain import (
     verify_password,
 )
 from internal.core.context import Context
+from internal.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 
 
 async def signup(payload: UserC, context: Context) -> int:
     user_repository = User(context.session)
 
     if payload.email and await user_repository.get_by_email(payload.email):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered",
-        )
+        raise ConflictError("Email already registered")
     if payload.phone and await user_repository.get_by_phone(payload.phone):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Phone already registered",
-        )
+        raise ConflictError("Phone already registered")
 
     new_user = await user_repository.create(
         surname=payload.surname,
@@ -54,11 +48,7 @@ async def signin(payload: SessionC, context: Context) -> SessionR:
         user = None
 
     if user is None or not user.password or not verify_password(payload.password, user.password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise UnauthorizedError("Incorrect credentials")
 
     access_token = create_access_token(
         subject=user.id,
@@ -104,10 +94,7 @@ async def logout(
         row = await session_repo.get_by_refresh_token_hash(token_hash)
         if row is not None:
             if row.user_id != user_id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Refresh session does not belong to this user",
-                )
+                raise ForbiddenError("Refresh session does not belong to this user")
             await session_repo.update(row.id, revoked=True)
         else:
             for s in await session_repo.get_by_user_id(user_id):
@@ -123,76 +110,42 @@ async def logout(
 
 async def refresh_tokens(payload: SessionU, context: Context) -> SessionR:
     try:
-        print('here')
         data = decode_token(
             payload.refresh_token,
             context.config.JWT_SECRET,
             context.config.JWT_ALGORITHM
         )
-        print(data)
     except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise UnauthorizedError("Invalid refresh token")
 
     if data.get("type") != "refresh":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token type",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise UnauthorizedError("Invalid token type")
 
     user_id = data.get("sub")
     if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token payload",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise UnauthorizedError("Invalid token payload")
 
     token_hash = hash_refresh_token(payload.refresh_token)
     session_repo = Session(context.session)
     session_model = await session_repo.get_by_refresh_token_hash(token_hash)
 
     if session_model is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Session not found",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise UnauthorizedError("Session not found")
 
     if session_model.user_id != int(user_id):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token/user mismatch",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise UnauthorizedError("Token/user mismatch")
 
     if session_model.revoked:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token revoked",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise UnauthorizedError("Refresh token revoked")
 
     now_ts = int(datetime.now(timezone.utc).timestamp())
     if session_model.expire_at < now_ts:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token expired",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise UnauthorizedError("Refresh token expired")
 
     user_repository = User(context.session)
     user = await user_repository.get(int(user_id))
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise NotFoundError("User not found")
 
     # Rotate refresh token: revoke old and issue new
     await session_repo.update(

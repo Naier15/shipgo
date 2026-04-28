@@ -1,12 +1,12 @@
 import logging
 from datetime import datetime, timezone
 
-from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.search import SearchAdapter
 from internal.adapters.service import Service as ServiceAdapter
 from internal.dto.service import ServiceC, ServiceR, ServiceU
+from internal.core.errors import ForbiddenError, NotFoundError
 from pkg.elasticsearch import Elastic
 
 
@@ -38,7 +38,7 @@ async def get_service(service_id: int, session: AsyncSession) -> ServiceR:
     repo = ServiceAdapter(session)
     service = await repo.get_with_relations(service_id)
     if service is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
+        raise NotFoundError("Service not found")
     return ServiceR.model_validate(service)
 
 
@@ -71,10 +71,7 @@ async def update_service(
 
     old = await repo.get(service_id)
     if old is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Service not found",
-        )
+        raise NotFoundError("Service not found")
 
     service = await repo.update(service_id, **payload.model_dump(exclude_unset=True))
 
@@ -123,12 +120,9 @@ async def archive_service(
     repo = ServiceAdapter(session)
     service = await repo.get_with_relations(service_id)
     if service is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
+        raise NotFoundError("Service not found")
     if service.supplier.created_by_user_id is None or service.supplier.created_by_user_id != user_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You can only archive your own service",
-        )
+        raise ForbiddenError("You can only archive your own service")
 
     await repo.update(service_id, archive=datetime.now(timezone.utc))
     search = SearchAdapter(elastic)
