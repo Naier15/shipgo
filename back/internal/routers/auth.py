@@ -172,10 +172,8 @@ async def signup_(
     users: UserRepoInterface = Depends(get_user_repo),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
-    csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
-    csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
 ) -> int:
-    _verify_csrf(request, csrf_cookie, csrf_header)
+    _verify_request_origin(request)
 
     if not (payload.email or payload.phone):
         raise HTTPException(
@@ -201,10 +199,8 @@ async def signin_(
     tokens: TokenServiceInterface = Depends(get_token_service),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
-    csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
-    csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
 ) -> SessionR:
-    _verify_csrf(request, csrf_cookie, csrf_header)
+    _verify_request_origin(request)
 
     if not (payload.email or payload.phone):
         raise HTTPException(
