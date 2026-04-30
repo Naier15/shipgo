@@ -3,6 +3,8 @@ import logging
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from internal.di import get_supplier_repo
+from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.middleware.auth import require_current_user_id
 from internal.usecases.suppliers import create_supplier, update_supplier
 from pkg.postgres import get_session
@@ -20,17 +22,19 @@ router_v1 = APIRouter(
 @router_v1.post("", response_model=int, status_code=status.HTTP_201_CREATED)
 async def create_supplier_(
     payload: SupplierC,
+    repo: SupplierRepoInterface = Depends(get_supplier_repo),
     session: AsyncSession = Depends(get_session),
     user_id: int = Depends(require_current_user_id),
 ) -> int:
-    return await create_supplier(payload, session, user_id=user_id)
+    return await create_supplier(payload, repo, session, user_id=user_id)
 
 
 @router_v1.put("/{supplier_id}", response_model=int, status_code=status.HTTP_202_ACCEPTED)
 async def update_supplier_(
     supplier_id: int,
     payload: SupplierU,
+    repo: SupplierRepoInterface = Depends(get_supplier_repo),
     session: AsyncSession = Depends(get_session),
     user_id: int = Depends(require_current_user_id),
 ) -> int:
-    return await update_supplier(supplier_id, payload, session, user_id=user_id)
+    return await update_supplier(supplier_id, payload, repo, session, user_id=user_id)

@@ -8,8 +8,9 @@ from elasticsearch import BadRequestError
 
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from internal.adapters.http.error_mapping import to_http_exception
 from internal.core.config import Config, get_config
-from internal.core.errors import ApplicationError, to_http_exception
+from internal.core.errors import ApplicationError
 from internal.routers import add_routes
 from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
 from pkg.logger import Logger

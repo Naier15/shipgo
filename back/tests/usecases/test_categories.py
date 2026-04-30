@@ -20,59 +20,54 @@ def make_category(id=1, title="Logistics"):
 
 async def test_get_categories_returns_all(session):
     cats = [make_category(id=i, title=f"Cat {i}") for i in range(3)]
-
-    with patch("internal.usecases.categories.CategoryAdapter") as MockAdapter:
-        MockAdapter.return_value.get_all = AsyncMock(return_value=cats)
-        with patch("internal.usecases.categories.CategoryR.model_validate", side_effect=lambda c: MagicMock(id=c.id)):
-            results = await get_categories(session)
+    repo = AsyncMock()
+    repo.get_all = AsyncMock(return_value=cats)
+    with patch("internal.usecases.categories.CategoryR.model_validate", side_effect=lambda c: MagicMock(id=c.id)):
+        results = await get_categories(repo)
 
     assert len(results) == 3
 
 
 async def test_get_category_found(session):
-    with patch("internal.usecases.categories.CategoryAdapter") as MockAdapter:
-        MockAdapter.return_value.get = AsyncMock(return_value=make_category(id=2, title="Freight"))
-        with patch("internal.usecases.categories.CategoryR.model_validate", return_value=MagicMock(id=2)):
-            result = await get_category(2, session)
+    repo = AsyncMock()
+    repo.get = AsyncMock(return_value=make_category(id=2, title="Freight"))
+    with patch("internal.usecases.categories.CategoryR.model_validate", return_value=MagicMock(id=2)):
+        result = await get_category(2, repo)
 
     assert result.id == 2
 
 
 async def test_get_category_not_found_raises_404(session):
-    with patch("internal.usecases.categories.CategoryAdapter") as MockAdapter:
-        MockAdapter.return_value.get = AsyncMock(return_value=None)
-
-        with pytest.raises(NotFoundError) as exc_info:
-            await get_category(99, session)
+    repo = AsyncMock()
+    repo.get = AsyncMock(return_value=None)
+    with pytest.raises(NotFoundError) as exc_info:
+        await get_category(99, repo)
 
     assert str(exc_info.value) == "Category not found"
 
 
 async def test_create_category_commits_and_returns_id(session):
-    with patch("internal.usecases.categories.CategoryAdapter") as MockAdapter:
-        MockAdapter.return_value.create = AsyncMock(return_value=make_category(id=5))
-
-        result = await create_category(CategoryCU(title="New"), session)
+    repo = AsyncMock()
+    repo.create = AsyncMock(return_value=make_category(id=5))
+    result = await create_category(CategoryCU(title="New"), repo, session)
 
     assert result == 5
     session.commit.assert_awaited_once()
 
 
 async def test_update_category_happy_path(session):
-    with patch("internal.usecases.categories.CategoryAdapter") as MockAdapter:
-        MockAdapter.return_value.update = AsyncMock(return_value=make_category(id=3))
-
-        result = await update_category(3, CategoryCU(title="Updated"), session)
+    repo = AsyncMock()
+    repo.update = AsyncMock(return_value=make_category(id=3))
+    result = await update_category(3, CategoryCU(title="Updated"), repo, session)
 
     assert result == 3
     session.commit.assert_awaited_once()
 
 
 async def test_update_category_not_found_raises_404(session):
-    with patch("internal.usecases.categories.CategoryAdapter") as MockAdapter:
-        MockAdapter.return_value.update = AsyncMock(return_value=None)
-
-        with pytest.raises(NotFoundError) as exc_info:
-            await update_category(99, CategoryCU(title="X"), session)
+    repo = AsyncMock()
+    repo.update = AsyncMock(return_value=None)
+    with pytest.raises(NotFoundError) as exc_info:
+        await update_category(99, CategoryCU(title="X"), repo, session)
 
     assert str(exc_info.value) == "Category not found"

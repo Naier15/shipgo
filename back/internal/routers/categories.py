@@ -3,6 +3,8 @@ import logging
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from internal.di import get_category_repo
+from internal.interfaces.categories import CategoryRepoInterface
 from pkg.postgres import get_session
 from internal.dto.category import CategoryCU, CategoryR
 from internal.middleware.auth import require_access_token
@@ -23,33 +25,35 @@ router_v1 = APIRouter(
 
 @router_v1.get("", response_model=list[CategoryR])
 async def get_categories_(
-    session: AsyncSession = Depends(get_session)
+    repo: CategoryRepoInterface = Depends(get_category_repo)
 ) -> list[CategoryR]:
-    return await get_categories(session)
+    return await get_categories(repo)
 
 
 @router_v1.get("/{category_id}", response_model=CategoryR)
 async def get_category_(
     category_id: int,
-    session: AsyncSession = Depends(get_session),
+    repo: CategoryRepoInterface = Depends(get_category_repo),
 ) -> CategoryR:
-    return await get_category(category_id, session)
+    return await get_category(category_id, repo)
 
 
 @router_v1.post("", response_model=int, status_code=status.HTTP_201_CREATED)
 async def create_category_(
     payload: CategoryCU,
+    repo: CategoryRepoInterface = Depends(get_category_repo),
     session: AsyncSession = Depends(get_session),
     _: dict = Depends(require_access_token),
 ) -> CategoryR:
-    return await create_category(payload, session)
+    return await create_category(payload, repo, session)
 
 
 @router_v1.put("/{category_id}", response_model=int, status_code=status.HTTP_202_ACCEPTED)
 async def update_category_(
     category_id: int,
     payload: CategoryCU,
+    repo: CategoryRepoInterface = Depends(get_category_repo),
     session: AsyncSession = Depends(get_session),
     _: dict = Depends(require_access_token),
 ) -> int:
-    return await update_category(category_id, payload, session)
+    return await update_category(category_id, payload, repo, session)

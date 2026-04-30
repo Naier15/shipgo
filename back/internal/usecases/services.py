@@ -1,30 +1,31 @@
 import logging
 from datetime import datetime, timezone
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from internal.adapters.search import SearchAdapter
-from internal.adapters.service import Service as ServiceAdapter
-from internal.dto.service import ServiceC, ServiceR, ServiceU
 from internal.core.errors import ForbiddenError, NotFoundError
-from pkg.elasticsearch import Elastic
+from internal.domain.services import can_archive_service, resolve_filter_category_ids
+from internal.dto.service import ServiceC, ServiceR, ServiceU
+from internal.interfaces.common import UnitOfWorkInterface
+from internal.interfaces.services import (
+    SearchInterface,
+    ServiceRepoInterface,
+)
 
 
 logger = logging.getLogger(__name__)
 
 
 async def get_services(
-    session: AsyncSession,
+    repo: ServiceRepoInterface,
     skip: int = 0,
     limit: int = 10,
     category_id: int | None = None,
     category_ids: list[int] | None = None,
     supplier_id: int | None = None,
 ) -> list[ServiceR]:
-    repo = ServiceAdapter(session)
-    filter_category_ids = category_ids
-    if filter_category_ids is None and category_id is not None:
-        filter_category_ids = [category_id]
+    filter_category_ids = resolve_filter_category_ids(
+        category_id=category_id,
+        category_ids=category_ids,
+    )
     services = await repo.get_some(
         skip=skip,
         limit=limit,
@@ -34,8 +35,7 @@ async def get_services(
     return [ServiceR.model_validate(s) for s in services]
 
 
-async def get_service(service_id: int, session: AsyncSession) -> ServiceR:
-    repo = ServiceAdapter(session)
+async def get_service(service_id: int, repo: ServiceRepoInterface) -> ServiceR:
     service = await repo.get_with_relations(service_id)
     if service is None:
         raise NotFoundError("Service not found")
@@ -43,17 +43,15 @@ async def get_service(service_id: int, session: AsyncSession) -> ServiceR:
 
 
 async def create_service(
-    payload: ServiceC, 
-    session: AsyncSession, 
-    elastic: Elastic
+    payload: ServiceC,
+    repo: ServiceRepoInterface,
+    search: SearchInterface,
+    uow: UnitOfWorkInterface,
 ) -> int:
-    repo = ServiceAdapter(session)
     service = await repo.create(**payload.model_dump())
-
-    search = SearchAdapter(elastic)
     await search.index_service(service.id, service.title, service.description)
     try:
-        await session.commit()
+        await uow.commit()
     except Exception:
         await search.delete_service(service.id)
         raise
@@ -62,23 +60,21 @@ async def create_service(
 
 
 async def update_service(
-    service_id: int, 
-    payload: ServiceU, 
-    session: AsyncSession, 
-    elastic: Elastic
+    service_id: int,
+    payload: ServiceU,
+    repo: ServiceRepoInterface,
+    search: SearchInterface,
+    uow: UnitOfWorkInterface,
 ) -> int:
-    repo = ServiceAdapter(session)
-
     old = await repo.get(service_id)
     if old is None:
         raise NotFoundError("Service not found")
 
     service = await repo.update(service_id, **payload.model_dump(exclude_unset=True))
 
-    search = SearchAdapter(elastic)
     await search.index_service(service.id, service.title, service.description)
     try:
-        await session.commit()
+        await uow.commit()
     except Exception:
         await search.index_service(old.id, old.title, old.description)
         raise
@@ -88,17 +84,15 @@ async def update_service(
 
 async def search_services(
     q: str,
-    session: AsyncSession,
-    elastic: Elastic,
+    repo: ServiceRepoInterface,
+    search: SearchInterface,
     skip: int = 0,
     limit: int = 10,
     category_ids: list[int] | None = None,
 ) -> list[ServiceR]:
-    search = SearchAdapter(elastic)
     ids = await search.search_services(q, skip, limit)
     if not ids:
         return []
-    repo = ServiceAdapter(session)
     services = [await repo.get_with_relations(id) for id in ids]
     if category_ids is not None:
         allowed_category_ids = set(category_ids)
@@ -112,19 +106,21 @@ async def search_services(
 
 async def archive_service(
     service_id: int,
-    session: AsyncSession,
+    repo: ServiceRepoInterface,
+    search: SearchInterface,
+    uow: UnitOfWorkInterface,
     *,
     user_id: int,
-    elastic: Elastic,
 ) -> None:
-    repo = ServiceAdapter(session)
     service = await repo.get_with_relations(service_id)
     if service is None:
         raise NotFoundError("Service not found")
-    if service.supplier.created_by_user_id is None or service.supplier.created_by_user_id != user_id:
+    if not can_archive_service(
+        created_by_user_id=service.supplier.created_by_user_id,
+        user_id=user_id,
+    ):
         raise ForbiddenError("You can only archive your own service")
 
     await repo.update(service_id, archive=datetime.now(timezone.utc))
-    search = SearchAdapter(elastic)
     await search.delete_service(service_id)
-    await session.commit()
+    await uow.commit()

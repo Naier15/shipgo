@@ -1,31 +1,20 @@
-import os
-from uuid import uuid4
-
-from fastapi import UploadFile
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from internal.adapters.document import Document as DocumentAdapter
-from internal.adapters.service import Service as ServiceAdapter
-from internal.dto.document import DocumentR
 from internal.core.errors import NotFoundError, ValidationError
-from pkg.minio import Minio
+from internal.domain.documents import build_storage_object_name, extract_document_type
+from internal.interfaces.common import UnitOfWorkInterface
+from internal.dto.document import DocumentR
+from internal.interfaces.documents import (
+    DocumentRepoInterface,
+    FileInput,
+    FileStorageInterface,
+    ServiceRepoInterface,
+)
 
 
-ALLOWED_DOCUMENT_TYPES = {"png", "jpg", "pdf"}
 DOCUMENTS_BUCKET = "services"
 
 
-def _extract_document_type(filename: str) -> str:
-    ext = os.path.splitext(filename)[1].lower().lstrip(".")
-    if ext == "jpeg":
-        ext = "jpg"
-    if ext not in ALLOWED_DOCUMENT_TYPES:
-        raise ValidationError("Document type not allowed")
-    return ext
-
-
-async def get_document(document_id: int, session: AsyncSession) -> DocumentR:
-    doc = await DocumentAdapter(session).get(document_id)
+async def get_document(document_id: int, documents: DocumentRepoInterface) -> DocumentR:
+    doc = await documents.get(document_id)
     if doc is None:
         raise NotFoundError("Document not found")
     return DocumentR.model_validate(doc)
@@ -36,28 +25,32 @@ async def create_document(
     service_id: int,
     title: str,
     primary: bool,
-    file: UploadFile,
-    session: AsyncSession,
-    storage: Minio,
+    file: FileInput,
+    services: ServiceRepoInterface,
+    documents: DocumentRepoInterface,
+    storage: FileStorageInterface,
+    uow: UnitOfWorkInterface,
 ) -> int:
     if not file.filename:
         raise ValidationError("File is required")
 
-    service = await ServiceAdapter(session).get(service_id)
+    service = await services.get(service_id)
     if service is None:
         raise NotFoundError("Service not found")
 
-    doc_type = _extract_document_type(file.filename)
-    safe_name = os.path.basename(file.filename)
-    object_name = f"{service_id}/{uuid4().hex}_{safe_name}"
-    upload = await storage.upload_file(
-        DOCUMENTS_BUCKET,
-        service_id,
-        file,
+    try:
+        doc_type = extract_document_type(file.filename)
+    except ValueError as e:
+        raise ValidationError(str(e)) from e
+    object_name = build_storage_object_name(service_id, file.filename)
+    upload = await storage.upload(
+        bucket=DOCUMENTS_BUCKET,
         object_name=object_name,
+        content=file.content,
+        content_type=file.content_type,
     )
     try:
-        doc = await DocumentAdapter(session).create(
+        doc = await documents.create(
             service_id=service_id,
             title=title,
             type=doc_type,
@@ -65,10 +58,10 @@ async def create_document(
             primary=primary,
             storage_path=upload["storage_path"],
         )
-        await session.commit()
+        await uow.commit()
         return doc.id
     except Exception:
-        await session.rollback()
+        await uow.rollback()
         try:
             await storage.delete_by_storage_path(str(upload["storage_path"]))
         except Exception:
@@ -81,12 +74,12 @@ async def update_document(
     document_id: int,
     title: str | None,
     primary: bool | None,
-    file: UploadFile | None,
-    session: AsyncSession,
-    storage: Minio,
+    file: FileInput | None,
+    documents: DocumentRepoInterface,
+    storage: FileStorageInterface,
+    uow: UnitOfWorkInterface,
 ) -> int:
-    doc_repo = DocumentAdapter(session)
-    doc = await doc_repo.get(document_id)
+    doc = await documents.get(document_id)
     if doc is None:
         raise NotFoundError("Document not found")
 
@@ -102,14 +95,16 @@ async def update_document(
     if file is not None:
         if not file.filename:
             raise ValidationError("File name is empty")
-        doc_type = _extract_document_type(file.filename)
-        safe_name = os.path.basename(file.filename)
-        object_name = f"{doc.service_id}/{uuid4().hex}_{safe_name}"
-        upload = await storage.upload_file(
-            DOCUMENTS_BUCKET,
-            doc.service_id,
-            file,
+        try:
+            doc_type = extract_document_type(file.filename)
+        except ValueError as e:
+            raise ValidationError(str(e)) from e
+        object_name = build_storage_object_name(doc.service_id, file.filename)
+        upload = await storage.upload(
+            bucket=DOCUMENTS_BUCKET,
             object_name=object_name,
+            content=file.content,
+            content_type=file.content_type,
         )
         uploaded_storage_path = str(upload["storage_path"])
         updates["type"] = doc_type
@@ -120,11 +115,11 @@ async def update_document(
         raise ValidationError("Nothing to update")
 
     try:
-        updated = await doc_repo.update(document_id, **updates)
+        updated = await documents.update(document_id, **updates)
         assert updated is not None
-        await session.commit()
+        await uow.commit()
     except Exception:
-        await session.rollback()
+        await uow.rollback()
         if uploaded_storage_path is not None:
             # Компенсация: новая версия файла в MinIO уже есть, но БД не сохранилась.
             try:
@@ -145,22 +140,22 @@ async def update_document(
 async def delete_document(
     *,
     document_id: int,
-    session: AsyncSession,
-    storage: Minio,
+    documents: DocumentRepoInterface,
+    storage: FileStorageInterface,
+    uow: UnitOfWorkInterface,
 ) -> None:
-    doc_repo = DocumentAdapter(session)
-    doc = await doc_repo.get(document_id)
+    doc = await documents.get(document_id)
     if doc is None:
         raise NotFoundError("Document not found")
 
     storage_path = doc.storage_path
     try:
-        deleted = await doc_repo.delete(document_id)
+        deleted = await documents.delete(document_id)
         if not deleted:
             raise NotFoundError("Document not found")
-        await session.commit()
+        await uow.commit()
     except Exception:
-        await session.rollback()
+        await uow.rollback()
         raise
 
     try:

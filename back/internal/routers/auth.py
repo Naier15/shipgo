@@ -6,6 +6,8 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from internal.di import get_clock, get_password_hasher, get_session_repo, get_token_service, get_user_repo
+from internal.interfaces.auth import ClockInterface, PasswordHasherInterface, SessionRepoInterface, TokenServiceInterface, UserRepoInterface
 from pkg.postgres import get_session
 from internal.auth.dto import SessionU, SessionC, SessionR, UserC
 from internal.auth.usecases import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
@@ -167,6 +169,8 @@ async def csrf_(request: Request, response: Response) -> None:
 async def signup_(
     payload: UserC,
     request: Request,
+    users: UserRepoInterface = Depends(get_user_repo),
+    hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
     csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
@@ -180,8 +184,10 @@ async def signup_(
         )
 
     return await signup(
-        payload,
-        session,
+        payload=payload,
+        users=users,
+        hasher=hasher,
+        uow=session,
     )
 
 
@@ -190,6 +196,10 @@ async def signin_(
     payload: SessionC, 
     response: Response,
     request: Request,
+    users: UserRepoInterface = Depends(get_user_repo),
+    sessions: SessionRepoInterface = Depends(get_session_repo),
+    tokens: TokenServiceInterface = Depends(get_token_service),
+    hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
     csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
@@ -203,9 +213,12 @@ async def signin_(
         )
 
     session_data = await signin(
-        payload,
-        session,
-        request.app.state.config,
+        payload=payload,
+        users=users,
+        sessions=sessions,
+        tokens=tokens,
+        hasher=hasher,
+        uow=session,
     )
     _set_auth_cookies(response, request, session_data.refresh_token)
     return SessionR(
@@ -218,6 +231,11 @@ async def signin_(
 async def refresh_(
     request: Request,
     response: Response,
+    users: UserRepoInterface = Depends(get_user_repo),
+    sessions: SessionRepoInterface = Depends(get_session_repo),
+    tokens: TokenServiceInterface = Depends(get_token_service),
+    hasher: PasswordHasherInterface = Depends(get_password_hasher),
+    clock: ClockInterface = Depends(get_clock),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
@@ -228,16 +246,24 @@ async def refresh_(
     if refresh_token_cookie:
         _verify_csrf(request, csrf_cookie, csrf_header)
         session_data = await refresh_tokens(
-            SessionU(refresh_token=refresh_token_cookie),
-            session,
-            request.app.state.config,
+            payload=SessionU(refresh_token=refresh_token_cookie),
+            users=users,
+            sessions=sessions,
+            tokens=tokens,
+            hasher=hasher,
+            clock=clock,
+            uow=session,
         )
     elif payload is not None:
         user_id = int(payload["sub"])
         session_data = await refresh_tokens_by_user_id(
             user_id=user_id,
-            session=session,
-            config=request.app.state.config,
+            users=users,
+            sessions=sessions,
+            tokens=tokens,
+            hasher=hasher,
+            clock=clock,
+            uow=session,
         )
     else:
         raise HTTPException(
@@ -258,6 +284,8 @@ async def logout_(
     request: Request,
     response: Response,
     payload: dict = Depends(require_access_token),
+    sessions: SessionRepoInterface = Depends(get_session_repo),
+    hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
@@ -267,8 +295,10 @@ async def logout_(
 
     user_id = int(payload["sub"])
     await logout_user(
-        user_id,
-        refresh_token_cookie,
-        session,
+        user_id=user_id,
+        refresh_token_plain=refresh_token_cookie,
+        sessions=sessions,
+        hasher=hasher,
+        uow=session,
     )
     _clear_auth_cookies(response, request)
