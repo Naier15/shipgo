@@ -12,12 +12,13 @@ from internal.auth.domain import (
     hash_refresh_token,
     verify_password,
 )
-from internal.core.context import Context
+from internal.core.config import Config
 from internal.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def signup(payload: UserC, context: Context) -> int:
-    user_repository = User(context.session)
+async def signup(payload: UserC, session: AsyncSession) -> int:
+    user_repository = User(session)
 
     if payload.email and await user_repository.get_by_email(payload.email):
         raise ConflictError("Email already registered")
@@ -33,12 +34,12 @@ async def signup(payload: UserC, context: Context) -> int:
         password=hash_password(payload.password),
     )
 
-    await context.session.commit()
+    await session.commit()
     return new_user.id
 
 
-async def signin(payload: SessionC, context: Context) -> SessionR:
-    user_repository = User(context.session)
+async def signin(payload: SessionC, session: AsyncSession, config: Config) -> SessionR:
+    user_repository = User(session)
 
     if payload.phone:
         user = await user_repository.get_by_phone(payload.phone)
@@ -52,27 +53,27 @@ async def signin(payload: SessionC, context: Context) -> SessionR:
 
     access_token = create_access_token(
         subject=user.id,
-        secret=context.config.JWT_SECRET,
-        algorithm=context.config.JWT_ALGORITHM,
-        expires_min=context.config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
+        secret=config.JWT_SECRET,
+        algorithm=config.JWT_ALGORITHM,
+        expires_min=config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
         extra={"email": user.email} if user.email else None
     )
     refresh_token = create_refresh_token(
         subject=user.id,
-        secret=context.config.JWT_SECRET,
-        algorithm=context.config.JWT_ALGORITHM,
-        expires_min=context.config.JWT_REFRESH_TOKEN_EXPIRES_MIN,
+        secret=config.JWT_SECRET,
+        algorithm=config.JWT_ALGORITHM,
+        expires_min=config.JWT_REFRESH_TOKEN_EXPIRES_MIN,
     )
     expires_at = get_token_expire_at_ts(
-        context.config.JWT_REFRESH_TOKEN_EXPIRES_MIN
+        config.JWT_REFRESH_TOKEN_EXPIRES_MIN
     )
 
-    await Session(context.session).create(
+    await Session(session).create(
         user_id=user.id,
         expire_at=expires_at,
         refresh_token=hash_refresh_token(refresh_token),
     )
-    await context.session.commit()
+    await session.commit()
 
     return SessionR(
         access_token=access_token,
@@ -84,10 +85,10 @@ async def signin(payload: SessionC, context: Context) -> SessionR:
 async def logout(
     user_id: int,
     refresh_token_plain: str | None,
-    context: Context,
+    session: AsyncSession,
 ) -> None:
     """Помечает сессию(и) пользователя как revoked по refresh-токену из cookie или все активные сессии."""
-    session_repo = Session(context.session)
+    session_repo = Session(session)
 
     if refresh_token_plain:
         token_hash = hash_refresh_token(refresh_token_plain)
@@ -105,15 +106,15 @@ async def logout(
             if not s.revoked:
                 await session_repo.update(s.id, revoked=True)
 
-    await context.session.commit()
+    await session.commit()
 
 
-async def refresh_tokens(payload: SessionU, context: Context) -> SessionR:
+async def refresh_tokens(payload: SessionU, session: AsyncSession, config: Config) -> SessionR:
     try:
         data = decode_token(
             payload.refresh_token,
-            context.config.JWT_SECRET,
-            context.config.JWT_ALGORITHM
+            config.JWT_SECRET,
+            config.JWT_ALGORITHM
         )
     except ValueError:
         raise UnauthorizedError("Invalid refresh token")
@@ -126,7 +127,7 @@ async def refresh_tokens(payload: SessionU, context: Context) -> SessionR:
         raise UnauthorizedError("Invalid token payload")
 
     token_hash = hash_refresh_token(payload.refresh_token)
-    session_repo = Session(context.session)
+    session_repo = Session(session)
     session_model = await session_repo.get_by_refresh_token_hash(token_hash)
 
     if session_model is None:
@@ -142,7 +143,7 @@ async def refresh_tokens(payload: SessionU, context: Context) -> SessionR:
     if session_model.expire_at < now_ts:
         raise UnauthorizedError("Refresh token expired")
 
-    user_repository = User(context.session)
+    user_repository = User(session)
     user = await user_repository.get(int(user_id))
     if user is None:
         raise NotFoundError("User not found")
@@ -155,19 +156,19 @@ async def refresh_tokens(payload: SessionU, context: Context) -> SessionR:
 
     access_token = create_access_token(
         subject=user.id,
-        secret=context.config.JWT_SECRET,
-        algorithm=context.config.JWT_ALGORITHM,
-        expires_min=context.config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
+        secret=config.JWT_SECRET,
+        algorithm=config.JWT_ALGORITHM,
+        expires_min=config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
         extra={"email": user.email} if user.email else None,
     )
     new_refresh_token = create_refresh_token(
         subject=user.id,
-        secret=context.config.JWT_SECRET,
-        algorithm=context.config.JWT_ALGORITHM,
-        expires_min=context.config.JWT_REFRESH_TOKEN_EXPIRES_MIN
+        secret=config.JWT_SECRET,
+        algorithm=config.JWT_ALGORITHM,
+        expires_min=config.JWT_REFRESH_TOKEN_EXPIRES_MIN
     )
     expires_at = get_token_expire_at_ts(
-        context.config.JWT_ACCESS_TOKEN_EXPIRES_MIN
+        config.JWT_ACCESS_TOKEN_EXPIRES_MIN
     )
 
     await session_repo.create(
@@ -175,7 +176,7 @@ async def refresh_tokens(payload: SessionU, context: Context) -> SessionR:
         expire_at=expires_at,
         refresh_token=hash_refresh_token(new_refresh_token),
     )
-    await context.session.commit()
+    await session.commit()
 
     return SessionR(
         access_token=access_token,

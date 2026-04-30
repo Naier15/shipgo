@@ -1,8 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi import HTTPException
-
+from internal.core.errors import NotFoundError
 from internal.dto.category import CategoryCU
 from internal.usecases.categories import (
     create_category,
@@ -43,10 +42,10 @@ async def test_get_category_not_found_raises_404(session):
     with patch("internal.usecases.categories.CategoryAdapter") as MockAdapter:
         MockAdapter.return_value.get = AsyncMock(return_value=None)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(NotFoundError) as exc_info:
             await get_category(99, session)
 
-    assert exc_info.value.status_code == 404
+    assert str(exc_info.value) == "Category not found"
 
 
 async def test_create_category_commits_and_returns_id(session):
@@ -73,7 +72,7 @@ async def test_update_category_not_found_raises_404(session):
     with patch("internal.usecases.categories.CategoryAdapter") as MockAdapter:
         MockAdapter.return_value.update = AsyncMock(return_value=None)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(NotFoundError) as exc_info:
             await update_category(99, CategoryCU(title="X"), session)
 
-    assert exc_info.value.status_code == 404
+    assert str(exc_info.value) == "Category not found"

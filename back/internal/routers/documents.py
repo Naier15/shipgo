@@ -3,7 +3,6 @@ import logging
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.core.context import Context
 from internal.dto.document import DocumentR
 from internal.middleware.auth import require_access_token
 from internal.usecases.documents import create_document, delete_document, get_document, update_document
@@ -51,10 +50,8 @@ async def create_document_(
         title=title,
         primary=primary,
         file=file,
-        context=Context(
-            session=session,
-            minio=minio
-        )
+        session=session,
+        storage=minio,
     )
 
 
@@ -73,10 +70,8 @@ async def update_document_(
         title=title,
         primary=primary,
         file=file,
-        context=Context(
-            session=session,
-            minio=minio
-        )
+        session=session,
+        storage=minio,
     )
 
 
@@ -89,8 +84,6 @@ async def delete_document_(
 ) -> None:
     await delete_document(
         document_id=document_id,
-        context=Context(
-            session=session,
-            minio=minio
-        )
+        session=session,
+        storage=minio,
     )

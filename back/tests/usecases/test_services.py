@@ -1,8 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi import HTTPException
-
+from internal.core.errors import NotFoundError
 from internal.dto.service import ServiceC, ServiceU
 from internal.usecases.services import (
     create_service,
@@ -95,10 +94,10 @@ async def test_update_service_not_found_raises_404(session, elastic):
     with patch("internal.usecases.services.ServiceAdapter") as MockRepo:
         MockRepo.return_value.get = AsyncMock(return_value=None)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(NotFoundError) as exc_info:
             await update_service(99, ServiceU(), session, elastic)
 
-    assert exc_info.value.status_code == 404
+    assert str(exc_info.value) == "Service not found"
 
 
 async def test_update_service_db_commit_fails_restores_old_elastic(session, elastic):
@@ -185,10 +184,10 @@ async def test_get_service_not_found_raises_404(session):
     with patch("internal.usecases.services.ServiceAdapter") as MockRepo:
         MockRepo.return_value.get_with_relations = AsyncMock(return_value=None)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(NotFoundError) as exc_info:
             await get_service(99, session)
 
-    assert exc_info.value.status_code == 404
+    assert str(exc_info.value) == "Service not found"
 
 
 # ---------------------------------------------------------------------------

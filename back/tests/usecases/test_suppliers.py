@@ -1,8 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi import HTTPException
-
+from internal.core.errors import ForbiddenError, NotFoundError
 from internal.dto.supplier import SupplierC, SupplierU
 from internal.usecases.suppliers import create_supplier, update_supplier
 
@@ -50,19 +49,17 @@ async def test_create_supplier_none_phone_passed_through(session):
 # update_supplier
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("get_result,call_user_id,expected_status", [
-    (None, 1, 404),                                    # not found
-    (make_supplier(id=1, created_by_user_id=10), 99, 403),  # wrong owner
-    (make_supplier(id=1, created_by_user_id=None), 1, 403), # no owner
+@pytest.mark.parametrize("get_result,call_user_id,expected_exception", [
+    (None, 1, NotFoundError),                                    # not found
+    (make_supplier(id=1, created_by_user_id=10), 99, ForbiddenError),  # wrong owner
+    (make_supplier(id=1, created_by_user_id=None), 1, ForbiddenError), # no owner
 ])
-async def test_update_supplier_auth_errors(session, get_result, call_user_id, expected_status):
+async def test_update_supplier_auth_errors(session, get_result, call_user_id, expected_exception):
     with patch("internal.usecases.suppliers.SupplierAdapter") as MockAdapter:
         MockAdapter.return_value.get = AsyncMock(return_value=get_result)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(expected_exception):
             await update_supplier(1, SupplierU(), session, user_id=call_user_id)
-
-    assert exc_info.value.status_code == expected_status
 
 
 async def test_update_supplier_happy_path(session):

@@ -2,7 +2,6 @@ from fastapi import APIRouter, Body, Cookie, Depends, HTTPException, Request, Re
 from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 
-from internal.core.context import Context
 from pkg.postgres import get_session
 from internal.auth.dto import SessionU, SessionC, SessionR, UserC
 from internal.auth.usecases import logout as logout_user, refresh_tokens, signin, signup
@@ -38,10 +37,7 @@ async def signup_(
 
     return await signup(
         payload,
-        Context(
-            config=request.app.state.config,
-            session=session
-        )
+        session,
     )
 
 
@@ -60,10 +56,8 @@ async def signin_(
 
     session_data = await signin(
         payload,
-        Context(
-            config=request.app.state.config,
-            session=session
-        )
+        session,
+        request.app.state.config,
     )
     response.set_cookie(
         key=REFRESH_TOKEN_COOKIE_NAME,
@@ -94,10 +88,8 @@ async def refresh_(
 
     session_data = await refresh_tokens(
         SessionU(refresh_token=refresh_token),
-        Context(
-            config=request.app.state.config,
-            session=session
-        )
+        session,
+        request.app.state.config,
     )
     response.set_cookie(
         key=REFRESH_TOKEN_COOKIE_NAME,
@@ -123,10 +115,7 @@ async def logout_(
     await logout_user(
         user_id,
         refresh_token_cookie,
-        Context(
-            config=request.app.state.config,
-            session=session,
-        ),
+        session,
     )
     response.delete_cookie(
         key=REFRESH_TOKEN_COOKIE_NAME,
