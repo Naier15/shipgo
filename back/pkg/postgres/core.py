@@ -3,6 +3,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 
 class Postgres:
+    engine = None
+    session_factory = None
+
     @classmethod
     def configure(cls, url: str) -> None:
         cls.engine = create_async_engine(url, echo=False)
@@ -14,6 +17,8 @@ class Postgres:
     async def close(cls) -> None:
         if cls.engine is not None:
             await cls.engine.dispose()
+            cls.engine = None
+            cls.session_factory = None
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:

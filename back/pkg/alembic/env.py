@@ -1,6 +1,7 @@
 import asyncio
 import asyncpg
 from logging.config import fileConfig
+import re
 from urllib.parse import quote_plus
 
 from sqlalchemy import pool
@@ -98,10 +99,15 @@ async def run_async_migrations() -> None:
     await connectable.dispose()
 
 async def create_database():
-    db_url = f'postgresql://{my_config.DB_URL}'
+    if not re.fullmatch(r"[A-Za-z0-9_]+", my_config.DB_NAME):
+        raise RuntimeError("Invalid DB_NAME format for automatic database creation.")
+    db_url = (
+        f"postgresql://{my_config.DB_USER}:{quote_plus(my_config.DB_PASS)}"
+        f"@{my_config.DB_HOST}:{my_config.DB_PORT}"
+    )
     conn = None
     try:
-        conn = await asyncpg.connect(f'{db_url}/{my_config.DB_NAME}')
+        conn = await asyncpg.connect(f"{db_url}/{my_config.DB_NAME}")
         print('Database exists')
     except asyncpg.InvalidCatalogNameError:
         conn = await asyncpg.connect(db_url)

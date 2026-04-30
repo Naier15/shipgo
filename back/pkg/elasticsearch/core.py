@@ -25,6 +25,7 @@ class Elastic(AsyncElasticsearch):
     async def close(cls) -> None:
         if cls._instance is not None:
             await AsyncElasticsearch.close(cls._instance)
+            cls._instance = None
 
 
 def get_elastic() -> Elastic:

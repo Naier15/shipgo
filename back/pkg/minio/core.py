@@ -57,7 +57,8 @@ class Minio:
 
     async def check_bucket(self, bucket: str) -> None:
         session = self._session
-        assert session is not None
+        if session is None:
+            raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
         async with session.client(**self._client_kwargs()) as s3:
             try:
                 await s3.head_bucket(Bucket=bucket)
@@ -79,7 +80,8 @@ class Minio:
         content = await file.read()
         target_object = object_name or f"{service_id}/{file.filename}"
         session = self._session
-        assert session is not None
+        if session is None:
+            raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
         async with session.client(**self._client_kwargs()) as s3:
             await s3.put_object(
                 Bucket=bucket,
@@ -97,7 +99,8 @@ class Minio:
 
     async def delete_object(self, bucket: str, object_name: str) -> None:
         session = self._session
-        assert session is not None
+        if session is None:
+            raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
         async with session.client(**self._client_kwargs()) as s3:
             await s3.delete_object(Bucket=bucket, Key=object_name)
 
@@ -114,7 +117,8 @@ class Minio:
             raise ValueError("Invalid storage_path format. Expected '<bucket>/<object_name>'.")
         bucket, object_name = parts
         session = self._session
-        assert session is not None
+        if session is None:
+            raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
         async with session.client(**self._client_kwargs()) as s3:
             resp = await s3.get_object(Bucket=bucket, Key=object_name)
             body = resp["Body"]

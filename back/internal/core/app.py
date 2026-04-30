@@ -8,7 +8,7 @@ from elasticsearch import BadRequestError
 
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from internal.adapters.http.error_mapping import to_http_exception
+from internal.adapters.error_mapping import to_http_exception
 from internal.core.config import Config, get_config
 from internal.core.errors import ApplicationError
 from internal.routers import add_routes
@@ -123,13 +123,14 @@ async def lifespan(app: FastAPI):
         endpoint=config.MINIO_URL,
         access_key=config.MINIO_ACCESS_KEY,
         secret_key=config.MINIO_SECRET_KEY,
+        secure=config.MINIO_SECURE,
     )
     minio = get_minio()
     await minio.check_bucket("services")
     await minio.check_bucket("suppliers")
 
     # Поиск
-    Elastic.configure(f"http://{config.ELASTIC_HOST}:9200")
+    Elastic.configure(config.elastic_url)
     es = get_elastic()
     try:
         await es.indices.create(
