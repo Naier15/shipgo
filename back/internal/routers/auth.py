@@ -1,11 +1,15 @@
-from fastapi import APIRouter, Body, Cookie, Depends, HTTPException, Request, Response, status
-from sqlalchemy.ext.asyncio import AsyncSession
 import logging
+import re
+import secrets
+from urllib.parse import urlparse
+
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from pkg.postgres import get_session
 from internal.auth.dto import SessionU, SessionC, SessionR, UserC
-from internal.auth.usecases import logout as logout_user, refresh_tokens, signin, signup
-from internal.middleware.auth import require_access_token
+from internal.auth.usecases import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
+from internal.middleware.auth import require_access_token, require_access_token_optional
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +19,135 @@ router_v1 = APIRouter(
 )
 
 REFRESH_TOKEN_COOKIE_NAME = "refresh_token"
+CSRF_COOKIE_NAME = "csrf_token"
+CSRF_HEADER_NAME = "X-CSRF-Token"
+AUTH_COOKIE_PATH = "/v1/auth"
+
+
+def _is_secure_request(request: Request) -> bool:
+    forwarded_proto = request.headers.get("x-forwarded-proto")
+    if forwarded_proto:
+        return forwarded_proto.lower() == "https"
+    return request.url.scheme == "https"
+
+
+def _trusted_origins(request: Request) -> set[str]:
+    config = request.app.state.config
+    trusted = set(config.cors_origins)
+    current_origin = f"{request.url.scheme}://{request.url.netloc}"
+    trusted.add(current_origin)
+    return trusted
+
+
+def _extract_request_origin(request: Request) -> str | None:
+    origin = request.headers.get("origin")
+    if origin:
+        return origin
+
+    referer = request.headers.get("referer")
+    if not referer:
+        return None
+
+    parsed = urlparse(referer)
+    if not parsed.scheme or not parsed.netloc:
+        return None
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
+def _verify_request_origin(request: Request) -> None:
+    origin = _extract_request_origin(request)
+    if origin is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Missing Origin/Referer header",
+        )
+
+    config = request.app.state.config
+    if origin in _trusted_origins(request):
+        return
+
+    if config.CORS_ORIGIN_REGEX and re.match(config.CORS_ORIGIN_REGEX, origin):
+        return
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Untrusted request origin",
+    )
+
+
+def _verify_csrf(request: Request, csrf_cookie: str | None, csrf_header: str | None) -> None:
+    _verify_request_origin(request)
+
+    if not csrf_cookie or not csrf_header:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="CSRF token is required",
+        )
+
+    if not secrets.compare_digest(csrf_cookie, csrf_header):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid CSRF token",
+        )
+
+
+def _set_auth_cookies(response: Response, request: Request, refresh_token: str) -> None:
+    config = request.app.state.config
+    secure = _is_secure_request(request)
+    max_age = config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60
+    csrf_token = secrets.token_urlsafe(48)
+
+    response.set_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        value=refresh_token,
+        httponly=True,
+        secure=secure,
+        samesite="strict",
+        max_age=max_age,
+        path=AUTH_COOKIE_PATH,
+    )
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=csrf_token,
+        httponly=False,
+        secure=secure,
+        samesite="strict",
+        max_age=max_age,
+        path=AUTH_COOKIE_PATH,
+    )
+
+
+def _set_csrf_cookie(response: Response, request: Request, csrf_token: str) -> None:
+    config = request.app.state.config
+    secure = _is_secure_request(request)
+    max_age = config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=csrf_token,
+        httponly=False,
+        secure=secure,
+        samesite="strict",
+        max_age=max_age,
+        path=AUTH_COOKIE_PATH,
+    )
+
+
+def _clear_auth_cookies(response: Response, request: Request) -> None:
+    secure = _is_secure_request(request)
+    response.delete_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        path=AUTH_COOKIE_PATH,
+        httponly=True,
+        samesite="strict",
+        secure=secure,
+    )
+    response.delete_cookie(
+        key=CSRF_COOKIE_NAME,
+        path=AUTH_COOKIE_PATH,
+        httponly=False,
+        samesite="strict",
+        secure=secure,
+    )
 
 @router_v1.get("/check")
 async def welcome(payload: dict = Depends(require_access_token)): 
@@ -23,12 +156,23 @@ async def welcome(payload: dict = Depends(require_access_token)):
         "token_data": payload
     }
 
+
+@router_v1.get("/csrf", status_code=status.HTTP_204_NO_CONTENT)
+async def csrf_(request: Request, response: Response) -> None:
+    _verify_request_origin(request)
+    csrf_token = secrets.token_urlsafe(48)
+    _set_csrf_cookie(response, request, csrf_token)
+
 @router_v1.post("/signup", response_model=int, status_code=status.HTTP_201_CREATED)
 async def signup_(
     payload: UserC,
-    request: Request, 
-    session: AsyncSession = Depends(get_session)
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
+    csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
 ) -> int:
+    _verify_csrf(request, csrf_cookie, csrf_header)
+
     if not (payload.email or payload.phone):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -45,9 +189,13 @@ async def signup_(
 async def signin_(
     payload: SessionC, 
     response: Response,
-    request: Request, 
-    session: AsyncSession = Depends(get_session)
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
+    csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
 ) -> SessionR:
+    _verify_csrf(request, csrf_cookie, csrf_header)
+
     if not (payload.email or payload.phone):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -59,48 +207,50 @@ async def signin_(
         session,
         request.app.state.config,
     )
-    response.set_cookie(
-        key=REFRESH_TOKEN_COOKIE_NAME,
-        value=session_data.refresh_token,
-        httponly=True,
-        secure=request.url.scheme == "https",
-        samesite="lax",
-        max_age=request.app.state.config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60,
-        path="/",
+    _set_auth_cookies(response, request, session_data.refresh_token)
+    return SessionR(
+        access_token=session_data.access_token,
+        expired_at=session_data.expired_at,
     )
-    return session_data
 
 
 @router_v1.post("/refresh", response_model=SessionR)
 async def refresh_(
     request: Request,
     response: Response,
-    payload: SessionU | None = Body(default=None),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
+    csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
+    csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
+    payload: dict | None = Depends(require_access_token_optional),
 ) -> SessionR:
-    refresh_token = payload.refresh_token if payload else refresh_token_cookie
-    if not refresh_token:
+    session_data = None
+    if refresh_token_cookie:
+        _verify_csrf(request, csrf_cookie, csrf_header)
+        session_data = await refresh_tokens(
+            SessionU(refresh_token=refresh_token_cookie),
+            session,
+            request.app.state.config,
+        )
+    elif payload is not None:
+        user_id = int(payload["sub"])
+        session_data = await refresh_tokens_by_user_id(
+            user_id=user_id,
+            session=session,
+            config=request.app.state.config,
+        )
+    else:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token is required",
+            detail="Refresh token cookie or access token is required",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    session_data = await refresh_tokens(
-        SessionU(refresh_token=refresh_token),
-        session,
-        request.app.state.config,
+    _set_auth_cookies(response, request, session_data.refresh_token)
+    return SessionR(
+        access_token=session_data.access_token,
+        expired_at=session_data.expired_at,
     )
-    response.set_cookie(
-        key=REFRESH_TOKEN_COOKIE_NAME,
-        value=session_data.refresh_token,
-        httponly=True,
-        secure=request.url.scheme == "https",
-        samesite="lax",
-        max_age=request.app.state.config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60,
-        path="/",
-    )
-    return session_data
 
 
 @router_v1.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -110,17 +260,15 @@ async def logout_(
     payload: dict = Depends(require_access_token),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
+    csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
+    csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
 ) -> None:
+    _verify_csrf(request, csrf_cookie, csrf_header)
+
     user_id = int(payload["sub"])
     await logout_user(
         user_id,
         refresh_token_cookie,
         session,
     )
-    response.delete_cookie(
-        key=REFRESH_TOKEN_COOKIE_NAME,
-        path="/",
-        httponly=True,
-        samesite="lax",
-        secure=request.url.scheme == "https",
-    )
+    _clear_auth_cookies(response, request)

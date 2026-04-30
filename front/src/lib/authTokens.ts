@@ -31,7 +31,6 @@ export function isAccessTokenValid(token: string | null): boolean {
 
 type SessionResponse = {
   access_token: string;
-  refresh_token: string;
   expired_at: number;
   token_type?: string;
 };

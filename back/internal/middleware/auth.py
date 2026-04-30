@@ -5,6 +5,7 @@ from internal.auth.domain import decode_token
 from internal.core.config import Config
 
 bearer_scheme = HTTPBearer()
+optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def require_access_token(
@@ -42,6 +43,15 @@ def require_access_token(
         )
 
     return payload
+
+
+def require_access_token_optional(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Security(optional_bearer_scheme),
+) -> dict | None:
+    if credentials is None:
+        return None
+    return require_access_token(request=request, credentials=credentials)
 
 
 def require_current_user_id(

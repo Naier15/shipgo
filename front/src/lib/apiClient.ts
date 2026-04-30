@@ -3,6 +3,8 @@
 import { apiUrl } from "@/lib/api";
 
 const DEFAULT_TIMEOUT_MS = 15000;
+const CSRF_COOKIE_NAME = "csrf_token";
+const CSRF_HEADER_NAME = "X-CSRF-Token";
 
 type JsonBody = Record<string, unknown> | Array<unknown>;
 
@@ -72,6 +74,47 @@ function storeAccessToken(token: string): void {
   localStorage.setItem("access_token", token);
 }
 
+function getCookieValue(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const cookies = document.cookie ? document.cookie.split("; ") : [];
+  const prefix = `${name}=`;
+  for (const cookie of cookies) {
+    if (cookie.startsWith(prefix)) {
+      return decodeURIComponent(cookie.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
+function shouldAttachCsrf(path: string, method: string): boolean {
+  const upperMethod = method.toUpperCase();
+  if (upperMethod === "GET" || upperMethod === "HEAD" || upperMethod === "OPTIONS") {
+    return false;
+  }
+  return path.startsWith("/v1/auth/");
+}
+
+async function ensureCsrfToken(timeoutMs: number): Promise<string | null> {
+  const existing = getCookieValue(CSRF_COOKIE_NAME);
+  if (existing) return existing;
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(apiUrl("/v1/auth/csrf"), {
+      method: "GET",
+      credentials: "include",
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    return getCookieValue(CSRF_COOKIE_NAME);
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
 function resolveHeadersAndBody(
   headers: HeadersInit | undefined,
   body: BodyInit | JsonBody | undefined,
@@ -99,12 +142,19 @@ function resolveHeadersAndBody(
 }
 
 async function tryRefreshAccessToken(timeoutMs: number): Promise<string | null> {
+  const csrfToken = await ensureCsrfToken(timeoutMs);
+  if (!csrfToken) return null;
+
+  const headers = new Headers();
+  headers.set(CSRF_HEADER_NAME, csrfToken);
+
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(apiUrl("/v1/auth/refresh"), {
       method: "POST",
       credentials: "include",
+      headers,
       signal: controller.signal,
     });
     if (!response.ok) return null;
@@ -137,6 +187,14 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
     body,
     initialAccessToken,
   );
+  const method = (init.method ?? "GET").toUpperCase();
+  if (shouldAttachCsrf(path, method)) {
+    const csrfToken = await ensureCsrfToken(timeoutMs);
+    if (!csrfToken) {
+      throw new ApiError("CSRF token missing", 403, "CSRF token is required", null);
+    }
+    resolvedHeaders.set(CSRF_HEADER_NAME, csrfToken);
+  }
 
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);

@@ -16,9 +16,12 @@ class SessionC(BaseModel):
 
 class SessionR(BaseModel):
     access_token: str
-    refresh_token: str
     expired_at: int
     token_type: str = "bearer"
+
+
+class SessionInternalR(SessionR):
+    refresh_token: str
 
 class SessionU(BaseModel):
     refresh_token: str

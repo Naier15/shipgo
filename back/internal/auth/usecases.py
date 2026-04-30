@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from internal.adapters.session import Session
-from internal.auth.dto import SessionU, SessionC, SessionR, UserC
+from internal.auth.dto import SessionU, SessionC, SessionInternalR, UserC
 from internal.adapters.user import User
 from internal.auth.domain import (
     create_access_token,
@@ -38,7 +38,7 @@ async def signup(payload: UserC, session: AsyncSession) -> int:
     return new_user.id
 
 
-async def signin(payload: SessionC, session: AsyncSession, config: Config) -> SessionR:
+async def signin(payload: SessionC, session: AsyncSession, config: Config) -> SessionInternalR:
     user_repository = User(session)
 
     if payload.phone:
@@ -75,7 +75,7 @@ async def signin(payload: SessionC, session: AsyncSession, config: Config) -> Se
     )
     await session.commit()
 
-    return SessionR(
+    return SessionInternalR(
         access_token=access_token,
         refresh_token=refresh_token,
         expired_at=expires_at,
@@ -109,7 +109,7 @@ async def logout(
     await session.commit()
 
 
-async def refresh_tokens(payload: SessionU, session: AsyncSession, config: Config) -> SessionR:
+async def refresh_tokens(payload: SessionU, session: AsyncSession, config: Config) -> SessionInternalR:
     try:
         data = decode_token(
             payload.refresh_token,
@@ -178,7 +178,61 @@ async def refresh_tokens(payload: SessionU, session: AsyncSession, config: Confi
     )
     await session.commit()
 
-    return SessionR(
+    return SessionInternalR(
+        access_token=access_token,
+        refresh_token=new_refresh_token,
+        expired_at=expires_at,
+    )
+
+
+async def refresh_tokens_by_user_id(
+    user_id: int,
+    session: AsyncSession,
+    config: Config,
+) -> SessionInternalR:
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    session_repo = Session(session)
+    user_repository = User(session)
+
+    user = await user_repository.get(user_id)
+    if user is None:
+        raise NotFoundError("User not found")
+
+    user_sessions = await session_repo.get_by_user_id(user_id)
+    active_sessions = [
+        s for s in user_sessions if not s.revoked and s.expire_at >= now_ts
+    ]
+    if not active_sessions:
+        raise UnauthorizedError("No active session to refresh")
+
+    # Rotate all active sessions created before this refresh.
+    for s in active_sessions:
+        await session_repo.update(s.id, revoked=True)
+
+    access_token = create_access_token(
+        subject=user.id,
+        secret=config.JWT_SECRET,
+        algorithm=config.JWT_ALGORITHM,
+        expires_min=config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
+        extra={"email": user.email} if user.email else None,
+    )
+    new_refresh_token = create_refresh_token(
+        subject=user.id,
+        secret=config.JWT_SECRET,
+        algorithm=config.JWT_ALGORITHM,
+        expires_min=config.JWT_REFRESH_TOKEN_EXPIRES_MIN,
+    )
+    expires_at = get_token_expire_at_ts(
+        config.JWT_ACCESS_TOKEN_EXPIRES_MIN
+    )
+    await session_repo.create(
+        user_id=user.id,
+        expire_at=expires_at,
+        refresh_token=hash_refresh_token(new_refresh_token),
+    )
+    await session.commit()
+
+    return SessionInternalR(
         access_token=access_token,
         refresh_token=new_refresh_token,
         expired_at=expires_at,
