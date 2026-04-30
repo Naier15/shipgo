@@ -43,7 +43,7 @@ export function useArchiveServiceMutation() {
     retry: 5,
     mutationFn: async ({ accessToken, serviceId }: ArchiveServiceArgs) => {
       await apiRequest(`/v1/services/${serviceId}/archive`, {
-        method: "GET",
+        method: "POST",
         accessToken,
       });
     },

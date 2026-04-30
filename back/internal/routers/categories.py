@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pkg.postgres import get_session
 from internal.dto.category import CategoryCU, CategoryR
+from internal.middleware.auth import require_access_token
 from internal.usecases.categories import (
     create_category,
     get_categories,
@@ -39,6 +40,7 @@ async def get_category_(
 async def create_category_(
     payload: CategoryCU,
     session: AsyncSession = Depends(get_session),
+    _: dict = Depends(require_access_token),
 ) -> CategoryR:
     return await create_category(payload, session)
 
@@ -48,5 +50,6 @@ async def update_category_(
     category_id: int,
     payload: CategoryCU,
     session: AsyncSession = Depends(get_session),
+    _: dict = Depends(require_access_token),
 ) -> int:
     return await update_category(category_id, payload, session)
