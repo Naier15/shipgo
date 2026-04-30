@@ -43,7 +43,7 @@ class Config:
         default_factory=lambda: environ.get("MINIO_SECRET_KEY", "CHANGE_ME")
     )
     MINIO_SECURE: bool = field(
-        default_factory=lambda: _env_bool("MINIO_SECURE", True)
+        default_factory=lambda: _env_bool("MINIO_SECURE", False)
     )
 
     # Через запятую. С `allow_credentials=True` нельзя использовать "*".
@@ -67,7 +67,7 @@ class Config:
         default_factory=lambda: environ.get("ELASTIC_URL")
     )
     ELASTIC_SECURE: bool = field(
-        default_factory=lambda: _env_bool("ELASTIC_SECURE", True)
+        default_factory=lambda: _env_bool("ELASTIC_SECURE", False)
     )
 
     @property

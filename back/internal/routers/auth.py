@@ -24,6 +24,7 @@ REFRESH_TOKEN_COOKIE_NAME = "refresh_token"
 CSRF_COOKIE_NAME = "csrf_token"
 CSRF_HEADER_NAME = "X-CSRF-Token"
 AUTH_COOKIE_PATH = "/v1/auth"
+CSRF_COOKIE_PATH = "/"
 
 
 def _is_secure_request(request: Request) -> bool:
@@ -115,7 +116,7 @@ def _set_auth_cookies(response: Response, request: Request, refresh_token: str) 
         secure=secure,
         samesite="strict",
         max_age=max_age,
-        path=AUTH_COOKIE_PATH,
+        path=CSRF_COOKIE_PATH,
     )
 
 
@@ -130,7 +131,7 @@ def _set_csrf_cookie(response: Response, request: Request, csrf_token: str) -> N
         secure=secure,
         samesite="strict",
         max_age=max_age,
-        path=AUTH_COOKIE_PATH,
+        path=CSRF_COOKIE_PATH,
     )
 
 
@@ -145,7 +146,7 @@ def _clear_auth_cookies(response: Response, request: Request) -> None:
     )
     response.delete_cookie(
         key=CSRF_COOKIE_NAME,
-        path=AUTH_COOKIE_PATH,
+        path=CSRF_COOKIE_PATH,
         httponly=False,
         samesite="strict",
         secure=secure,
@@ -173,8 +174,6 @@ async def signup_(
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> int:
-    _verify_request_origin(request)
-
     if not (payload.email or payload.phone):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -200,8 +199,6 @@ async def signin_(
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> SessionR:
-    _verify_request_origin(request)
-
     if not (payload.email or payload.phone):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

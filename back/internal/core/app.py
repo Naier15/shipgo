@@ -119,11 +119,17 @@ async def lifespan(app: FastAPI):
     )
 
     # База документов
+    minio_secure = config.MINIO_SECURE
+    if config.MINIO_URL.startswith("http://"):
+        minio_secure = False
+    elif config.MINIO_URL.startswith("https://"):
+        minio_secure = True
+
     Minio.configure(
         endpoint=config.MINIO_URL,
         access_key=config.MINIO_ACCESS_KEY,
         secret_key=config.MINIO_SECRET_KEY,
-        secure=config.MINIO_SECURE,
+        secure=minio_secure,
     )
     minio = get_minio()
     await minio.check_bucket("services")
