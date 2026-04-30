@@ -95,7 +95,7 @@ async def test_update_service_not_found_raises_404(session, elastic):
         MockRepo.return_value.get = AsyncMock(return_value=None)
 
         with pytest.raises(NotFoundError) as exc_info:
-            await update_service(99, ServiceU(), session, elastic)
+            await update_service(-1, ServiceU(), session, elastic)
 
     assert str(exc_info.value) == "Service not found"
 
