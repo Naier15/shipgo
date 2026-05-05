@@ -62,7 +62,7 @@ services:
     container_name: grafana
     labels:
       - traefik.enable=true
-      - traefik.http.routers.grafana.rule=Host(`dashboard.shipgo.ru`)
+      - traefik.http.routers.grafana.rule=Host(`dash.shipgo.ru`)
       - traefik.http.routers.grafana.entrypoints=websecure
       - traefik.http.routers.grafana.tls=true
       - traefik.http.routers.grafana.tls.certresolver=letsencrypt
