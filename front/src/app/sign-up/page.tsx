@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import Turnstile from 'react-turnstile';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Label } from '@/ui/label';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/ui/card';
-import { ArrowLeft, Loader2, CheckCircle2, CircleChevronLeft } from 'lucide-react';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/ui/card';
+import { Loader2, CheckCircle2, CircleChevronLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
 
@@ -15,8 +16,23 @@ export default function SignUp() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState(1);
+  const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
+  const isFormReady = Boolean(name && email && password.length >= 8);
+
+  const resetCaptcha = () => {
+    setCaptchaToken(null);
+    setIsCaptchaVerified(false);
+    if (turnstileWidgetId && typeof window !== 'undefined') {
+      (window as Window & { turnstile?: { reset: (widgetId: string) => void } })
+        .turnstile
+        ?.reset(turnstileWidgetId);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +44,16 @@ export default function SignUp() {
 
     if (password.length < 8) {
       toast.error('Пароль должен от 8 символов');
+      return;
+    }
+
+    if (!turnstileSiteKey) {
+      toast.error('Не настроен ключ Turnstile');
+      return;
+    }
+
+    if (!captchaToken || !isCaptchaVerified) {
+      toast.error('Подтвердите, что вы не робот');
       return;
     }
 
@@ -87,7 +113,12 @@ export default function SignUp() {
                     type="text"
                     placeholder="Александров Александр Александрович"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (captchaToken) {
+                        resetCaptcha();
+                      }
+                    }}
                     className="bg-w-second/20 focus:ring-y-hover"
                     required
                   />
@@ -99,7 +130,12 @@ export default function SignUp() {
                     type="email"
                     placeholder="shipgo@example.com"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (captchaToken) {
+                        resetCaptcha();
+                      }
+                    }}
                     className="bg-w-second/20 focus:ring-y-hover"
                     required
                   />
@@ -111,17 +147,51 @@ export default function SignUp() {
                     type="password"
                     placeholder="••••••••"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (captchaToken) {
+                        resetCaptcha();
+                      }
+                    }}
                     className="bg-w-second/20 focus:ring-y-hover"
                     required
                     minLength={8}
                   />
                   <p className="text-xs text-w-second">Пароль должен содержать минимум 8 символов и цифры</p>
                 </div>
+                <div className="space-y-2">
+                  {!turnstileSiteKey ? (
+                    <p className="text-xs text-red-500">Добавьте `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, чтобы включить проверку.</p>
+                  ) : isFormReady ? (
+                    <Turnstile
+                      sitekey={turnstileSiteKey}
+                      theme="light"
+                      size="flexible"
+                      onLoad={(widgetId: string) => {
+                        setTurnstileWidgetId(widgetId);
+                      }}
+                      onVerify={(token) => {
+                        setCaptchaToken(token);
+                        setIsCaptchaVerified(true);
+                      }}
+                      onExpire={() => {
+                        setCaptchaToken(null);
+                        setIsCaptchaVerified(false);
+                      }}
+                      onError={() => {
+                        setCaptchaToken(null);
+                        setIsCaptchaVerified(false);
+                        toast.error('Проверка Cloudflare не прошла, попробуйте еще раз');
+                      }}
+                    />
+                  ) : (
+                    <p className="text-xs text-w-second">Заполните ФИО, Email и пароль, чтобы запустить автоматическую проверку.</p>
+                  )}
+                </div>
                 <Button
                   type="submit"
                   className="w-full bg-w-first hover:bg-y-hover text-b-first"
-                  disabled={isLoading}
+                  disabled={isLoading || !isCaptchaVerified || !isFormReady || !turnstileSiteKey}
                 >
                   {isLoading ? (
                     <>

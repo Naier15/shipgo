@@ -35,6 +35,7 @@ services:
       target: dev
     environment:
       SERVER_URL: ${SERVER_URL:-http://localhost:8000}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
     volumes:
       - ../front:/app
       - /app/node_modules
