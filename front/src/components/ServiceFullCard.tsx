@@ -13,6 +13,7 @@ import ServiceHeader from "@/components/ServiceHeader";
 import ServiceDocumentsPanel from "@/components/ServiceDocumentsPanel";
 import ServiceShareModal from "@/components/ServiceShareModal";
 import ServiceCategoryModal from "@/components/ServiceCategoryModal";
+import type { SupplierFieldKey, SupplierFieldValues } from "@/components/supplierFields";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
 
 function createClientId(): string {
@@ -37,6 +38,25 @@ const ServiceFullCard = (
     onSaveStateChange?: (state: { isSaving: boolean; status: string; lastSuccess: boolean }) => void;
   },
 ) => {
+  const buildSupplierFieldValues = (source: Service["supplier"]): SupplierFieldValues => ({
+    title: String(source.title ?? ""),
+    inn: source.inn && String(source.inn) !== "0" ? String(source.inn) : "",
+    kpp: String(source.kpp ?? ""),
+    orgn: String(source.orgn ?? ""),
+    bank_name: String(source.bank_name ?? ""),
+    bank_account: String(source.bank_account ?? ""),
+    bik: String(source.bik ?? ""),
+    corr_account: String(source.corr_account ?? ""),
+    address: String(source.address ?? ""),
+    phone: String(source.phone ?? ""),
+    director: String(source.director ?? ""),
+  });
+
+  const buildVisibleSupplierFields = (values: SupplierFieldValues): SupplierFieldKey[] =>
+    (Object.entries(values) as Array<[SupplierFieldKey, string]>)
+      .filter(([, value]) => Boolean(value.trim()))
+      .map(([key]) => key);
+
   const mode = useServiceEditorStore((state) => state.mode);
   const isEdited = mode !== "view";
   const canEdit = useServiceEditorStore((state) => state.editPermission);
@@ -70,6 +90,10 @@ const ServiceFullCard = (
   const [hasAutoOpenedCategoryModal, setHasAutoOpenedCategoryModal] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
+  const [supplierValues, setSupplierValues] = useState<SupplierFieldValues>(() => buildSupplierFieldValues(service.supplier));
+  const [visibleSupplierFields, setVisibleSupplierFields] = useState<SupplierFieldKey[]>(
+    () => buildVisibleSupplierFields(buildSupplierFieldValues(service.supplier)),
+  );
   const {
     isPersisting,
     isCreatingService,
@@ -129,6 +153,12 @@ const ServiceFullCard = (
     setDescription(service.description ?? "");
     setCategory(service.category);
   }, [service.id, service.title, service.description]);
+
+  useEffect(() => {
+    const nextValues = buildSupplierFieldValues(service.supplier);
+    setSupplierValues(nextValues);
+    setVisibleSupplierFields(buildVisibleSupplierFields(nextValues));
+  }, [service.id, service.supplier]);
 
   useEffect(() => {
     if (!shareModalOpen) return;
@@ -270,16 +300,21 @@ const ServiceFullCard = (
       <div className="h-1.5 bg-linear-to-r from-y-first/10 via-y-first to-y-first/10" aria-hidden />
 
       <ServiceHeader
-        service={service}
         isEdited={isEdited}
         category={category}
         title={title}
         description={description}
+        supplierValues={supplierValues}
+        visibleSupplierFields={visibleSupplierFields}
         onCategoryClick={() => isEdited && setCategoryModalOpen(true)}
         onTitleApply={(nextValue) => {
           setTitle((previous) => nextValue.trim() || previous);
         }}
         onDescriptionApply={setDescription}
+        onSupplierApply={({ values, visibleFields }) => {
+          setSupplierValues(values);
+          setVisibleSupplierFields(visibleFields);
+        }}
       />
       <ServiceDocumentsPanel
         isEdited={isEdited}

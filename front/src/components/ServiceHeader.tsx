@@ -1,31 +1,59 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { Building2, Phone, Tag } from "lucide-react";
 import EditingField from "@/ui/editiingField";
 import { telHref } from "@/lib/utils";
-import type { Category, Service } from "@/dto/document";
+import type { Category } from "@/dto/document";
+import SupplierEditModal from "@/components/SupplierEditModal";
+import {
+  SUPPLIER_FIELD_DESCRIPTORS,
+  type SupplierFieldKey,
+  type SupplierFieldValues,
+} from "@/components/supplierFields";
 
 type ServiceHeaderProps = {
-  service: Service;
   isEdited: boolean;
   category: Category;
   title: string;
   description: string;
+  supplierValues: SupplierFieldValues;
+  visibleSupplierFields: SupplierFieldKey[];
   onCategoryClick: () => void;
   onTitleApply: (value: string) => void;
   onDescriptionApply: (value: string) => void;
+  onSupplierApply: (payload: {
+    values: SupplierFieldValues;
+    visibleFields: SupplierFieldKey[];
+  }) => void;
 };
 
 const ServiceHeader = ({
-  service,
   isEdited,
   category,
   title,
   description,
+  supplierValues,
+  visibleSupplierFields,
   onCategoryClick,
   onTitleApply,
   onDescriptionApply,
+  onSupplierApply,
 }: ServiceHeaderProps) => {
+  const [supplierModalOpen, setSupplierModalOpen] = useState(false);
+
+  const supplierCards = useMemo(() => {
+    return SUPPLIER_FIELD_DESCRIPTORS
+      .filter((descriptor) => visibleSupplierFields.includes(descriptor.key))
+      .map((descriptor) => ({
+        key: descriptor.key,
+        label: descriptor.label,
+        value: supplierValues[descriptor.key].trim(),
+        isPhone: descriptor.key === "phone",
+      }))
+      .filter((card) => Boolean(card.value));
+  }, [supplierValues, visibleSupplierFields]);
+
   return (
     <>
       <div className="relative grid grid-cols-5 items-stretch gap-6 px-6 pb-4 pt-10">
@@ -64,40 +92,60 @@ const ServiceHeader = ({
         className="border-t border-y-hover/25 bg-b-second/40 p-6"
         aria-labelledby="supplier-heading"
       >
-        <h2 id="supplier-heading" className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-y-first">
-          <Building2 className="size-4" aria-hidden />
-          Исполнитель
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-y-hover/20 bg-b-first/80 p-4">
-            <p className="text-xs text-w-second">Название</p>
-            <p className="mt-1 font-semibold text-w-first">{service.supplier.title || "—"}</p>
-          </div>
-          <div className="rounded-xl border border-y-hover/20 bg-b-first/80 p-4">
-            <p className="flex items-center gap-1.5 text-xs text-w-second">
-              ИНН
-            </p>
-            <p className="mt-1 font-mono text-sm font-semibold tracking-wide text-w-first">
-              {service.supplier.inn}
-            </p>
-          </div>
-          {service.supplier.phone ? (
-            <div className="rounded-xl border border-y-hover/20 bg-b-first/80 p-4 sm:col-span-2">
-              <p className="flex items-center gap-1.5 text-xs text-w-second">
-                <Phone className="size-3.5" aria-hidden />
-                Телефон
-              </p>
-              <a
-                href={`tel:${telHref(service.supplier.phone)}`}
-                className="mt-2 inline-flex text-lg font-semibold text-y-first underline-offset-2 hover:underline"
-                aria-label={`Позвонить: ${service.supplier.phone}`}
-              >
-                {service.supplier.phone}
-              </a>
-            </div>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="supplier-heading" className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-y-first">
+            <Building2 className="size-4" aria-hidden />
+            Исполнитель
+          </h2>
+          {isEdited ? (
+            <button
+              type="button"
+              onClick={() => setSupplierModalOpen(true)}
+              className="rounded-full border border-y-hover/40 px-3 py-1 text-xs font-medium text-y-first hover:bg-b-second"
+            >
+              Редактировать
+            </button>
           ) : null}
         </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {supplierCards.length === 0 ? (
+            <div className="sm:col-span-2 rounded-xl border border-y-hover/20 bg-b-first/50 p-4 text-sm text-w-second">
+              Нет видимых параметров
+            </div>
+          ) : supplierCards.map((card, index) => {
+            const shouldStretchLast = supplierCards.length % 2 === 1 && index === supplierCards.length - 1;
+            return (
+              <div
+                key={card.key}
+                className={`rounded-xl border border-y-hover/20 bg-b-first/80 p-4 ${shouldStretchLast ? "sm:col-span-2" : ""}`}
+              >
+                <p className="flex items-center gap-1.5 text-xs text-w-second">
+                  {card.isPhone ? <Phone className="size-3.5" aria-hidden /> : null}
+                  {card.label}
+                </p>
+                {card.isPhone ? (
+                  <a
+                    href={`tel:${telHref(card.value)}`}
+                    className="mt-2 inline-flex text-lg font-semibold text-y-first underline-offset-2 hover:underline"
+                    aria-label={`Позвонить: ${card.value}`}
+                  >
+                    {card.value}
+                  </a>
+                ) : (
+                  <p className="mt-1 text-sm font-semibold text-w-first">{card.value}</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </section>
+      <SupplierEditModal
+        open={supplierModalOpen}
+        initialValues={supplierValues}
+        initialVisibleFields={visibleSupplierFields}
+        onClose={() => setSupplierModalOpen(false)}
+        onSave={onSupplierApply}
+      />
     </>
   );
 };

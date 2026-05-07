@@ -17,8 +17,16 @@ export type Document = {
     id: number;
     created_by_user_id?: number | null;
     title: string;
-    inn: number;
+    inn: string | number;
+    kpp?: string | null;
+    orgn?: string | null;
+    bank_name?: string | null;
+    bank_account?: string | null;
+    bik?: string | null;
+    corr_account?: string | null;
+    address?: string | null;
     phone: string;
+    director?: string | null;
   };
   
   export type Service = {

@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import {
+  SUPPLIER_DEFAULT_LABELS,
+  SUPPLIER_FIELD_DESCRIPTORS,
+  type SupplierFieldKey,
+  type SupplierFieldValues,
+} from "@/components/supplierFields";
+
+type SupplierEditModalProps = {
+  open: boolean;
+  initialValues: SupplierFieldValues;
+  initialVisibleFields: SupplierFieldKey[];
+  onClose: () => void;
+  onSave: (payload: {
+    values: SupplierFieldValues;
+    visibleFields: SupplierFieldKey[];
+  }) => void;
+};
+
+const SupplierEditModal = ({
+  open,
+  initialValues,
+  initialVisibleFields,
+  onClose,
+  onSave,
+}: SupplierEditModalProps) => {
+  const [draftSupplierValues, setDraftSupplierValues] = useState<SupplierFieldValues>(initialValues);
+  const [draftVisibleFields, setDraftVisibleFields] = useState<SupplierFieldKey[]>(initialVisibleFields);
+  const [draggedFieldKey, setDraggedFieldKey] = useState<SupplierFieldKey | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setDraftSupplierValues(initialValues);
+    setDraftVisibleFields(initialVisibleFields);
+  }, [open, initialValues, initialVisibleFields]);
+
+  const syncFieldMembership = (field: SupplierFieldKey, shouldBeVisible: boolean) => {
+    setDraftVisibleFields((prev) => {
+      if (shouldBeVisible) {
+        if (prev.includes(field)) return prev;
+        return [...prev, field];
+      }
+      return prev.filter((item) => item !== field);
+    });
+  };
+
+  const applyFieldValue = (field: SupplierFieldKey, nextRawValue: string) => {
+    const nextValue = nextRawValue.trim();
+    setDraftSupplierValues((prev) => ({
+      ...prev,
+      [field]: nextValue,
+    }));
+    if (!nextValue) {
+      syncFieldMembership(field, false);
+    }
+  };
+
+  const moveField = (field: SupplierFieldKey, destination: "left" | "right") => {
+    const isEdited = Boolean(draftSupplierValues[field]?.trim());
+    if (!isEdited) return;
+    syncFieldMembership(field, destination === "right");
+  };
+
+  const leftSectionFields = SUPPLIER_FIELD_DESCRIPTORS
+    .filter((descriptor) => !draftVisibleFields.includes(descriptor.key))
+    .sort((a, b) => {
+      const aFilled = Boolean(draftSupplierValues[a.key]?.trim());
+      const bFilled = Boolean(draftSupplierValues[b.key]?.trim());
+      if (aFilled === bFilled) return 0;
+      return aFilled ? -1 : 1;
+    });
+  const rightSectionFields = SUPPLIER_FIELD_DESCRIPTORS.filter((descriptor) => draftVisibleFields.includes(descriptor.key));
+
+  const renderEditableFieldBlock = (field: SupplierFieldKey) => {
+    const value = draftSupplierValues[field] ?? "";
+    const isEdited = Boolean(value.trim());
+    return (
+      <div
+        key={field}
+        draggable={isEdited}
+        onDragStart={() => setDraggedFieldKey(field)}
+        onDragEnd={() => setDraggedFieldKey(null)}
+        className={`rounded-xl border pr-1 pt-1 ${isEdited ? "cursor-grab border-y-hover/40 bg-b-second/80 active:cursor-grabbing" : "border-y-hover/15 bg-b-second/40"}`}
+      >
+        <div className="mb-1 flex justify-end">
+          <span className="text-xs text-w-second">{SUPPLIER_DEFAULT_LABELS[field]}</span>
+        </div>
+        <input
+          type="text"
+          value={value}
+          onChange={(event) => applyFieldValue(field, event.target.value)}
+          onBlur={(event) => applyFieldValue(field, event.target.value)}
+          className={`h-7 w-full rounded-md border border-transparent bg-transparent px-4 text-sm leading-5 outline-none ${isEdited ? "text-w-first" : "text-w-second"}`}
+        />
+      </div>
+    );
+  };
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-250 overflow-y-auto bg-black/85 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Редактирование параметров исполнителя"
+      onClick={onClose}
+    >
+      <div
+        className="mx-auto my-8 w-full max-w-4xl rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h3 className="text-xl font-semibold text-w-first text-center">Редактирование параметров исполнителя</h3>
+        <p className="mt-2 text-xs text-w-second text-center">Видимые параметры видны на всех ваших услугах одинаково</p>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <section
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={() => {
+              if (!draggedFieldKey) return;
+              moveField(draggedFieldKey, "left");
+            }}
+            className="min-h-64 rounded-xl border border-y-hover/30 bg-b-second/30 p-4"
+          >
+            <p className="mb-3 flex items-center justify-center gap-1.5 text-xs font-medium text-w-first">
+              <EyeOff className="size-3.5 text-w-second" aria-hidden />
+              Доступные параметры
+            </p>
+            <div className="grid gap-3">
+              {leftSectionFields.map((descriptor) => renderEditableFieldBlock(descriptor.key))}
+            </div>
+          </section>
+          <section
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={() => {
+              if (!draggedFieldKey) return;
+              moveField(draggedFieldKey, "right");
+            }}
+            className="min-h-64 rounded-xl border border-y-hover/30 bg-b-second/30 p-4"
+          >
+            <p className="mb-3 flex items-center justify-center gap-1.5 text-xs font-medium text-w-first">
+              <Eye className="size-3.5 text-y-first" aria-hidden />
+              Видимые параметры
+            </p>
+            <div className="grid gap-3">
+              {rightSectionFields.map((descriptor) => renderEditableFieldBlock(descriptor.key))}
+            </div>
+          </section>
+        </div>
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              onSave({
+                values: draftSupplierValues,
+                visibleFields: draftVisibleFields,
+              });
+              onClose();
+            }}
+            className="rounded-md border border-y-hover/40 px-5 py-2 text-sm font-medium text-w-first hover:bg-b-second"
+          >
+            Сохранить
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SupplierEditModal;
