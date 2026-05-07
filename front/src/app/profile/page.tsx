@@ -107,8 +107,11 @@ const ProfilePage = () => {
   const email = profile?.email || "example@mail.com";
 
   const handleLogout = async () => {
-    await logoutSession();
-    router.replace("/");
+    try {
+      await logoutSession();
+    } finally {
+      router.replace("/");
+    }
   };
 
   const resetPasswordForm = () => {

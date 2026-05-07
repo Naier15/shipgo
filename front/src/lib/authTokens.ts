@@ -56,8 +56,11 @@ export async function logoutSession(): Promise<void> {
       await apiRequest("/v1/auth/logout", {
         method: "POST",
         accessToken: access,
+        retryOnAuthError: false,
       });
     }
+  } catch {
+    // Client-side logout should succeed even if server session is stale/mismatched.
   } finally {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
