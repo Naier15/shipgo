@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import type { ApiService, ApiDocument } from "@/types/api";
+import type { Service } from "@/dto/document";
 import type {
   DocumentChangeQueueItem,
   DocumentCreateChange,
@@ -9,7 +9,7 @@ import type {
 } from "@/store/serviceEditorStore";
 
 type UseDocumentQueueViewModelArgs = {
-  service: ApiService;
+  service: Service;
   documentChanges: DocumentChangeQueueItem[];
   updateDocumentCreate: (clientId: string, patch: Partial<Pick<DocumentCreateChange, "title" | "primary">>) => void;
   queueDocumentUpdate: (change: Omit<DocumentUpdateChange, "kind">) => void;

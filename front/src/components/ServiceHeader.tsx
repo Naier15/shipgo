@@ -3,12 +3,12 @@
 import { Building2, Phone, Tag } from "lucide-react";
 import EditingField from "@/ui/editiingField";
 import { telHref } from "@/lib/utils";
-import type { ApiCategory, ApiService } from "@/types/api";
+import type { Category, Service } from "@/dto/document";
 
 type ServiceHeaderProps = {
-  service: ApiService;
+  service: Service;
   isEdited: boolean;
-  category: ApiCategory;
+  category: Category;
   title: string;
   description: string;
   onCategoryClick: () => void;

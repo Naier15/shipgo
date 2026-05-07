@@ -11,7 +11,7 @@ import { apiJson, toApiError } from "@/lib/apiClient";
 import { decodeJwtPayload, logoutSession } from "@/lib/authTokens";
 import ServiceCard from "@/app/profile/ServiceCard";
 import { useArchiveServiceMutation, useChangePasswordMutation } from "@/hooks/useProfileMutations";
-import type { Service, UserProfile } from "@/types/api";
+import type { Service, UserProfile } from "@/dto/document";
 
 const ProfilePage = () => {
   const [ref, inView] = useInView({
@@ -26,7 +26,7 @@ const ProfilePage = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
-  const [servicePendingDelete, setServicePendingDelete] = useState<ApiService | null>(null);
+  const [servicePendingDelete, setServicePendingDelete] = useState<Service | null>(null);
   const changePasswordMutation = useChangePasswordMutation();
   const archiveServiceMutation = useArchiveServiceMutation();
 

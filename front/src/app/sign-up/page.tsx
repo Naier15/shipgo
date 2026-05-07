@@ -8,8 +8,8 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Label } from '@/ui/label';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/ui/card';
-import { Loader2, CheckCircle2, CircleChevronLeft } from 'lucide-react';
+import { Card, CardContent, CardFooter } from '@/ui/card';
+import { Loader2, CircleChevronLeft } from 'lucide-react';
 import { ApiError, apiJson } from '@/lib/apiClient';
 
 
@@ -24,8 +24,9 @@ export default function SignUp() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isCaptchaExecuting, setIsCaptchaExecuting] = useState(false);
+  const [pendingSubmit, setPendingSubmit] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [step, setStep] = useState(1);
   const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
@@ -42,6 +43,10 @@ export default function SignUp() {
 
   const showError = (message: string) => {
     setErrorMessage(message);
+  };
+
+  const clearError = () => {
+    setErrorMessage('');
   };
 
   const validateFields = (): string | null => {
@@ -84,12 +89,69 @@ export default function SignUp() {
   const resetCaptcha = () => {
     setCaptchaToken(null);
     setIsCaptchaVerified(false);
+    setIsCaptchaExecuting(false);
+    setPendingSubmit(false);
     if (turnstileWidgetId && typeof window !== 'undefined') {
       (window as Window & { turnstile?: { reset: (widgetId: string) => void } })
         .turnstile
         ?.reset(turnstileWidgetId);
     }
   };
+
+  const submitRegistration = async () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      await apiJson<number>('/v1/auth/signup', {
+        method: 'POST',
+        body: {
+          surname: surname.trim() || null,
+          name: name.trim(),
+          middle_name: middleName.trim() || null,
+          phone: normalizePhone(phone),
+          email: email.trim(),
+          password,
+        },
+      });
+      const signinResponse = await apiJson<{ access_token: string }>('/v1/auth/signin', {
+        method: 'POST',
+        body: {
+          email: email.trim(),
+          password,
+        },
+      });
+      localStorage.setItem("access_token", signinResponse.access_token);
+      localStorage.removeItem("refresh_token");
+      router.push("/profile");
+    } catch (error) {
+      if (error instanceof ApiError) {
+        showError(error.detail || 'Не удалось создать аккаунт');
+      } else {
+        showError('Не удалось создать аккаунт. Попробуйте снова.');
+      }
+      resetCaptcha();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const runCaptchaChallenge = () => {
+    if (!turnstileWidgetId || typeof window === 'undefined') {
+      showError('Проверка капчи не готова, попробуйте еще раз');
+      return;
+    }
+    setIsCaptchaExecuting(true);
+    setPendingSubmit(true);
+    (window as Window & { turnstile?: { execute: (widgetId: string) => void } })
+      .turnstile
+      ?.execute(turnstileWidgetId);
+  };
+
+  useEffect(() => {
+    if (!pendingSubmit || !captchaToken || !isCaptchaVerified || isLoading) return;
+    setPendingSubmit(false);
+    void submitRegistration();
+  }, [pendingSubmit, captchaToken, isCaptchaVerified, isLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,40 +167,8 @@ export default function SignUp() {
       return;
     }
 
-    if (!captchaToken || !isCaptchaVerified) {
-      showError('Подтвердите, что вы не робот');
-      return;
-    }
-
-    setIsLoading(true);
-    setErrorMessage('');
-    try {
-      await apiJson<number>('/v1/auth/signup', {
-        method: 'POST',
-        body: {
-          surname: surname.trim() || null,
-          name: name.trim(),
-          middle_name: middleName.trim() || null,
-          phone: normalizePhone(phone),
-          email: email.trim(),
-          password,
-        },
-      });
-      setStep(2);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        showError(error.detail || 'Не удалось создать аккаунт');
-      } else {
-        showError('Не удалось создать аккаунт. Попробуйте снова.');
-      }
-      resetCaptcha();
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoToDashboard = () => {
-    router.push('/');
+    clearError();
+    runCaptchaChallenge();
   };
 
   return (
@@ -179,10 +209,9 @@ export default function SignUp() {
           <h1 className="text-3xl font-bold">Создаем аккаунт</h1>
         </div>
 
-        {step === 1 ? (
-          <Card className="glass-card border-0">
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
+        <Card className="glass-card border-0">
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                   <Label htmlFor="name">Имя</Label>
                   <Input
@@ -191,6 +220,7 @@ export default function SignUp() {
                     placeholder="Александр"
                     value={name}
                     onChange={(e) => {
+                      clearError();
                       setName(e.target.value);
                       if (captchaToken) {
                         resetCaptcha();
@@ -209,6 +239,7 @@ export default function SignUp() {
                       placeholder="Александров"
                       value={surname}
                       onChange={(e) => {
+                        clearError();
                         setSurname(e.target.value);
                         if (captchaToken) {
                           resetCaptcha();
@@ -225,6 +256,7 @@ export default function SignUp() {
                       placeholder="Александрович"
                       value={middleName}
                       onChange={(e) => {
+                        clearError();
                         setMiddleName(e.target.value);
                         if (captchaToken) {
                           resetCaptcha();
@@ -242,6 +274,7 @@ export default function SignUp() {
                     placeholder="+79991234567"
                     value={phone}
                     onChange={(e) => {
+                      clearError();
                       setPhone(e.target.value);
                       if (captchaToken) {
                         resetCaptcha();
@@ -259,6 +292,7 @@ export default function SignUp() {
                     placeholder="shipgo@example.com"
                     value={email}
                     onChange={(e) => {
+                      clearError();
                       setEmail(e.target.value);
                       if (captchaToken) {
                         resetCaptcha();
@@ -276,6 +310,7 @@ export default function SignUp() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => {
+                      clearError();
                       setPassword(e.target.value);
                       if (captchaToken) {
                         resetCaptcha();
@@ -295,20 +330,25 @@ export default function SignUp() {
                       sitekey={turnstileSiteKey}
                       theme="light"
                       size="flexible"
+                      execution="execute"
                       onLoad={(widgetId: string) => {
                         setTurnstileWidgetId(widgetId);
                       }}
                       onVerify={(token) => {
                         setCaptchaToken(token);
                         setIsCaptchaVerified(true);
+                        setIsCaptchaExecuting(false);
                       }}
                       onExpire={() => {
                         setCaptchaToken(null);
                         setIsCaptchaVerified(false);
+                        setIsCaptchaExecuting(false);
                       }}
                       onError={() => {
                         setCaptchaToken(null);
                         setIsCaptchaVerified(false);
+                        setIsCaptchaExecuting(false);
+                        setPendingSubmit(false);
                         showError('Проверка Cloudflare не прошла, попробуйте еще раз');
                       }}
                     />
@@ -319,7 +359,7 @@ export default function SignUp() {
                 <Button
                   type="submit"
                   className="w-full bg-w-first hover:bg-y-hover text-b-first"
-                  disabled={isLoading || !isCaptchaVerified || !isFormReady || !turnstileSiteKey}
+                  disabled={isLoading || isCaptchaExecuting || !isFormReady || !turnstileSiteKey}
                 >
                   {isLoading ? (
                     <>
@@ -330,47 +370,17 @@ export default function SignUp() {
                     'Создать аккаунт'
                   )}
                 </Button>
-              </form>
-            </CardContent>
-            <CardFooter className="flex justify-center">
-              <p className="text-sm text-w-first">
-                Уже есть аккаунт?{' '}
-                <Link href="/sign-in" className="text-y-first font-medium hover:underline hover:text-y-hover">
-                  Войти
-                </Link>
-              </p>
-            </CardFooter>
-          </Card>
-        ) : (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5 }}
-          >
-            <Card className="glass-card border-0">
-              <CardHeader className="text-center">
-                <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-2">
-                  <CheckCircle2 className="w-6 h-6 text-green-600" />
-                </div>
-                <CardTitle>Аккаунт успешно создан!</CardTitle>
-              </CardHeader>
-              <CardContent className="text-center">
-                <p className="text-slate-600 mb-6">
-                  Мы прислали код авторизации на вашу почту <strong>{email}</strong>. Подтвердите авторизацию для перехода в ваш аккаунт.
-                </p>
-                <Button
-                  onClick={handleGoToDashboard}
-                  className="w-full bg-black hover:bg-black/80 text-white"
-                >
-                  Вернуться на главную страницу
-                </Button>
-              </CardContent>
-              <CardFooter className="text-center text-xs text-slate-500">
-                You can also check your email for a welcome message with next steps.
-              </CardFooter>
-            </Card>
-          </motion.div>
-        )}
+            </form>
+          </CardContent>
+          <CardFooter className="flex justify-center">
+            <p className="text-sm text-w-first">
+              Уже есть аккаунт?{' '}
+              <Link href="/sign-in" className="text-y-first font-medium hover:underline hover:text-y-hover">
+                Войти
+              </Link>
+            </p>
+          </CardFooter>
+        </Card>
       </motion.div>
     </div>
   );
