@@ -1,28 +1,85 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import Turnstile from 'react-turnstile';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Label } from '@/ui/label';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/ui/card';
 import { Loader2, CheckCircle2, CircleChevronLeft } from 'lucide-react';
-import { toast } from 'sonner';
+import { ApiError, apiJson } from '@/lib/apiClient';
 
 
 export default function SignUp() {
+  const router = useRouter();
+  const [surname, setSurname] = useState('');
   const [name, setName] = useState('');
+  const [middleName, setMiddleName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const [step, setStep] = useState(1);
   const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
-  const isFormReady = Boolean(name && email && password.length >= 8);
+
+  useEffect(() => {
+    if (!errorMessage) return;
+    const timeoutId = window.setTimeout(() => {
+      setErrorMessage('');
+    }, 4000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [errorMessage]);
+
+  const showError = (message: string) => {
+    setErrorMessage(message);
+  };
+
+  const validateFields = (): string | null => {
+    const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName) return 'Заполните имя (минимум 1 символ)';
+
+    const phoneLike = /^\+?[0-9()\-\s]+$/.test(trimmedPhone);
+    const phoneDigits = trimmedPhone.replace(/\D/g, '');
+    if (!trimmedPhone) return 'Заполните номер телефона';
+    if (!phoneLike || phoneDigits.length < 10 || phoneDigits.length > 15) {
+      return 'Введите корректный номер телефона';
+    }
+
+    const emailLike = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
+    if (!trimmedEmail) return 'Email не должен быть пустым';
+    if (!emailLike) return 'Введите корректный email';
+
+    if (password.length < 8) return 'Пароль должен быть длиной минимум 8 символов';
+    if (!/\d/.test(password)) return 'Пароль должен содержать хотя бы 1 цифру';
+
+    return null;
+  };
+
+  const normalizePhone = (rawPhone: string): string => {
+    const digits = rawPhone.replace(/\D/g, '');
+    if (digits.length === 11 && digits.startsWith('8')) {
+      return `+7${digits.slice(1)}`;
+    }
+    if (digits.length === 11 && digits.startsWith('7')) {
+      return `+${digits}`;
+    }
+    return `+${digits}`;
+  };
+
+  const isFormReady = useMemo(() => validateFields() === null, [surname, name, middleName, phone, email, password]);
 
   const resetCaptcha = () => {
     setCaptchaToken(null);
@@ -37,40 +94,60 @@ export default function SignUp() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!name || !email || !password) {
-      toast.error('Пожалуйста, заполните все поля');
-      return;
-    }
-
-    if (password.length < 8) {
-      toast.error('Пароль должен от 8 символов');
+    const validationError = validateFields();
+    if (validationError) {
+      showError(validationError);
       return;
     }
 
     if (!turnstileSiteKey) {
-      toast.error('Не настроен ключ Turnstile');
+      showError('Не настроен ключ Turnstile');
       return;
     }
 
     if (!captchaToken || !isCaptchaVerified) {
-      toast.error('Подтвердите, что вы не робот');
+      showError('Подтвердите, что вы не робот');
       return;
     }
 
     setIsLoading(true);
-
-    setTimeout(() => {
-      setIsLoading(false);
+    setErrorMessage('');
+    try {
+      await apiJson<number>('/v1/auth/signup', {
+        method: 'POST',
+        body: {
+          surname: surname.trim() || null,
+          name: name.trim(),
+          middle_name: middleName.trim() || null,
+          phone: normalizePhone(phone),
+          email: email.trim(),
+          password,
+        },
+      });
       setStep(2);
-    }, 1500);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        showError(error.detail || 'Не удалось создать аккаунт');
+      } else {
+        showError('Не удалось создать аккаунт. Попробуйте снова.');
+      }
+      resetCaptcha();
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleGoToDashboard = () => {
-    toast.success('Аккаунт успешно создан!');
+    router.push('/');
   };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4">
+      {errorMessage && (
+        <div className="fixed top-4 left-1/2 z-20 -translate-x-1/2 rounded-md bg-red-500 px-4 py-2 text-sm text-white shadow-lg">
+          {errorMessage}
+        </div>
+      )}
       <div className="absolute top-40 left-[20%] w-96 h-96 bg-purple-200 rounded-full blur-3xl opacity-20 animate-pulse-gentle" />
       <div className="absolute bottom-40 right-[30%] w-64 h-64 bg-blue-200 rounded-full blur-3xl opacity-20 animate-pulse-gentle" />
 
@@ -106,15 +183,66 @@ export default function SignUp() {
           <Card className="glass-card border-0">
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">ФИО</Label>
+              <div className="space-y-2">
+                  <Label htmlFor="name">Имя</Label>
                   <Input
                     id="name"
                     type="text"
-                    placeholder="Александров Александр Александрович"
+                    placeholder="Александр"
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
+                      if (captchaToken) {
+                        resetCaptcha();
+                      }
+                    }}
+                    className="bg-w-second/20 focus:ring-y-hover"
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="surname">Фамилия (необязательно)</Label>
+                    <Input
+                      id="surname"
+                      type="text"
+                      placeholder="Александров"
+                      value={surname}
+                      onChange={(e) => {
+                        setSurname(e.target.value);
+                        if (captchaToken) {
+                          resetCaptcha();
+                        }
+                      }}
+                      className="bg-w-second/20 focus:ring-y-hover"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="middleName">Отчество (необязательно)</Label>
+                    <Input
+                      id="middleName"
+                      type="text"
+                      placeholder="Александрович"
+                      value={middleName}
+                      onChange={(e) => {
+                        setMiddleName(e.target.value);
+                        if (captchaToken) {
+                          resetCaptcha();
+                        }
+                      }}
+                      className="bg-w-second/20 focus:ring-y-hover"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="phone">Номер телефона</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="+79991234567"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
                       if (captchaToken) {
                         resetCaptcha();
                       }
@@ -157,7 +285,7 @@ export default function SignUp() {
                     required
                     minLength={8}
                   />
-                  <p className="text-xs text-w-second">Пароль должен содержать минимум 8 символов и цифры</p>
+                  <p className="text-xs text-w-second">Пароль должен содержать минимум 8 символов и хотя бы 1 цифру</p>
                 </div>
                 <div className="space-y-2">
                   {!turnstileSiteKey ? (
@@ -181,11 +309,11 @@ export default function SignUp() {
                       onError={() => {
                         setCaptchaToken(null);
                         setIsCaptchaVerified(false);
-                        toast.error('Проверка Cloudflare не прошла, попробуйте еще раз');
+                        showError('Проверка Cloudflare не прошла, попробуйте еще раз');
                       }}
                     />
                   ) : (
-                    <p className="text-xs text-w-second">Заполните ФИО, Email и пароль, чтобы запустить автоматическую проверку.</p>
+                    <p className="text-xs text-w-second">Сначала заполните корректно ФИО, телефон, email и пароль.</p>
                   )}
                 </div>
                 <Button

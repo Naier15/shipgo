@@ -1,5 +1,5 @@
 from internal.auth.dto import SessionU, SessionC, SessionInternalR, UserC
-from internal.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
+from internal.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
 from internal.domain.auth import extract_refresh_subject, has_active_session
 from internal.interfaces.auth import (
     ClockInterface,
@@ -9,6 +9,16 @@ from internal.interfaces.auth import (
     UserRepoInterface,
 )
 from internal.interfaces.common import UnitOfWorkInterface
+from pkg.utils import format_phone
+
+
+def _normalize_phone(phone: str | None) -> str | None:
+    if phone is None:
+        return None
+    try:
+        return format_phone(phone)
+    except ValueError as exc:
+        raise ValidationError("Invalid phone number") from exc
 
 
 async def signup(
@@ -17,16 +27,18 @@ async def signup(
     hasher: PasswordHasherInterface,
     uow: UnitOfWorkInterface,
 ) -> int:
+    normalized_phone = _normalize_phone(payload.phone)
+
     if payload.email and await users.get_by_email(payload.email):
         raise ConflictError("Email already registered")
-    if payload.phone and await users.get_by_phone(payload.phone):
+    if normalized_phone and await users.get_by_phone(normalized_phone):
         raise ConflictError("Phone already registered")
 
     new_user = await users.create(
         surname=payload.surname,
         name=payload.name,
         middle_name=payload.middle_name,
-        phone=payload.phone,
+        phone=normalized_phone,
         email=payload.email,
         password=hasher.hash_password(payload.password),
     )
@@ -43,8 +55,10 @@ async def signin(
     hasher: PasswordHasherInterface,
     uow: UnitOfWorkInterface,
 ) -> SessionInternalR:
-    if payload.phone:
-        user = await users.get_by_phone(payload.phone)
+    normalized_phone = _normalize_phone(payload.phone)
+
+    if normalized_phone:
+        user = await users.get_by_phone(normalized_phone)
     elif payload.email:
         user = await users.get_by_email(payload.email)
     else:
