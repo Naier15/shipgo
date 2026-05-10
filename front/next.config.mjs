@@ -8,6 +8,9 @@ loadEnvConfig(path.join(projectRoot, "configs"));
 const nextConfig = {
   reactCompiler: true,
   cacheComponents: true,
+  env: {
+    TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? "",
+  },
   allowedDevOrigins: [
     "localhost",
     "127.0.0.1",

@@ -26,7 +26,7 @@ export default function SignIn() {
   const [isCaptchaExecuting, setIsCaptchaExecuting] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(false);
   const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
-  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+  const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? "";
   const router = useRouter();
 
   const isFormReady = useMemo(() => {
@@ -204,7 +204,7 @@ export default function SignIn() {
               </div>
               <div className="space-y-2">
                 {!turnstileSiteKey ? (
-                  <p className="text-xs text-red-500">Добавьте `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, чтобы включить проверку.</p>
+                  <p className="text-xs text-red-500">Добавьте `TURNSTILE_SITE_KEY`, чтобы включить проверку.</p>
                 ) : isFormReady ? (
                   <Turnstile
                     sitekey={turnstileSiteKey}

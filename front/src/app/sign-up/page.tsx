@@ -28,7 +28,7 @@ export default function SignUp() {
   const [pendingSubmit, setPendingSubmit] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
-  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
+  const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? '';
 
   useEffect(() => {
     if (!errorMessage) return;
@@ -324,7 +324,7 @@ export default function SignUp() {
                 </div>
                 <div className="space-y-2">
                   {!turnstileSiteKey ? (
-                    <p className="text-xs text-red-500">Добавьте `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, чтобы включить проверку.</p>
+                    <p className="text-xs text-red-500">Добавьте `TURNSTILE_SITE_KEY`, чтобы включить проверку.</p>
                   ) : isFormReady ? (
                     <Turnstile
                       sitekey={turnstileSiteKey}

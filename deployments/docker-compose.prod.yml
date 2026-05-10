@@ -50,7 +50,7 @@ services:
       target: prod
       args:
         SERVER_URL: ${SERVER_URL:-http://localhost:8000}
-        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+        TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
     labels:
       - traefik.enable=true
       - traefik.http.routers.front.rule=Host(`shipgo.ru`)
