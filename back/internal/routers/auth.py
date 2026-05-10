@@ -6,8 +6,16 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.di import get_clock, get_password_hasher, get_session_repo, get_token_service, get_user_repo
+from internal.di import (
+    get_clock,
+    get_password_hasher,
+    get_session_repo,
+    get_supplier_repo,
+    get_token_service,
+    get_user_repo,
+)
 from internal.interfaces.auth import ClockInterface, PasswordHasherInterface, SessionRepoInterface, TokenServiceInterface, UserRepoInterface
+from internal.interfaces.suppliers import SupplierRepoInterface
 from pkg.postgres import get_session
 from internal.auth.dto import SessionU, SessionC, SessionR, UserC
 from internal.auth.usecases import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
@@ -171,6 +179,7 @@ async def signup_(
     payload: UserC,
     request: Request,
     users: UserRepoInterface = Depends(get_user_repo),
+    suppliers: SupplierRepoInterface = Depends(get_supplier_repo),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> int:
@@ -183,6 +192,7 @@ async def signup_(
     return await signup(
         payload=payload,
         users=users,
+        suppliers=suppliers,
         hasher=hasher,
         uow=session,
     )

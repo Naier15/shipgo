@@ -3,8 +3,9 @@ import logging
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.di import get_search_service, get_service_repo
+from internal.di import get_search_service, get_service_repo, get_supplier_repo
 from internal.interfaces.services import SearchInterface, ServiceRepoInterface
+from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.middleware.auth import require_access_token, require_current_user_id
 from internal.usecases.services import archive_service, create_service, get_service, get_services, search_services, update_service
 from pkg.postgres import get_session
@@ -63,10 +64,18 @@ async def create_services_(
     service: ServiceC,
     repo: ServiceRepoInterface = Depends(get_service_repo),
     search: SearchInterface = Depends(get_search_service),
+    suppliers: SupplierRepoInterface = Depends(get_supplier_repo),
     session: AsyncSession = Depends(get_session),
-    _: dict = Depends(require_access_token),
+    current_user_id: int = Depends(require_current_user_id),
 ) -> int:
-    return await create_service(service, repo, search, session)
+    return await create_service(
+        service,
+        repo,
+        search,
+        session,
+        user_id=current_user_id,
+        suppliers=suppliers,
+    )
 
 
 @router_v1.put("", response_model=int, status_code=status.HTTP_202_ACCEPTED)

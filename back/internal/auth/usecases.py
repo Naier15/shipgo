@@ -8,6 +8,8 @@ from internal.interfaces.auth import (
     TokenServiceInterface,
     UserRepoInterface,
 )
+from internal.interfaces.suppliers import SupplierRepoInterface
+from internal.usecases.suppliers import create_stub_supplier_for_user
 from internal.interfaces.common import UnitOfWorkInterface
 from pkg.utils import format_phone
 
@@ -24,6 +26,7 @@ def _normalize_phone(phone: str | None) -> str | None:
 async def signup(
     payload: UserC,
     users: UserRepoInterface,
+    suppliers: SupplierRepoInterface,
     hasher: PasswordHasherInterface,
     uow: UnitOfWorkInterface,
 ) -> int:
@@ -42,6 +45,8 @@ async def signup(
         email=payload.email,
         password=hasher.hash_password(payload.password),
     )
+
+    await create_stub_supplier_for_user(repo=suppliers, user_id=new_user.id)
 
     await uow.commit()
     return new_user.id

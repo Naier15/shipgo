@@ -30,17 +30,23 @@ async def test_create_service_happy_path(session, elastic):
     mock_service = make_service(id=5)
     repo = AsyncMock()
     repo.create = AsyncMock(return_value=mock_service)
+    suppliers = AsyncMock()
+    suppliers.get_by_user_id = AsyncMock(return_value=MagicMock(id=1))
     search = AsyncMock()
     search.index_service = AsyncMock()
 
     result = await create_service(
-        ServiceC(title="Title", description="Desc", supplier_id=1, category_id=1),
+        ServiceC(title="Title", description="Desc", category_id=1),
         repo,
         search,
         session,
+        user_id=10,
+        suppliers=suppliers,
     )
 
     assert result == 5
+    suppliers.get_by_user_id.assert_awaited_once_with(10)
+    repo.create.assert_awaited_once()
     search.index_service.assert_awaited_once_with(5, "Title", "Desc")
     session.commit.assert_awaited_once()
 
@@ -50,16 +56,20 @@ async def test_create_service_db_commit_fails_rollback_elastic(session, elastic)
     session.commit.side_effect = Exception("db error")
     repo = AsyncMock()
     repo.create = AsyncMock(return_value=mock_service)
+    suppliers = AsyncMock()
+    suppliers.get_by_user_id = AsyncMock(return_value=MagicMock(id=1))
     search = AsyncMock()
     search.index_service = AsyncMock()
     search.delete_service = AsyncMock()
 
     with pytest.raises(Exception, match="db error"):
         await create_service(
-            ServiceC(title="T", supplier_id=1, category_id=1),
+            ServiceC(title="T", category_id=1),
             repo,
             search,
             session,
+            user_id=10,
+            suppliers=suppliers,
         )
 
     search.delete_service.assert_awaited_once_with(3)

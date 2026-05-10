@@ -6,9 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from internal.di import get_supplier_repo
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.middleware.auth import require_current_user_id
-from internal.usecases.suppliers import create_supplier, update_supplier
+from internal.usecases.suppliers import create_supplier, get_my_supplier, update_supplier
 from pkg.postgres import get_session
-from internal.dto.supplier import SupplierC, SupplierU
+from internal.dto.supplier import SupplierC, SupplierR, SupplierU
 
 
 logger = logging.getLogger(__name__)
@@ -17,6 +17,14 @@ router_v1 = APIRouter(
     prefix="/v1/suppliers",
     tags=["Suppliers"],
 )
+
+
+@router_v1.get("/me", response_model=SupplierR, status_code=status.HTTP_200_OK)
+async def get_my_supplier_(
+    repo: SupplierRepoInterface = Depends(get_supplier_repo),
+    user_id: int = Depends(require_current_user_id),
+) -> SupplierR:
+    return await get_my_supplier(user_id=user_id, repo=repo)
 
 
 @router_v1.post("", response_model=int, status_code=status.HTTP_201_CREATED)

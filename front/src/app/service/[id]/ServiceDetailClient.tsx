@@ -23,7 +23,7 @@ const NEW_SERVICE_PLACEHOLDER: Service = {
     title: "",
     inn: 0,
     phone: "",
-    created_by_user_id: 0,
+    user_id: 0,
   },
   category: {
     id: 0,
@@ -117,7 +117,7 @@ export default function ServiceDetailClient() {
       return;
     }
 
-    const ownerUserId = data.supplier.created_by_user_id;
+    const ownerUserId = data.supplier.user_id;
     const belongsToCurrentUser = ownerUserId != null
       ? ownerUserId === tokenUserId
       : data.supplier.id === tokenUserId;

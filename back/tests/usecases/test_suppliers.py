@@ -6,10 +6,10 @@ from internal.dto.supplier import SupplierC, SupplierU
 from internal.usecases.suppliers import create_supplier, update_supplier
 
 
-def make_supplier(id=1, created_by_user_id=10, phone=None):
+def make_supplier(id=1, user_id=10, phone=None):
     s = MagicMock()
     s.id = id
-    s.created_by_user_id = created_by_user_id
+    s.user_id = user_id
     s.phone = phone
     return s
 
@@ -29,7 +29,7 @@ async def test_create_supplier_formats_phone_and_sets_user_id(session):
     assert result == 1
     mock_fmt.assert_called_once_with("89991234567")
     call_kwargs = repo.create.call_args.kwargs
-    assert call_kwargs["created_by_user_id"] == 10
+    assert call_kwargs["user_id"] == 10
     assert call_kwargs["phone"] == "+79991234567"
     session.commit.assert_awaited_once()
 
@@ -49,8 +49,8 @@ async def test_create_supplier_none_phone_passed_through(session):
 
 @pytest.mark.parametrize("get_result,call_user_id,expected_exception", [
     (None, 1, NotFoundError),                                    # not found
-    (make_supplier(id=1, created_by_user_id=10), 99, ForbiddenError),  # wrong owner
-    (make_supplier(id=1, created_by_user_id=None), 1, ForbiddenError), # no owner
+    (make_supplier(id=1, user_id=10), 99, ForbiddenError),  # wrong owner
+    (make_supplier(id=1, user_id=None), 1, ForbiddenError), # no owner
 ])
 async def test_update_supplier_auth_errors(session, get_result, call_user_id, expected_exception):
     repo = AsyncMock()
@@ -61,8 +61,8 @@ async def test_update_supplier_auth_errors(session, get_result, call_user_id, ex
 
 async def test_update_supplier_happy_path(session):
     repo = AsyncMock()
-    repo.get = AsyncMock(return_value=make_supplier(id=1, created_by_user_id=10))
-    repo.update = AsyncMock(return_value=make_supplier(id=1, created_by_user_id=10))
+    repo.get = AsyncMock(return_value=make_supplier(id=1, user_id=10))
+    repo.update = AsyncMock(return_value=make_supplier(id=1, user_id=10))
     with patch("internal.usecases.suppliers.normalize_phone", return_value="+79990000000"):
         result = await update_supplier(
             1, SupplierU(title="New Name", phone="89990000000"), repo, session, user_id=10,
@@ -74,7 +74,7 @@ async def test_update_supplier_happy_path(session):
 
 async def test_update_supplier_formats_phone_on_update(session):
     repo = AsyncMock()
-    repo.get = AsyncMock(return_value=make_supplier(id=1, created_by_user_id=5))
+    repo.get = AsyncMock(return_value=make_supplier(id=1, user_id=5))
     repo.update = AsyncMock(return_value=make_supplier(id=1))
     with patch("internal.usecases.suppliers.normalize_phone", return_value="+71112223333") as mock_fmt:
         await update_supplier(1, SupplierU(phone="81112223333"), repo, session, user_id=5)

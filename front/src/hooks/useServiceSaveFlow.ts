@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiJson, toApiError } from "@/lib/apiClient";
-import { decodeJwtPayload } from "@/lib/authTokens";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import type { DocumentChangeQueueItem } from "@/store/serviceEditorStore";
 
@@ -59,8 +58,7 @@ export function useServiceSaveFlow({
     }) => {
       const accessToken = localStorage.getItem("access_token");
       if (isNewService) {
-        const supplierId = Number(decodeJwtPayload(accessToken ?? "")?.sub);
-        if (!Number.isInteger(supplierId) || supplierId <= 0 || categoryId <= 0) {
+        if (!accessToken || categoryId <= 0) {
           throw new Error("Произошла ошибка");
         }
 
@@ -70,7 +68,6 @@ export function useServiceSaveFlow({
           body: {
             title: title.trim() || "Новая услуга",
             description,
-            supplier_id: supplierId,
             category_id: categoryId,
           },
         });

@@ -15,7 +15,7 @@ class Supplier(Base):
         nullable=False,
         default=lambda: datetime.datetime.now(datetime.timezone.utc),
     )
-    created_by_user_id = Column(Integer, ForeignKey("user.id"), nullable=True)
+    user_id = Column(Integer, ForeignKey("user.id"), nullable=True)
     title = Column(String(255), nullable=False)
     inn = Column(String(12), nullable=True)
     kpp = Column(String(9), nullable=True)
@@ -29,4 +29,4 @@ class Supplier(Base):
     director = Column(String(255), nullable=True)
 
     services = relationship("Service", back_populates="supplier")
-    created_by_user = relationship("User", back_populates="supplier")
+    user = relationship("User", back_populates="supplier")

@@ -15,7 +15,7 @@ export type Document = {
   
   export type Supplier = {
     id: number;
-    created_by_user_id?: number | null;
+    user_id?: number | null;
     title: string;
     inn: string | number;
     kpp?: string | null;

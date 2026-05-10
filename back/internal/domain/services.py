@@ -10,5 +10,5 @@ def resolve_filter_category_ids(
     return None
 
 
-def can_archive_service(*, created_by_user_id: int | None, user_id: int) -> bool:
-    return created_by_user_id is not None and created_by_user_id == user_id
+def can_archive_service(*, supplier_user_id: int | None, user_id: int) -> bool:
+    return supplier_user_id is not None and supplier_user_id == user_id

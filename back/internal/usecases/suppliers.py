@@ -2,11 +2,34 @@ import logging
 
 from internal.core.errors import ForbiddenError, NotFoundError
 from internal.domain.suppliers import is_owner, normalize_phone
-from internal.dto.supplier import SupplierC, SupplierU
+from internal.dto.supplier import SupplierC, SupplierR, SupplierU
 from internal.interfaces.common import UnitOfWorkInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 
 logger = logging.getLogger(__name__)
+
+
+async def get_my_supplier(
+    *,
+    user_id: int,
+    repo: SupplierRepoInterface,
+) -> SupplierR:
+    row = await repo.get_by_user_id(user_id)
+    if row is None:
+        raise NotFoundError("Supplier profile not found")
+    return SupplierR.model_validate(row)
+
+
+async def create_stub_supplier_for_user(
+    *,
+    repo: SupplierRepoInterface,
+    user_id: int,
+) -> None:
+    """Черновик профиля поставщика при регистрации: только user_id и дефолты БД."""
+    await repo.create(
+        user_id=user_id,
+        title="",
+    )
 
 
 async def create_supplier(
@@ -18,7 +41,7 @@ async def create_supplier(
 ) -> int:
     payload.phone = normalize_phone(payload.phone)
     supplier = await repo.create(
-        created_by_user_id=user_id,
+        user_id=user_id,
         **payload.model_dump(),
     )
     await uow.commit()
@@ -36,7 +59,7 @@ async def update_supplier(
     supplier = await repo.get(supplier_id)
     if supplier is None:
         raise NotFoundError("Supplier not found")
-    if not is_owner(created_by_user_id=supplier.created_by_user_id, user_id=user_id):
+    if not is_owner(supplier_user_id=supplier.user_id, user_id=user_id):
         raise ForbiddenError("You can only update supplier you created")
     payload.phone = normalize_phone(payload.phone)
     updated = await repo.update(

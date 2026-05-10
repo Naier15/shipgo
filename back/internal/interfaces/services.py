@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import Protocol
 
 class SupplierViewInterface(Protocol):
-    created_by_user_id: int | None
+    user_id: int | None
 
 
 class ServiceEntityInterface(Protocol):

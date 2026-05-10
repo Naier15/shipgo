@@ -21,7 +21,6 @@ class ServiceR(BaseTable):
 class ServiceC(BaseTable):
     title: str
     description: str | None = None
-    supplier_id: int
     category_id: int
 
 

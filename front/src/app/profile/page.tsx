@@ -79,7 +79,13 @@ const ProfilePage = () => {
     queryKey: ["services", "mine", authUserId],
     queryFn: async () => {
       try {
-        return await apiJson<Service[]>(`/v1/services?supplier_id=${authUserId}`);
+        const supplier = await apiJson<{ id: number }>(`/v1/suppliers/me`, {
+          method: "GET",
+          accessToken: accessToken ?? undefined,
+        });
+        return await apiJson<Service[]>(`/v1/services?supplier_id=${supplier.id}`, {
+          accessToken: accessToken ?? undefined,
+        });
       } catch (error) {
         const apiError = toApiError(error);
         if (apiError.status === 401 || apiError.status === 403) {
@@ -89,7 +95,7 @@ const ProfilePage = () => {
         throw error;
       }
     },
-    enabled: authUserId !== null,
+    enabled: authUserId !== null && Boolean(accessToken),
     retry: 1,
   });
 

@@ -14,3 +14,12 @@ class Supplier(BaseCRUD[SupplierModel]):
             select(SupplierModel).where(SupplierModel.title == title)
         )
         return result.scalar_one_or_none()
+
+    async def get_by_user_id(self, user_id: int) -> SupplierModel | None:
+        result = await self.session.execute(
+            select(SupplierModel)
+            .where(SupplierModel.user_id == user_id)
+            .order_by(SupplierModel.id.asc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()

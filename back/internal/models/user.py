@@ -18,4 +18,4 @@ class User(Base):
     password = Column(String(255), nullable=True)
 
     sessions = relationship("Session", back_populates="user")
-    supplier = relationship("Supplier", back_populates="created_by_user")
+    supplier = relationship("Supplier", back_populates="user")

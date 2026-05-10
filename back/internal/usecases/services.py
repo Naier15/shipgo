@@ -9,6 +9,7 @@ from internal.interfaces.services import (
     SearchInterface,
     ServiceRepoInterface,
 )
+from internal.interfaces.suppliers import SupplierRepoInterface
 
 
 logger = logging.getLogger(__name__)
@@ -47,8 +48,18 @@ async def create_service(
     repo: ServiceRepoInterface,
     search: SearchInterface,
     uow: UnitOfWorkInterface,
+    *,
+    user_id: int,
+    suppliers: SupplierRepoInterface,
 ) -> int:
-    service = await repo.create(**payload.model_dump())
+    supplier = await suppliers.get_by_user_id(user_id)
+    if supplier is None:
+        raise NotFoundError("Supplier profile not found")
+
+    service = await repo.create(
+        **payload.model_dump(),
+        supplier_id=supplier.id,
+    )
     await search.index_service(service.id, service.title, service.description)
     try:
         await uow.commit()
@@ -116,7 +127,7 @@ async def archive_service(
     if service is None:
         raise NotFoundError("Service not found")
     if not can_archive_service(
-        created_by_user_id=service.supplier.created_by_user_id,
+        supplier_user_id=service.supplier.user_id,
         user_id=user_id,
     ):
         raise ForbiddenError("You can only archive your own service")
