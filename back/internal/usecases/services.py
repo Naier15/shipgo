@@ -10,6 +10,7 @@ from internal.interfaces.services import (
     ServiceRepoInterface,
 )
 from internal.interfaces.suppliers import SupplierRepoInterface
+from internal.usecases.suppliers import ensure_supplier_for_user
 
 
 logger = logging.getLogger(__name__)
@@ -52,9 +53,7 @@ async def create_service(
     user_id: int,
     suppliers: SupplierRepoInterface,
 ) -> int:
-    supplier = await suppliers.get_by_user_id(user_id)
-    if supplier is None:
-        raise NotFoundError("Supplier profile not found")
+    supplier = await ensure_supplier_for_user(repo=suppliers, user_id=user_id)
 
     service = await repo.create(
         **payload.model_dump(),

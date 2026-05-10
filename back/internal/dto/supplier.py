@@ -17,6 +17,7 @@ class SupplierR(BaseTable):
     address: str | None = None
     phone: str | None = None
     director: str | None = None
+    comment: str | None = None
 
 
 class SupplierC(BaseTable):
@@ -31,6 +32,7 @@ class SupplierC(BaseTable):
     address: str | None = None
     phone: str | None = None
     director: str | None = None
+    comment: str | None = None
 
 
 class SupplierU(BaseTable):
@@ -45,3 +47,4 @@ class SupplierU(BaseTable):
     address: str | None = None
     phone: str | None = None
     director: str | None = None
+    comment: str | None = None

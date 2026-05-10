@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { supplierValuesToUpdateBody } from "@/components/supplierFields";
+import type { SupplierFieldValues } from "@/components/supplierFields";
 import { apiJson, toApiError } from "@/lib/apiClient";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import type { DocumentChangeQueueItem } from "@/store/serviceEditorStore";
@@ -19,6 +21,9 @@ type SaveChangesArgs = {
   description: string;
   categoryId: number;
   documentChanges: DocumentChangeQueueItem[];
+  /** id строки supplier; 0 — взять из GET /v1/suppliers/me */
+  supplierRecordId: number;
+  supplierSnapshot: SupplierFieldValues;
 };
 
 type UseServiceSaveFlowOptions = {
@@ -55,10 +60,27 @@ export function useServiceSaveFlow({
       description,
       categoryId,
       documentChanges,
+      supplierRecordId,
+      supplierSnapshot,
     }) => {
       const accessToken = localStorage.getItem("access_token");
+      if (!accessToken) {
+        throw new Error("Произошла ошибка");
+      }
+
+      const supplierId =
+        supplierRecordId > 0
+          ? supplierRecordId
+          : (await apiJson<{ id: number }>("/v1/suppliers/me", { method: "GET", accessToken })).id;
+
+      await apiJson<number>(`/v1/suppliers/${supplierId}`, {
+        method: "PUT",
+        accessToken,
+        body: supplierValuesToUpdateBody(supplierSnapshot),
+      });
+
       if (isNewService) {
-        if (!accessToken || categoryId <= 0) {
+        if (categoryId <= 0) {
           throw new Error("Произошла ошибка");
         }
 

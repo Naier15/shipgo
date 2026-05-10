@@ -24,6 +24,7 @@ const NEW_SERVICE_PLACEHOLDER: Service = {
     inn: 0,
     phone: "",
     user_id: 0,
+    comment: "",
   },
   category: {
     id: 0,

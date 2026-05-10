@@ -23,6 +23,7 @@ export type Supplier = {
   address?: string | null;
   phone: string;
   director?: string | null;
+  comment?: string | null;
 }
 
 export type Category = {

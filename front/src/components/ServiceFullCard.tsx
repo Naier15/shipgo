@@ -50,6 +50,7 @@ const ServiceFullCard = (
     address: String(source.address ?? ""),
     phone: String(source.phone ?? ""),
     director: String(source.director ?? ""),
+    comment: String(source.comment ?? ""),
   });
 
   const buildVisibleSupplierFields = (values: SupplierFieldValues): SupplierFieldKey[] =>
@@ -269,6 +270,8 @@ const ServiceFullCard = (
       description,
       categoryId: category.id,
       documentChanges,
+      supplierRecordId: service.supplier.id,
+      supplierSnapshot: supplierValues,
     });
   }, [
     category.id,
@@ -279,6 +282,8 @@ const ServiceFullCard = (
     onSaveStateChange,
     saveChanges,
     service.id,
+    service.supplier.id,
+    supplierValues,
     title,
   ]);
 

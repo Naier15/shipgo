@@ -9,14 +9,23 @@ from internal.interfaces.suppliers import SupplierRepoInterface
 logger = logging.getLogger(__name__)
 
 
+async def ensure_supplier_for_user(
+    *,
+    repo: SupplierRepoInterface,
+    user_id: int,
+):
+    row = await repo.get_by_user_id(user_id)
+    if row is not None:
+        return row
+    return await repo.create(user_id=user_id, title="")
+
+
 async def get_my_supplier(
     *,
     user_id: int,
     repo: SupplierRepoInterface,
 ) -> SupplierR:
-    row = await repo.get_by_user_id(user_id)
-    if row is None:
-        raise NotFoundError("Supplier profile not found")
+    row = await ensure_supplier_for_user(repo=repo, user_id=user_id)
     return SupplierR.model_validate(row)
 
 
@@ -25,11 +34,8 @@ async def create_stub_supplier_for_user(
     repo: SupplierRepoInterface,
     user_id: int,
 ) -> None:
-    """Черновик профиля поставщика при регистрации: только user_id и дефолты БД."""
-    await repo.create(
-        user_id=user_id,
-        title="",
-    )
+    """Черновик профиля поставщика при регистрации."""
+    await ensure_supplier_for_user(repo=repo, user_id=user_id)
 
 
 async def create_supplier(
