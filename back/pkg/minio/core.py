@@ -97,6 +97,32 @@ class Minio:
             "content_type": file.content_type or "",
         }
 
+    async def put_object(
+        self,
+        *,
+        bucket: str,
+        key: str,
+        body: bytes,
+        content_type: str | None = None,
+    ) -> dict[str, str | int]:
+        """Загрузка произвольного объекта по bucket и ключу (без префикса service_id)."""
+        session = self._session
+        if session is None:
+            raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
+        async with session.client(**self._client_kwargs()) as s3:
+            await s3.put_object(
+                Bucket=bucket,
+                Key=key,
+                Body=body,
+                ContentType=content_type or "application/octet-stream",
+            )
+        return {
+            "status": "ok",
+            "storage_path": f"{bucket}/{key}",
+            "size": len(body),
+            "content_type": content_type or "",
+        }
+
     async def delete_object(self, bucket: str, object_name: str) -> None:
         session = self._session
         if session is None:

@@ -20,6 +20,7 @@ def make_doc(id=1, service_id=10, storage_path="services/10/abc_report.pdf"):
     d = MagicMock()
     d.id = id
     d.service_id = service_id
+    d.feedback_id = None
     d.storage_path = storage_path
     return d
 

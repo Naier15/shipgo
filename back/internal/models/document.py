@@ -1,6 +1,6 @@
 import datetime
 
-from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Integer, String, Boolean
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
 from .base import Base
@@ -8,10 +8,19 @@ from .base import Base
 
 class Document(Base):
     __tablename__ = "document"
+    __table_args__ = (
+        CheckConstraint(
+            "(service_id IS NOT NULL AND feedback_id IS NULL) OR "
+            "(service_id IS NULL AND feedback_id IS NOT NULL)",
+            name="ck_document_service_xor_feedback",
+        ),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    service_id = Column(Integer, ForeignKey("service.id"), nullable=False)
+    service_id = Column(Integer, ForeignKey("service.id"), nullable=True, index=True)
     service = relationship("Service", back_populates="documents")
+    feedback_id = Column(Integer, ForeignKey("feedback.id"), nullable=True, index=True)
+    feedback = relationship("Feedback", back_populates="documents")
     title = Column(String(255), nullable=False)
     type = Column(String(16), nullable=False)
     size = Column(BigInteger, nullable=False)

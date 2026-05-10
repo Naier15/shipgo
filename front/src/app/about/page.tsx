@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import AddDocumentModal from "@/components/AddDocumentModal";
-import { FileImage, FilePlus2, FileText, X } from "lucide-react";
+import { apiRequest, toApiError } from "@/lib/apiClient";
+import { FileImage, FilePlus2, FileText, Loader2, X } from "lucide-react";
 
 const ADMIN_EMAIL = "shipgo@mail.ru";
 
@@ -33,6 +34,9 @@ export default function AboutPage() {
   const [newDocTitle, setNewDocTitle] = useState("");
   const [newDocFile, setNewDocFile] = useState<File | null>(null);
   const [newDocPrimary, setNewDocPrimary] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [submitSuccess, setSubmitSuccess] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 10);
@@ -82,17 +86,40 @@ export default function AboutPage() {
     setAttachments((prev) => prev.filter((item) => item.clientId !== clientId));
   };
 
-  const openMailto = () => {
-    const subject = encodeURIComponent("Обращение с сайта ShipGo");
-    let body = message.trim();
-    if (attachments.length > 0) {
-      body +=
-        "\n\n— Вложения (прикрепите эти файлы к письму в почтовой программе):\n";
-      attachments.forEach((item) => {
-        body += `• ${item.title} (${item.file.name})\n`;
-      });
+  const handleSubmit = async () => {
+    const trimmed = message.trim();
+    if (!trimmed) {
+      setSubmitError("Введите текст обращения");
+      setSubmitSuccess(false);
+      return;
     }
-    window.location.href = `mailto:${ADMIN_EMAIL}?subject=${subject}&body=${encodeURIComponent(body)}`;
+    setSubmitError("");
+    setSubmitSuccess(false);
+    setIsSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("message", trimmed);
+      formData.append(
+        "titles",
+        JSON.stringify(attachments.map((item) => item.title)),
+      );
+      attachments.forEach((item) => {
+        formData.append("files", item.file);
+      });
+      await apiRequest("/v1/feedback", {
+        method: "POST",
+        body: formData,
+        retryOnAuthError: false,
+      });
+      setSubmitSuccess(true);
+      setMessage("");
+      setAttachments([]);
+    } catch (error) {
+      const apiError = toApiError(error, "Не удалось отправить обращение");
+      setSubmitError(apiError.detail || apiError.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -120,7 +147,7 @@ export default function AboutPage() {
         </h1>
 
         <p className="mt-8 text-left text-w-second">
-          Email администрации сайта по любым вопросам:{" "}
+          Прямая связь с администрацией сайта:{" "}
           <Link
             href={`mailto:${ADMIN_EMAIL}`}
             className="font-medium text-y-first underline-offset-2 hover:text-y-hover hover:underline"
@@ -130,8 +157,7 @@ export default function AboutPage() {
         </p>
 
         <p className="mt-4 text-left text-w-second">
-          Если у вас есть вопросы, предложения или вы столкнулись с проблемами на сайте,
-          можете написать нам здесь
+          Напишите нам, если у вас возникли вопросы, предложения или вы столкнулись с проблемами на сайте
         </p>
 
         <div className="mt-5 space-y-6">
@@ -139,7 +165,7 @@ export default function AboutPage() {
             <textarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              rows={8}
+              rows={6}
               placeholder="Текст обращения…"
               className="min-h-40 w-full resize-y rounded-xl border border-y-hover/40 bg-b-second px-4 py-3 text-sm leading-relaxed text-w-first outline-none focus-visible:ring-2 focus-visible:ring-y-first/50"
             />
@@ -210,13 +236,32 @@ export default function AboutPage() {
             </ul>
           </section>
 
+          {submitError ? (
+            <p className="text-center text-sm text-red-400" role="alert">
+              {submitError}
+            </p>
+          ) : null}
+          {submitSuccess ? (
+            <p className="text-center text-sm text-emerald-400">
+              Спасибо! Мы рассмотрим ваше обращение
+            </p>
+          ) : null}
+
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             <button
               type="button"
-              onClick={openMailto}
-              className="rounded-lg border border-y-hover/40 bg-y-first px-6 py-2.5 text-sm font-semibold text-b-first transition-colors hover:bg-y-hover"
+              disabled={isSubmitting}
+              onClick={() => void handleSubmit()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-y-hover/40 bg-y-first px-6 py-2.5 text-sm font-semibold text-b-first transition-colors hover:bg-y-hover disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Отправить
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  Отправка…
+                </>
+              ) : (
+                "Отправить"
+              )}
             </button>
           </div>
         </div>

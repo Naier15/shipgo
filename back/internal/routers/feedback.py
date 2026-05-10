@@ -1,0 +1,74 @@
+import json
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from internal.di import get_document_repo, get_feedback_repo, get_file_storage
+from internal.interfaces.documents import DocumentRepoInterface, FileInput, FileStorageInterface
+from internal.interfaces.feedback import FeedbackRepoInterface
+from internal.usecases.feedback import submit_feedback
+from pkg.postgres import get_session
+
+logger = logging.getLogger(__name__)
+
+router_v1 = APIRouter(
+    prefix="/v1/feedback",
+    tags=["Feedback"],
+)
+
+
+@router_v1.post("", status_code=status.HTTP_201_CREATED)
+async def submit_feedback_(
+    request: Request,
+    feedback_repo: FeedbackRepoInterface = Depends(get_feedback_repo),
+    documents: DocumentRepoInterface = Depends(get_document_repo),
+    storage: FileStorageInterface = Depends(get_file_storage),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, int]:
+    """Публичная отправка обращения со страницы «О нас» (текст + вложения в MinIO)."""
+    form = await request.form()
+    message_val = form.get("message")
+    if message_val is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="message is required")
+    message = message_val if isinstance(message_val, str) else str(message_val)
+
+    titles_raw = form.get("titles")
+    titles_str = titles_raw if isinstance(titles_raw, str) else "[]"
+    titles_list: list[str] = []
+    try:
+        parsed = json.loads(titles_str)
+        if isinstance(parsed, list):
+            titles_list = [str(x) for x in parsed]
+    except json.JSONDecodeError:
+        logger.debug("feedback titles JSON parse failed, using empty titles")
+
+    upload_items = form.getlist("files")
+    files_with_titles: list[tuple[str, FileInput]] = []
+    for index, upload in enumerate(upload_items):
+        if not hasattr(upload, "read"):
+            continue
+        raw = await upload.read()
+        title = titles_list[index] if index < len(titles_list) else ""
+        filename = getattr(upload, "filename", "") or ""
+        content_type = getattr(upload, "content_type", None)
+        files_with_titles.append(
+            (
+                title,
+                FileInput(
+                    filename=filename,
+                    content_type=content_type,
+                    content=raw,
+                ),
+            )
+        )
+
+    feedback_id = await submit_feedback(
+        body=message,
+        files_with_titles=files_with_titles,
+        feedback_repo=feedback_repo,
+        documents=documents,
+        storage=storage,
+        uow=session,
+    )
+    return {"id": feedback_id}

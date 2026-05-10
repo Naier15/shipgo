@@ -25,6 +25,10 @@ downgrade:
 reindex:
 	$(DC) exec back pipenv run python -m cmd.reindex
 
+# Categories (seed)
+categories:
+	$(DC) exec back pipenv run python -m cmd.categories
+
 # Back
 test:
 	$(DC) exec back pipenv run pytest -c /app/pyproject.toml tests/ -v -p no:debugging

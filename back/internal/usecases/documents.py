@@ -1,5 +1,11 @@
 from internal.core.errors import NotFoundError, ValidationError
-from internal.domain.documents import build_storage_object_name, extract_document_type
+from internal.domain.documents import (
+    DOCUMENTS_BUCKET,
+    FEEDBACK_BUCKET,
+    build_feedback_storage_object_name,
+    build_storage_object_name,
+    extract_document_type,
+)
 from internal.interfaces.common import UnitOfWorkInterface
 from internal.dto.document import DocumentR
 from internal.interfaces.documents import (
@@ -8,9 +14,6 @@ from internal.interfaces.documents import (
     FileStorageInterface,
     ServiceRepoInterface,
 )
-
-
-DOCUMENTS_BUCKET = "services"
 
 
 async def get_document(document_id: int, documents: DocumentRepoInterface) -> DocumentR:
@@ -99,9 +102,16 @@ async def update_document(
             doc_type = extract_document_type(file.filename)
         except ValueError as e:
             raise ValidationError(str(e)) from e
-        object_name = build_storage_object_name(doc.service_id, file.filename)
+        if doc.service_id is not None:
+            object_name = build_storage_object_name(doc.service_id, file.filename)
+            bucket = DOCUMENTS_BUCKET
+        elif doc.feedback_id is not None:
+            object_name = build_feedback_storage_object_name(doc.feedback_id, file.filename)
+            bucket = FEEDBACK_BUCKET
+        else:
+            raise ValidationError("Document has no service or feedback owner")
         upload = await storage.upload(
-            bucket=DOCUMENTS_BUCKET,
+            bucket=bucket,
             object_name=object_name,
             content=file.content,
             content_type=file.content_type,

@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.adapters.category import Category as CategoryAdapter
 from internal.adapters.document import Document as DocumentAdapter
+from internal.adapters.feedback import FeedbackRepository as FeedbackRepoAdapter
 from internal.adapters.file_storage import MinioFileStorage
 from internal.adapters.search import SearchAdapter
 from internal.adapters.service import Service as ServiceAdapter
@@ -21,6 +22,10 @@ def get_service_repo(session: AsyncSession = Depends(get_session)) -> ServiceAda
 
 def get_document_repo(session: AsyncSession = Depends(get_session)) -> DocumentAdapter:
     return DocumentAdapter(session)
+
+
+def get_feedback_repo(session: AsyncSession = Depends(get_session)) -> FeedbackRepoAdapter:
+    return FeedbackRepoAdapter(session)
 
 
 def get_supplier_repo(session: AsyncSession = Depends(get_session)) -> SupplierAdapter:

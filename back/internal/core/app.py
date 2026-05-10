@@ -134,6 +134,7 @@ async def lifespan(app: FastAPI):
     minio = get_minio()
     await minio.check_bucket("services")
     await minio.check_bucket("suppliers")
+    await minio.check_bucket("feedback")
 
     # Поиск
     Elastic.configure(config.elastic_url)

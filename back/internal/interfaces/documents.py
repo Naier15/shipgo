@@ -11,7 +11,8 @@ class FileInput:
 
 class DocumentEntityInterface(Protocol):
     id: int
-    service_id: int
+    service_id: int | None
+    feedback_id: int | None
     storage_path: str
 
 

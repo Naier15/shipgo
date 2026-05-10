@@ -1,6 +1,7 @@
 from .providers import (
     get_category_repo,
     get_clock,
+    get_feedback_repo,
     get_document_repo,
     get_file_storage,
     get_password_hasher,
@@ -15,6 +16,7 @@ from .providers import (
 __all__ = [
     "get_category_repo",
     "get_clock",
+    "get_feedback_repo",
     "get_document_repo",
     "get_file_storage",
     "get_password_hasher",
