@@ -13,6 +13,8 @@ type SupplierEditModalProps = {
   open: boolean;
   initialValues: SupplierFieldValues;
   initialVisibleFields: SupplierFieldKey[];
+  /** Телефон из профиля пользователя (таблица user): подставляется, если в исполнителе телефон пустой. */
+  userAccountPhone?: string | null;
   onClose: () => void;
   onSave: (payload: {
     values: SupplierFieldValues;
@@ -24,6 +26,7 @@ const SupplierEditModal = ({
   open,
   initialValues,
   initialVisibleFields,
+  userAccountPhone,
   onClose,
   onSave,
 }: SupplierEditModalProps) => {
@@ -33,9 +36,14 @@ const SupplierEditModal = ({
 
   useEffect(() => {
     if (!open) return;
-    setDraftSupplierValues(initialValues);
+    const accountPhone = userAccountPhone?.trim() ?? "";
+    const nextValues: SupplierFieldValues = { ...initialValues };
+    if (accountPhone && !nextValues.phone.trim()) {
+      nextValues.phone = accountPhone;
+    }
+    setDraftSupplierValues(nextValues);
     setDraftVisibleFields(initialVisibleFields);
-  }, [open, initialValues, initialVisibleFields]);
+  }, [open, initialValues, initialVisibleFields, userAccountPhone]);
 
   const syncFieldMembership = (field: SupplierFieldKey, shouldBeVisible: boolean) => {
     setDraftVisibleFields((prev) => {

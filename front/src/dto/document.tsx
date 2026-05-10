@@ -28,6 +28,7 @@ export type Document = {
     phone: string;
     director?: string | null;
     comment?: string | null;
+    visibles?: string[] | null;
   };
   
   export type Service = {
@@ -45,5 +46,6 @@ export type Document = {
     name: string;
     middle_name: string | null;
     email: string | null;
+    phone: string | null;
   };
   

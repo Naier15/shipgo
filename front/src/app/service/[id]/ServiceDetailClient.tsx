@@ -7,6 +7,7 @@ import { CheckCheck, CircleChevronLeft, Save } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ServiceFullCard from "@/components/ServiceFullCard";
 import type { Service } from "@/components/ServiceSection";
+import type { UserProfile } from "@/dto/document";
 import { apiJson } from "@/lib/apiClient";
 import { decodeJwtPayload } from "@/lib/authTokens";
 import { useCategories } from "@/hooks/useCategories";
@@ -25,6 +26,7 @@ const NEW_SERVICE_PLACEHOLDER: Service = {
     phone: "",
     user_id: 0,
     comment: "",
+    visibles: [],
   },
   category: {
     id: 0,
@@ -46,6 +48,7 @@ export default function ServiceDetailClient() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
+  const [authUserId, setAuthUserId] = useState<number | null>(null);
   const mode = useServiceEditorStore((state) => state.mode);
   const canEdit = useServiceEditorStore((state) => state.editPermission || state.mode === "create");
   const isEditMode = useServiceEditorStore((state) => state.mode !== "view");
@@ -101,19 +104,30 @@ export default function ServiceDetailClient() {
   const { data: categories } = useCategories();
 
   useEffect(() => {
+    const accessToken = localStorage.getItem("access_token");
+    if (!accessToken) {
+      setAuthUserId(null);
+      if (!isNewService) {
+        setEditPermission(false);
+      }
+      return;
+    }
+    const payload = decodeJwtPayload(accessToken);
+    const tokenUserId = Number(payload?.sub);
+    if (!Number.isInteger(tokenUserId) || tokenUserId <= 0) {
+      setAuthUserId(null);
+      if (!isNewService) {
+        setEditPermission(false);
+      }
+      return;
+    }
+    setAuthUserId(tokenUserId);
+
     if (isNewService) {
       setEditPermission(true);
       return;
     }
-    const accessToken = localStorage.getItem("access_token");
-    if (!accessToken || !data) {
-      setEditPermission(false);
-      return;
-    }
-
-    const payload = decodeJwtPayload(accessToken);
-    const tokenUserId = Number(payload?.sub);
-    if (!Number.isInteger(tokenUserId) || tokenUserId <= 0) {
+    if (!data) {
       setEditPermission(false);
       return;
     }
@@ -124,6 +138,17 @@ export default function ServiceDetailClient() {
       : data.supplier.id === tokenUserId;
     setEditPermission(belongsToCurrentUser);
   }, [data, isNewService, setEditPermission]);
+
+  const { data: accountProfile } = useQuery({
+    queryKey: ["user-profile", authUserId],
+    queryFn: () =>
+      apiJson<UserProfile>(`/v1/users/${authUserId!}`, {
+        method: "GET",
+        accessToken: localStorage.getItem("access_token") ?? undefined,
+      }),
+    enabled: authUserId != null,
+    retry: 1,
+  });
 
   useEffect(() => {
     if (isNewService) {
@@ -247,6 +272,7 @@ export default function ServiceDetailClient() {
             {serviceToRender ? (
               <ServiceFullCard
                 service={serviceToRender}
+                userAccountPhone={accountProfile?.phone ?? null}
                 isNewService={isNewService}
                 onRegisterSaveAction={registerSaveAction}
                 onSaveStateChange={(state) => {

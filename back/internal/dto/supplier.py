@@ -1,4 +1,9 @@
 from datetime import datetime
+
+from pydantic import field_validator
+
+from internal.domain.supplier_visibles import sanitize_visibles_list
+
 from .base import BaseTable
 
 
@@ -18,6 +23,12 @@ class SupplierR(BaseTable):
     phone: str | None = None
     director: str | None = None
     comment: str | None = None
+    visibles: list[str] | None = None
+
+    @field_validator("visibles", mode="before")
+    @classmethod
+    def _validate_visibles_r(cls, value: object) -> list[str] | None:
+        return sanitize_visibles_list(value)
 
 
 class SupplierC(BaseTable):
@@ -33,6 +44,12 @@ class SupplierC(BaseTable):
     phone: str | None = None
     director: str | None = None
     comment: str | None = None
+    visibles: list[str] | None = None
+
+    @field_validator("visibles", mode="before")
+    @classmethod
+    def _validate_visibles_c(cls, value: object) -> list[str] | None:
+        return sanitize_visibles_list(value)
 
 
 class SupplierU(BaseTable):
@@ -48,3 +65,9 @@ class SupplierU(BaseTable):
     phone: str | None = None
     director: str | None = None
     comment: str | None = None
+    visibles: list[str] | None = None
+
+    @field_validator("visibles", mode="before")
+    @classmethod
+    def _validate_visibles_u(cls, value: object) -> list[str] | None:
+        return sanitize_visibles_list(value)

@@ -16,6 +16,24 @@ export const SUPPLIER_FIELD_DESCRIPTORS = [
 export type SupplierFieldKey = (typeof SUPPLIER_FIELD_DESCRIPTORS)[number]["key"];
 export type SupplierFieldValues = Record<SupplierFieldKey, string>;
 
+const VISISIBLE_KEYS_ORDER: SupplierFieldKey[] = SUPPLIER_FIELD_DESCRIPTORS.map((descriptor) => descriptor.key);
+const VISISIBLE_KEYS_SET = new Set<SupplierFieldKey>(VISISIBLE_KEYS_ORDER);
+
+/** Значение колонки supplier.visibles из API → упорядоченный список ключей. */
+export function normalizeSupplierVisibles(raw: unknown): SupplierFieldKey[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const filtered = raw.filter((item): item is SupplierFieldKey => typeof item === "string" && VISISIBLE_KEYS_SET.has(item as SupplierFieldKey));
+  return orderVisibleKeys(filtered);
+}
+
+/** Единый порядок ключей как в SUPPLIER_FIELD_DESCRIPTORS. */
+export function orderVisibleKeys(keys: Iterable<SupplierFieldKey>): SupplierFieldKey[] {
+  const set = new Set(keys);
+  return VISISIBLE_KEYS_ORDER.filter((key) => set.has(key));
+}
+
 export const SUPPLIER_DEFAULT_LABELS: Record<SupplierFieldKey, string> = SUPPLIER_FIELD_DESCRIPTORS.reduce(
   (accumulator, descriptor) => {
     accumulator[descriptor.key] = descriptor.label;
@@ -43,5 +61,13 @@ export function supplierValuesToUpdateBody(values: SupplierFieldValues): Record<
     phone: emptyToNull(values.phone),
     director: emptyToNull(values.director),
     comment: emptyToNull(values.comment),
+  };
+}
+
+/** Полное тело PUT /v1/suppliers/:id (поля + visibles). */
+export function supplierToApiBody(values: SupplierFieldValues, visibles: SupplierFieldKey[]) {
+  return {
+    ...supplierValuesToUpdateBody(values),
+    visibles: orderVisibleKeys(visibles),
   };
 }

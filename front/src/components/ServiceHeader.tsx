@@ -19,6 +19,7 @@ type ServiceHeaderProps = {
   description: string;
   supplierValues: SupplierFieldValues;
   visibleSupplierFields: SupplierFieldKey[];
+  userAccountPhone?: string | null;
   onCategoryClick: () => void;
   onTitleApply: (value: string) => void;
   onDescriptionApply: (value: string) => void;
@@ -35,6 +36,7 @@ const ServiceHeader = ({
   description,
   supplierValues,
   visibleSupplierFields,
+  userAccountPhone,
   onCategoryClick,
   onTitleApply,
   onDescriptionApply,
@@ -43,15 +45,14 @@ const ServiceHeader = ({
   const [supplierModalOpen, setSupplierModalOpen] = useState(false);
 
   const supplierCards = useMemo(() => {
-    return SUPPLIER_FIELD_DESCRIPTORS
-      .filter((descriptor) => visibleSupplierFields.includes(descriptor.key))
-      .map((descriptor) => ({
+    return SUPPLIER_FIELD_DESCRIPTORS.filter((descriptor) => visibleSupplierFields.includes(descriptor.key)).map(
+      (descriptor) => ({
         key: descriptor.key,
         label: descriptor.label,
         value: supplierValues[descriptor.key].trim(),
         isPhone: descriptor.key === "phone",
-      }))
-      .filter((card) => Boolean(card.value));
+      }),
+    );
   }, [supplierValues, visibleSupplierFields]);
 
   return (
@@ -123,7 +124,7 @@ const ServiceHeader = ({
                   {card.isPhone ? <Phone className="size-3.5" aria-hidden /> : null}
                   {card.label}
                 </p>
-                {card.isPhone ? (
+                {card.isPhone && card.value ? (
                   <a
                     href={`tel:${telHref(card.value)}`}
                     className="mt-2 inline-flex text-lg font-semibold text-y-first underline-offset-2 hover:underline"
@@ -132,7 +133,9 @@ const ServiceHeader = ({
                     {card.value}
                   </a>
                 ) : (
-                  <p className="mt-1 text-sm font-semibold text-w-first">{card.value}</p>
+                  <p className={`mt-1 text-sm font-semibold ${card.value ? "text-w-first" : "text-w-second/70"}`}>
+                    {card.value || "—"}
+                  </p>
                 )}
               </div>
             );
@@ -143,6 +146,7 @@ const ServiceHeader = ({
         open={supplierModalOpen}
         initialValues={supplierValues}
         initialVisibleFields={visibleSupplierFields}
+        userAccountPhone={userAccountPhone}
         onClose={() => setSupplierModalOpen(false)}
         onSave={onSupplierApply}
       />

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supplierValuesToUpdateBody } from "@/components/supplierFields";
-import type { SupplierFieldValues } from "@/components/supplierFields";
+import type { SupplierFieldKey, SupplierFieldValues } from "@/components/supplierFields";
+import { supplierToApiBody } from "@/components/supplierFields";
 import { apiJson, toApiError } from "@/lib/apiClient";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import type { DocumentChangeQueueItem } from "@/store/serviceEditorStore";
@@ -24,6 +24,7 @@ type SaveChangesArgs = {
   /** id строки supplier; 0 — взять из GET /v1/suppliers/me */
   supplierRecordId: number;
   supplierSnapshot: SupplierFieldValues;
+  supplierVisibleKeys: SupplierFieldKey[];
 };
 
 type UseServiceSaveFlowOptions = {
@@ -62,6 +63,7 @@ export function useServiceSaveFlow({
       documentChanges,
       supplierRecordId,
       supplierSnapshot,
+      supplierVisibleKeys,
     }) => {
       const accessToken = localStorage.getItem("access_token");
       if (!accessToken) {
@@ -76,7 +78,7 @@ export function useServiceSaveFlow({
       await apiJson<number>(`/v1/suppliers/${supplierId}`, {
         method: "PUT",
         accessToken,
-        body: supplierValuesToUpdateBody(supplierSnapshot),
+        body: supplierToApiBody(supplierSnapshot, supplierVisibleKeys),
       });
 
       if (isNewService) {

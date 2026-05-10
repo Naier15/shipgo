@@ -14,6 +14,7 @@ import ServiceDocumentsPanel from "@/components/ServiceDocumentsPanel";
 import ServiceShareModal from "@/components/ServiceShareModal";
 import ServiceCategoryModal from "@/components/ServiceCategoryModal";
 import type { SupplierFieldKey, SupplierFieldValues } from "@/components/supplierFields";
+import { normalizeSupplierVisibles } from "@/components/supplierFields";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
 
 function createClientId(): string {
@@ -26,12 +27,15 @@ function createClientId(): string {
 const ServiceFullCard = (
   {
     service,
+    userAccountPhone,
     isNewService = false,
     onServiceCreated,
     onRegisterSaveAction,
     onSaveStateChange,
   }: {
     service: Service;
+    /** Телефон аккаунта (GET /v1/users/me) для подстановки в модалке исполнителя */
+    userAccountPhone?: string | null;
     isNewService?: boolean;
     onServiceCreated?: (serviceId: number) => void;
     onRegisterSaveAction?: (action: (() => Promise<void>) | null) => void;
@@ -52,11 +56,6 @@ const ServiceFullCard = (
     director: String(source.director ?? ""),
     comment: String(source.comment ?? ""),
   });
-
-  const buildVisibleSupplierFields = (values: SupplierFieldValues): SupplierFieldKey[] =>
-    (Object.entries(values) as Array<[SupplierFieldKey, string]>)
-      .filter(([, value]) => Boolean(value.trim()))
-      .map(([key]) => key);
 
   const mode = useServiceEditorStore((state) => state.mode);
   const isEdited = mode !== "view";
@@ -92,8 +91,8 @@ const ServiceFullCard = (
   const [saveStatus, setSaveStatus] = useState("");
   const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
   const [supplierValues, setSupplierValues] = useState<SupplierFieldValues>(() => buildSupplierFieldValues(service.supplier));
-  const [visibleSupplierFields, setVisibleSupplierFields] = useState<SupplierFieldKey[]>(
-    () => buildVisibleSupplierFields(buildSupplierFieldValues(service.supplier)),
+  const [visibleSupplierFields, setVisibleSupplierFields] = useState<SupplierFieldKey[]>(() =>
+    normalizeSupplierVisibles(service.supplier.visibles),
   );
   const {
     isPersisting,
@@ -158,7 +157,7 @@ const ServiceFullCard = (
   useEffect(() => {
     const nextValues = buildSupplierFieldValues(service.supplier);
     setSupplierValues(nextValues);
-    setVisibleSupplierFields(buildVisibleSupplierFields(nextValues));
+    setVisibleSupplierFields(normalizeSupplierVisibles(service.supplier.visibles));
   }, [service.id, service.supplier]);
 
   useEffect(() => {
@@ -272,6 +271,7 @@ const ServiceFullCard = (
       documentChanges,
       supplierRecordId: service.supplier.id,
       supplierSnapshot: supplierValues,
+      supplierVisibleKeys: visibleSupplierFields,
     });
   }, [
     category.id,
@@ -285,6 +285,7 @@ const ServiceFullCard = (
     service.supplier.id,
     supplierValues,
     title,
+    visibleSupplierFields,
   ]);
 
   useEffect(() => {
@@ -311,6 +312,7 @@ const ServiceFullCard = (
         description={description}
         supplierValues={supplierValues}
         visibleSupplierFields={visibleSupplierFields}
+        userAccountPhone={userAccountPhone}
         onCategoryClick={() => isEdited && setCategoryModalOpen(true)}
         onTitleApply={(nextValue) => {
           setTitle((previous) => nextValue.trim() || previous);

@@ -24,6 +24,7 @@ export type Supplier = {
   phone: string;
   director?: string | null;
   comment?: string | null;
+  visibles?: string[] | null;
 }
 
 export type Category = {
