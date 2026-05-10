@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 import secrets
@@ -20,6 +21,7 @@ from pkg.postgres import get_session
 from internal.auth.dto import SessionU, SessionC, SessionR, UserC
 from internal.auth.usecases import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
 from internal.middleware.auth import require_access_token, require_access_token_optional
+from pkg.utils.turnstile import verify_turnstile_response
 
 logger = logging.getLogger(__name__)
 
@@ -214,6 +216,24 @@ async def signin_(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Either 'email' or 'phone' must be provided",
         )
+
+    config = request.app.state.config
+    ts_secret = (config.TURNSTILE_SECRET_KEY or "").strip()
+    if ts_secret:
+        token = (payload.turnstile_token or "").strip()
+        if not token:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Captcha required",
+            )
+        forwarded = request.headers.get("x-forwarded-for")
+        remote_ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else None)
+        ok = await asyncio.to_thread(verify_turnstile_response, ts_secret, token, remote_ip)
+        if not ok:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Captcha verification failed",
+            )
 
     session_data = await signin(
         payload=payload,

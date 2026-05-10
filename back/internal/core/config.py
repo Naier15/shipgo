@@ -70,6 +70,10 @@ class Config:
         default_factory=lambda: _env_bool("ELASTIC_SECURE", False)
     )
 
+    TURNSTILE_SECRET_KEY: str = field(
+        default_factory=lambda: environ.get("TURNSTILE_SECRET_KEY", "").strip()
+    )
+
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]

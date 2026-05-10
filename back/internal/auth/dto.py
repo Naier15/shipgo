@@ -13,6 +13,7 @@ class SessionC(BaseModel):
     email: str | None = None
     phone: str | None = None
     password: str
+    turnstile_token: str | None = None
 
 class SessionR(BaseModel):
     access_token: str
