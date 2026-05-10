@@ -1,8 +1,11 @@
 import path from "path";
+import { fileURLToPath } from "url";
 import { loadEnvConfig } from "@next/env";
 
-const projectRoot = process.cwd();
-loadEnvConfig(path.join(projectRoot, "configs"));
+// Всегда configs/ рядом с корнем репозитория (на уровень выше front/), не от cwd —
+// иначе при `cd front && bun dev` путь был бы front/configs и .env не подхватился бы.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+loadEnvConfig(path.join(__dirname, "..", "configs"));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

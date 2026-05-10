@@ -16,8 +16,20 @@ type SignInResponse = {
   access_token: string;
 };
 
+function normalizePhone(rawPhone: string): string {
+  const digits = rawPhone.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("8")) {
+    return `+7${digits.slice(1)}`;
+  }
+  if (digits.length === 11 && digits.startsWith("7")) {
+    return `+${digits}`;
+  }
+  return `+${digits}`;
+}
+
 export default function SignIn() {
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [authErrorMessage, setAuthErrorMessage] = useState("");
@@ -30,9 +42,18 @@ export default function SignIn() {
   const router = useRouter();
 
   const isFormReady = useMemo(() => {
+    if (password.length === 0) return false;
     const em = email.trim();
-    return em.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) && password.length > 0;
-  }, [email, password]);
+    const ph = phone.trim();
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+    const phoneDigits = ph.replace(/\D/g, "");
+    const phoneOk =
+      ph.length > 0 &&
+      /^\+?[0-9()\-\s]+$/.test(ph) &&
+      phoneDigits.length >= 10 &&
+      phoneDigits.length <= 15;
+    return emailOk || phoneOk;
+  }, [email, phone, password]);
 
   useEffect(() => {
     if (!authErrorMessage) {
@@ -64,13 +85,32 @@ export default function SignIn() {
     setIsLoading(true);
     setAuthErrorMessage("");
     try {
+      const em = email.trim();
+      const ph = phone.trim();
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+      const phoneDigits = ph.replace(/\D/g, "");
+      const phoneOk =
+        ph.length > 0 &&
+        /^\+?[0-9()\-\s]+$/.test(ph) &&
+        phoneDigits.length >= 10 &&
+        phoneDigits.length <= 15;
+
+      const body: {
+        password: string;
+        email?: string;
+        phone?: string;
+        turnstile_token?: string;
+      } = { password, turnstile_token: captchaToken ?? undefined };
+
+      if (emailOk && em) {
+        body.email = em;
+      } else if (phoneOk) {
+        body.phone = normalizePhone(ph);
+      }
+
       const tokens = await apiJson<SignInResponse>("/v1/auth/signin", {
         method: "POST",
-        body: {
-          email: email.trim(),
-          password,
-          turnstile_token: captchaToken ?? undefined,
-        },
+        body,
       });
       localStorage.setItem("access_token", tokens.access_token);
       localStorage.removeItem("refresh_token");
@@ -149,7 +189,7 @@ export default function SignIn() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="z-10 w-full max-w-md"
+        className="z-10 w-full max-w-xl px-1 sm:px-0"
       >
         <div className="mb-8 text-center">
           <Link href="/" className="inline-block">
@@ -166,21 +206,45 @@ export default function SignIn() {
 
         <Card className="glass-card border-0">
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="shipgo@example.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (captchaToken) resetCaptcha();
-                  }}
-                  className="bg-w-second/20 focus:ring-y-hover"
-                  required
-                />
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-3">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="shipgo@example.com"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (captchaToken) resetCaptcha();
+                    }}
+                    className="bg-w-second/20 focus:ring-y-hover"
+                  />
+                </div>
+                <span
+                  className="shrink-0 self-center pb-2 text-center text-sm font-medium uppercase tracking-wide text-w-second sm:self-auto sm:pb-2.5"
+                  aria-hidden
+                >
+                  или
+                </span>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Label htmlFor="phone">Телефон</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="+7 900 000-00-00"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (captchaToken) resetCaptcha();
+                    }}
+                    className="bg-w-second/20 focus:ring-y-hover"
+                  />
+                </div>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -233,7 +297,7 @@ export default function SignIn() {
                     }}
                   />
                 ) : (
-                  <p className="text-xs text-w-second">Введите корректный email и пароль.</p>
+                  <p className="text-xs text-w-second">Укажите email или телефон и пароль.</p>
                 )}
               </div>
               <Button
