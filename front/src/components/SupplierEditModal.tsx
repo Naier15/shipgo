@@ -66,10 +66,24 @@ const SupplierEditModal = ({
     }
   };
 
-  const moveField = (field: SupplierFieldKey, destination: "left" | "right") => {
+  /** В «Видимые» только если поле заполнено (кнопка + и перетаскивание). */
+  const moveToVisible = (field: SupplierFieldKey) => {
     const isEdited = Boolean(draftSupplierValues[field]?.trim());
     if (!isEdited) return;
-    syncFieldMembership(field, destination === "right");
+    syncFieldMembership(field, true);
+  };
+
+  /** Из «Видимых» можно убрать даже пустое поле (кнопка − и перетаскивание влево). */
+  const moveToAvailable = (field: SupplierFieldKey) => {
+    syncFieldMembership(field, false);
+  };
+
+  const moveField = (field: SupplierFieldKey, destination: "left" | "right") => {
+    if (destination === "right") {
+      moveToVisible(field);
+    } else {
+      moveToAvailable(field);
+    }
   };
 
   const leftSectionFields = SUPPLIER_FIELD_DESCRIPTORS
@@ -82,7 +96,7 @@ const SupplierEditModal = ({
     });
   const rightSectionFields = SUPPLIER_FIELD_DESCRIPTORS.filter((descriptor) => draftVisibleFields.includes(descriptor.key));
 
-  const renderEditableFieldBlock = (field: SupplierFieldKey) => {
+  const renderEditableFieldBlock = (field: SupplierFieldKey, section: "available" | "visible") => {
     const value = draftSupplierValues[field] ?? "";
     const isEdited = Boolean(value.trim());
     return (
@@ -91,18 +105,52 @@ const SupplierEditModal = ({
         draggable={isEdited}
         onDragStart={() => setDraggedFieldKey(field)}
         onDragEnd={() => setDraggedFieldKey(null)}
-        className={`rounded-xl border pr-1 pt-1 ${isEdited ? "cursor-grab border-y-hover/40 bg-b-second/80 active:cursor-grabbing" : "border-y-hover/15 bg-b-second/40"}`}
+        className="flex items-center gap-2"
       >
-        <div className="mb-1 flex justify-end">
-          <span className="text-xs text-w-second">{SUPPLIER_DEFAULT_LABELS[field]}</span>
+        <div
+          className={`min-w-0 flex-1 rounded-xl border px-1 pt-1 ${isEdited ? "cursor-grab border-y-hover/40 bg-b-second/80 active:cursor-grabbing" : "border-y-hover/15 bg-b-second/40"}`}
+        >
+          <div className="mb-1 flex justify-end">
+            <span className="text-xs text-w-second">{SUPPLIER_DEFAULT_LABELS[field]}</span>
+          </div>
+          <input
+            type="text"
+            value={value}
+            onChange={(event) => applyFieldValue(field, event.target.value)}
+            onBlur={(event) => applyFieldValue(field, event.target.value)}
+            className={`h-7 w-full rounded-md border border-transparent bg-transparent px-4 text-sm leading-5 outline-none ${isEdited ? "text-w-first" : "text-w-second"}`}
+          />
         </div>
-        <input
-          type="text"
-          value={value}
-          onChange={(event) => applyFieldValue(field, event.target.value)}
-          onBlur={(event) => applyFieldValue(field, event.target.value)}
-          className={`h-7 w-full rounded-md border border-transparent bg-transparent px-4 text-sm leading-5 outline-none ${isEdited ? "text-w-first" : "text-w-second"}`}
-        />
+        {section === "available" && isEdited ? (
+          <button
+            type="button"
+            aria-label="Показать на карточке услуги"
+            title="В видимые параметры"
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              moveToVisible(field);
+            }}
+            className="flex size-7 shrink-0 cursor-pointer items-center justify-center self-center rounded-md border border-emerald-500/70 text-lg font-semibold leading-none text-emerald-400 hover:bg-emerald-500/15"
+          >
+            +
+          </button>
+        ) : null}
+        {section === "visible" ? (
+          <button
+            type="button"
+            aria-label="Убрать из видимых параметров"
+            title="В доступные параметры"
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              moveToAvailable(field);
+            }}
+            className="flex size-7 shrink-0 cursor-pointer items-center justify-center self-center rounded-md border border-red-500/70 text-lg font-semibold leading-none text-red-400 hover:bg-red-500/15"
+          >
+            −
+          </button>
+        ) : null}
       </div>
     );
   };
@@ -137,7 +185,7 @@ const SupplierEditModal = ({
               Доступные параметры
             </p>
             <div className="grid gap-3">
-              {leftSectionFields.map((descriptor) => renderEditableFieldBlock(descriptor.key))}
+              {leftSectionFields.map((descriptor) => renderEditableFieldBlock(descriptor.key, "available"))}
             </div>
           </section>
           <section
@@ -153,7 +201,7 @@ const SupplierEditModal = ({
               Видимые параметры
             </p>
             <div className="grid gap-3">
-              {rightSectionFields.map((descriptor) => renderEditableFieldBlock(descriptor.key))}
+              {rightSectionFields.map((descriptor) => renderEditableFieldBlock(descriptor.key, "visible"))}
             </div>
           </section>
         </div>
