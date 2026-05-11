@@ -1,9 +1,29 @@
+from contextlib import asynccontextmanager
+from time import perf_counter
 from typing import ClassVar
 
 import aioboto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 from fastapi import UploadFile
+
+from pkg.metrics import observe_minio_operation_seconds, record_minio_error
+
+
+@asynccontextmanager
+async def _minio_operation(operation: str):
+    t0 = perf_counter()
+    try:
+        yield
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "ClientError")
+        record_minio_error(operation, str(code))
+        raise
+    except Exception as exc:
+        record_minio_error(operation, type(exc).__name__)
+        raise
+    finally:
+        observe_minio_operation_seconds(operation, perf_counter() - t0)
 
 
 class Minio:
@@ -59,15 +79,16 @@ class Minio:
         session = self._session
         if session is None:
             raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
-        async with session.client(**self._client_kwargs()) as s3:
-            try:
-                await s3.head_bucket(Bucket=bucket)
-            except ClientError as e:
-                code = e.response.get("Error", {}).get("Code", "")
-                if code in ("404", "NoSuchBucket", "NotFound"):
-                    await s3.create_bucket(Bucket=bucket)
-                else:
-                    raise
+        async with _minio_operation("check_bucket"):
+            async with session.client(**self._client_kwargs()) as s3:
+                try:
+                    await s3.head_bucket(Bucket=bucket)
+                except ClientError as e:
+                    code = e.response.get("Error", {}).get("Code", "")
+                    if code in ("404", "NoSuchBucket", "NotFound"):
+                        await s3.create_bucket(Bucket=bucket)
+                    else:
+                        raise
 
     async def upload_file(
         self,
@@ -82,13 +103,14 @@ class Minio:
         session = self._session
         if session is None:
             raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
-        async with session.client(**self._client_kwargs()) as s3:
-            await s3.put_object(
-                Bucket=bucket,
-                Key=target_object,
-                Body=content,
-                ContentType=file.content_type or "application/octet-stream",
-            )
+        async with _minio_operation("upload_file"):
+            async with session.client(**self._client_kwargs()) as s3:
+                await s3.put_object(
+                    Bucket=bucket,
+                    Key=target_object,
+                    Body=content,
+                    ContentType=file.content_type or "application/octet-stream",
+                )
 
         return {
             "status": "ok",
@@ -109,13 +131,14 @@ class Minio:
         session = self._session
         if session is None:
             raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
-        async with session.client(**self._client_kwargs()) as s3:
-            await s3.put_object(
-                Bucket=bucket,
-                Key=key,
-                Body=body,
-                ContentType=content_type or "application/octet-stream",
-            )
+        async with _minio_operation("put_object"):
+            async with session.client(**self._client_kwargs()) as s3:
+                await s3.put_object(
+                    Bucket=bucket,
+                    Key=key,
+                    Body=body,
+                    ContentType=content_type or "application/octet-stream",
+                )
         return {
             "status": "ok",
             "storage_path": f"{bucket}/{key}",
@@ -127,8 +150,9 @@ class Minio:
         session = self._session
         if session is None:
             raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
-        async with session.client(**self._client_kwargs()) as s3:
-            await s3.delete_object(Bucket=bucket, Key=object_name)
+        async with _minio_operation("delete_object"):
+            async with session.client(**self._client_kwargs()) as s3:
+                await s3.delete_object(Bucket=bucket, Key=object_name)
 
     async def delete_by_storage_path(self, storage_path: str) -> None:
         parts = storage_path.split("/", 1)
@@ -145,12 +169,13 @@ class Minio:
         session = self._session
         if session is None:
             raise RuntimeError("MinIO/S3 is not configured. Call Minio.configure() on startup.")
-        async with session.client(**self._client_kwargs()) as s3:
-            resp = await s3.get_object(Bucket=bucket, Key=object_name)
-            body = resp["Body"]
-            data = await body.read()
-            content_type = resp.get("ContentType")
-            return data, content_type
+        async with _minio_operation("get_object"):
+            async with session.client(**self._client_kwargs()) as s3:
+                resp = await s3.get_object(Bucket=bucket, Key=object_name)
+                body = resp["Body"]
+                data = await body.read()
+                content_type = resp.get("ContentType")
+                return data, content_type
 
 
 def get_minio() -> Minio:

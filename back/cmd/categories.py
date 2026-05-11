@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from time import perf_counter
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cmd.runner import run_with_session
 from internal.models.category import Category as CategoryModel
+from pkg.metrics import observe_cli_job
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +29,7 @@ CATEGORIES: list[tuple[int, str]] = [
 ]
 
 
-async def seed_categories(session: AsyncSession) -> None:
+async def seed_categories(session: AsyncSession) -> tuple[int, int]:
     logger.info("categories seeding started")
     inserted = 0
     updated = 0
@@ -47,10 +49,30 @@ async def seed_categories(session: AsyncSession) -> None:
         f"Категории: добавлено {inserted}, обновлено названий {updated}, "
         f"всего записей в списке {len(CATEGORIES)}.",
     )
+    return inserted, updated
 
 
 async def main() -> None:
-    await run_with_session(seed_categories)
+    t0 = perf_counter()
+    success = False
+    inserted = 0
+    updated = 0
+
+    async def _run(session: AsyncSession) -> None:
+        nonlocal inserted, updated, success
+        inserted, updated = await seed_categories(session)
+        success = True
+
+    try:
+        await run_with_session(_run)
+    finally:
+        observe_cli_job(
+            "categories",
+            duration_seconds=perf_counter() - t0,
+            success=success,
+            processed_inserted=inserted if success else None,
+            processed_updated=updated if success else None,
+        )
 
 
 if __name__ == "__main__":

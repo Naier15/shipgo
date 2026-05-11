@@ -61,10 +61,6 @@ export default function ServiceDetailClient() {
   }, []);
 
   useEffect(() => {
-    console.log("[ServiceDetailClient] route state", { id, isNewService });
-  }, [id, isNewService]);
-
-  useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
     const onScroll = () => setIsScrolled(el.scrollTop > 10);

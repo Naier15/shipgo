@@ -8,6 +8,7 @@ from internal.di import get_document_repo, get_feedback_repo, get_file_storage
 from internal.interfaces.documents import DocumentRepoInterface, FileInput, FileStorageInterface
 from internal.interfaces.feedback import FeedbackRepoInterface
 from internal.usecases.feedback import submit_feedback
+from pkg.metrics import observe_feedback_attachments, record_feedback_submission
 from pkg.postgres import get_session
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ async def submit_feedback_(
     message_val = form.get("message")
     if message_val is None:
         logger.warning("feedback rejected: message is missing")
+        record_feedback_submission(success=False, reason="missing_message")
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="message is required")
     message = message_val if isinstance(message_val, str) else str(message_val)
 
@@ -65,13 +67,20 @@ async def submit_feedback_(
             )
         )
 
-    feedback_id = await submit_feedback(
-        body=message,
-        files_with_titles=files_with_titles,
-        feedback_repo=feedback_repo,
-        documents=documents,
-        storage=storage,
-        uow=session,
-    )
+    try:
+        feedback_id = await submit_feedback(
+            body=message,
+            files_with_titles=files_with_titles,
+            feedback_repo=feedback_repo,
+            documents=documents,
+            storage=storage,
+            uow=session,
+        )
+    except Exception:
+        record_feedback_submission(success=False, reason="internal")
+        raise
+
+    observe_feedback_attachments(len(files_with_titles))
+    record_feedback_submission(success=True)
     logger.info("feedback created: id=%s attachments=%s", feedback_id, len(files_with_titles))
     return {"id": feedback_id}

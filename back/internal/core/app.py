@@ -16,11 +16,19 @@ from internal.core.errors import ApplicationError
 from internal.routers import add_routes
 from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
 from pkg.logger import Logger
+from pkg.metrics import (
+    init_build_info,
+    observe_http_feedback_request_bytes,
+    observe_http_feedback_response_bytes,
+    record_application_error,
+    set_http_inflight,
+)
 from pkg.minio import Minio, get_minio
 from pkg.postgres import Postgres
 
 
-ENV_PATH = '/configs/.env'
+ENV_PATH = "/configs/.env"
+APP_VERSION = "1.0.0"
 
 ELASTIC_INDEX = {
     "settings": {
@@ -117,6 +125,7 @@ async def lifespan(app: FastAPI):
 
     # Логгирование
     Logger.configure(config.LOG_FILE, level=config.LOG_LEVEL)
+    init_build_info(version=APP_VERSION)
     logger.info("application startup initiated")
     logger.info("configuration loaded: db_host=%s minio_url=%s", config.DB_HOST, config.MINIO_URL)
 
@@ -175,9 +184,9 @@ def create_app() -> FastAPI:
     config = get_config()
 
     app = FastAPI(
-        title='Shipgo', 
-        version='1.0.0',
-        lifespan=lifespan
+        title="Shipgo",
+        version=APP_VERSION,
+        lifespan=lifespan,
     )
 
     @app.middleware("http")
@@ -186,6 +195,11 @@ def create_app() -> FastAPI:
         token = Logger.set_request_id(request_id)
         started_at = perf_counter()
         response = None
+        set_http_inflight(1)
+        if request.url.path == "/v1/feedback" and request.method == "POST":
+            cl = request.headers.get("content-length")
+            if cl and cl.isdigit():
+                observe_http_feedback_request_bytes(int(cl))
         try:
             response = await call_next(request)
         except Exception:
@@ -193,6 +207,10 @@ def create_app() -> FastAPI:
             raise
         finally:
             elapsed_ms = (perf_counter() - started_at) * 1000
+            if response is not None and request.url.path == "/v1/feedback" and request.method == "POST":
+                rc = response.headers.get("content-length")
+                if rc and rc.isdigit():
+                    observe_http_feedback_response_bytes(int(rc))
             logger.info(
                 "request handled: method=%s path=%s status=%s duration_ms=%.2f",
                 request.method,
@@ -200,6 +218,7 @@ def create_app() -> FastAPI:
                 response.status_code if response is not None else "error",
                 elapsed_ms,
             )
+            set_http_inflight(-1)
             Logger.clear_request_id(token)
 
         response.headers["x-request-id"] = request_id
@@ -207,6 +226,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(ApplicationError)
     async def application_error_handler(_: Request, exc: ApplicationError) -> JSONResponse:
+        record_application_error(type(exc).__name__)
         http_exc = to_http_exception(exc)
         return JSONResponse(
             status_code=http_exc.status_code,

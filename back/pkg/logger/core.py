@@ -24,8 +24,8 @@ class JsonFormatter(logging.Formatter):
             "ts": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "level": record.levelname,
             "logger": record.name,
-            "message": record.getMessage(),
-            "request_id": getattr(record, "request_id", "-"),
+            "msg": record.getMessage(),
+            "req_id": getattr(record, "request_id", "-"),
         }
         if record.exc_info:
             payload["exc_info"] = self.formatException(record.exc_info)
@@ -39,9 +39,7 @@ class Logger:
     def configure(
         cls,
         filename: str,
-        level: int | str = logging.INFO,
-        *,
-        json_format: bool = True,
+        level: int | str = logging.INFO
     ) -> None:
         file_path = Path(filename)
         file_path.parent.mkdir(parents=True, exist_ok=True)
