@@ -2,13 +2,22 @@
   "title": "ShipGo Backend",
   "uid": "shipgo-backend",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "30s",
   "time": {
     "from": "now-1h",
     "to": "now"
   },
   "links": [
+    {
+      "title": "ShipGo — состояние сервисов",
+      "type": "link",
+      "icon": "heart",
+      "url": "/d/shipgo-infra-state/shipgo-infra-state",
+      "tooltip": "Elasticsearch, MinIO, Postgres, pgAdmin, back",
+      "keepTime": true,
+      "targetBlank": false
+    },
     {
       "title": "ShipGo Dependencies",
       "type": "link",

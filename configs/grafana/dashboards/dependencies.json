@@ -2,7 +2,7 @@
   "title": "ShipGo Dependencies",
   "uid": "shipgo-dependencies",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": { "from": "now-1h", "to": "now" },
   "links": [
@@ -11,6 +11,14 @@
       "type": "link",
       "icon": "dashboard",
       "url": "/d/shipgo-backend/shipgo-backend",
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "ShipGo — состояние сервисов",
+      "type": "link",
+      "icon": "heart",
+      "url": "/d/shipgo-infra-state/shipgo-infra-state",
       "keepTime": true,
       "targetBlank": false
     },

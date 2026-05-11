@@ -84,6 +84,13 @@ services:
     ports:
       - "3000:3000"
 
+  blackbox:
+    image: prom/blackbox-exporter:latest
+    container_name: blackbox
+    restart: unless-stopped
+    expose:
+      - "9115"
+
   prometheus:
     image: prom/prometheus:latest
     container_name: prometheus
@@ -92,6 +99,8 @@ services:
       - "9090:9090"
     volumes:
       - ../configs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - blackbox
 
   loki:
     image: grafana/loki:latest
