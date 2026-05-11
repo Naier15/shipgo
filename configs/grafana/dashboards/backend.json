@@ -2,12 +2,23 @@
   "title": "ShipGo Backend",
   "uid": "shipgo-backend",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": {
     "from": "now-1h",
     "to": "now"
   },
+  "links": [
+    {
+      "title": "ShipGo — Container Logs",
+      "type": "link",
+      "icon": "doc",
+      "url": "/d/container-logs/container-logs",
+      "tooltip": "Тот же интервал времени (keep time). Там: service, level, request_id, path.",
+      "keepTime": true,
+      "targetBlank": true
+    }
+  ],
   "templating": {
     "list": []
   },

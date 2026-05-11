@@ -1,24 +1,48 @@
 {
-  "title": "Container Logs",
+  "title": "ShipGo — Container Logs",
   "uid": "container-logs",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "time": { "from": "now-1h", "to": "now" },
   "templating": {
     "list": [
       {
-        "name": "container",
-        "label": "Container",
+        "name": "service",
+        "label": "Service (container_name)",
         "type": "query",
         "datasource": { "type": "loki", "uid": "loki" },
         "query": "label_values(container_name)",
+        "definition": "label_values(container_name)",
         "multi": true,
         "includeAll": true,
         "allValue": ".+",
         "current": {},
         "refresh": 2,
         "sort": 1
+      },
+      {
+        "name": "level_regex",
+        "label": "Level",
+        "type": "custom",
+        "query": ".*,DEBUG,INFO,WARNING,ERROR",
+        "current": { "selected": true, "text": "All", "value": ".*" },
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "request_id_regex",
+        "label": "Request ID (regex → поле req_id)",
+        "type": "textbox",
+        "current": { "value": ".*" },
+        "hide": 0
+      },
+      {
+        "name": "path_regex",
+        "label": "Path / текст в логе (regex → поле msg)",
+        "type": "textbox",
+        "current": { "value": ".*" },
+        "hide": 0
       }
     ]
   },
@@ -26,13 +50,14 @@
     {
       "id": 1,
       "type": "logs",
-      "title": "Logs — $container",
+      "title": "Logs — $service",
+      "description": "Фильтры: JSON из бэкенда (`level`, `req_id`, `msg`). Для строк без JSON строка может не попасть в выборку.",
       "gridPos": { "x": 0, "y": 0, "w": 24, "h": 25 },
       "datasource": { "type": "loki", "uid": "loki" },
       "targets": [
         {
           "refId": "A",
-          "expr": "{container_name=~\"$container\"}",
+          "expr": "{container_name=~\"$service\"} | json | level =~ \"$level_regex\" | req_id =~ \"$request_id_regex\" | msg =~ \"$path_regex\"",
           "legendFormat": "{{container_name}}"
         }
       ],
@@ -40,7 +65,7 @@
         "showTime": true,
         "showLabels": false,
         "showCommonLabels": false,
-        "wrapLogMessage": false,
+        "wrapLogMessage": true,
         "prettifyLogMessage": false,
         "enableLogDetails": true,
         "dedupStrategy": "none",
