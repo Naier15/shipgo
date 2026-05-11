@@ -11,6 +11,7 @@ from urllib.parse import quote_plus
 
 from cmd.env import resolve_configs_env_path
 from internal.core.config import configure, get_config
+from pkg.logger import Logger
 from pkg.postgres import Postgres, get_session
 
 T = TypeVar("T")
@@ -23,6 +24,9 @@ def configure_database():
     """
     configure(resolve_configs_env_path())
     config = get_config()
+    Logger.configure(config.LOG_FILE, level=config.LOG_LEVEL)
+    logger = Logger.get(__name__)
+    logger.info("cmd configure database: host=%s db=%s", config.DB_HOST, config.DB_NAME)
     Postgres.configure(
         f"postgresql+asyncpg://{config.DB_USER}:{quote_plus(config.DB_PASS)}"
         f"@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}",

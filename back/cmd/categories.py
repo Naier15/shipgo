@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cmd.runner import run_with_session
 from internal.models.category import Category as CategoryModel
+
+logger = logging.getLogger(__name__)
 
 
 CATEGORIES: list[tuple[int, str]] = [
@@ -25,6 +28,7 @@ CATEGORIES: list[tuple[int, str]] = [
 
 
 async def seed_categories(session: AsyncSession) -> None:
+    logger.info("categories seeding started")
     inserted = 0
     updated = 0
     for cat_id, title in CATEGORIES:
@@ -38,6 +42,7 @@ async def seed_categories(session: AsyncSession) -> None:
             updated += 1
 
     await session.commit()
+    logger.info("categories seeding finished: inserted=%s updated=%s total=%s", inserted, updated, len(CATEGORIES))
     print(
         f"Категории: добавлено {inserted}, обновлено названий {updated}, "
         f"всего записей в списке {len(CATEGORIES)}.",

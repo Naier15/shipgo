@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+from time import perf_counter
+from uuid import uuid4
 from urllib.parse import quote_plus
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -102,21 +104,28 @@ ELASTIC_INDEX = {
     }
 }
 
+
+logger = Logger.get(__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Настройки окружения
     configure(ENV_PATH)
     config = get_config()
     app.state.config = config
-    
+
     # Логгирование
-    Logger.configure(config.LOG_FILE)
-    
+    Logger.configure(config.LOG_FILE, level=config.LOG_LEVEL)
+    logger.info("application startup initiated")
+    logger.info("configuration loaded: db_host=%s minio_url=%s", config.DB_HOST, config.MINIO_URL)
+
     # База данных
     Postgres.configure(
         f"postgresql+asyncpg://{config.DB_USER}:{quote_plus(config.DB_PASS)}"
         f"@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}"
     )
+    logger.info("postgres configured")
 
     # База документов
     minio_secure = config.MINIO_SECURE
@@ -135,6 +144,7 @@ async def lifespan(app: FastAPI):
     await minio.check_bucket("services")
     await minio.check_bucket("suppliers")
     await minio.check_bucket("feedback")
+    logger.info("minio buckets verified")
 
     # Поиск
     Elastic.configure(config.elastic_url)
@@ -145,14 +155,19 @@ async def lifespan(app: FastAPI):
             settings=ELASTIC_INDEX["settings"],
             mappings=ELASTIC_INDEX["mappings"],
         )
+        logger.info("elasticsearch index %s created", SERVICES_INDEX)
     except BadRequestError as e:
         if e.error != "resource_already_exists_exception":
+            logger.exception("failed to create elasticsearch index %s", SERVICES_INDEX)
             raise
+        logger.info("elasticsearch index %s already exists", SERVICES_INDEX)
 
     yield
 
+    logger.info("application shutdown started")
     await Postgres.close()
     await Elastic.close()
+    logger.info("application shutdown completed")
 
 
 def create_app() -> FastAPI:
@@ -164,6 +179,31 @@ def create_app() -> FastAPI:
         version='0.0.1',
         lifespan=lifespan
     )
+
+    @app.middleware("http")
+    async def request_logging_middleware(request: Request, call_next):
+        request_id = request.headers.get("x-request-id") or str(uuid4())
+        token = Logger.set_request_id(request_id)
+        started_at = perf_counter()
+        response = None
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception("request failed: %s %s", request.method, request.url.path)
+            raise
+        finally:
+            elapsed_ms = (perf_counter() - started_at) * 1000
+            logger.info(
+                "request handled: method=%s path=%s status=%s duration_ms=%.2f",
+                request.method,
+                request.url.path,
+                response.status_code if response is not None else "error",
+                elapsed_ms,
+            )
+            Logger.clear_request_id(token)
+
+        response.headers["x-request-id"] = request_id
+        return response
 
     @app.exception_handler(ApplicationError)
     async def application_error_handler(_: Request, exc: ApplicationError) -> JSONResponse:

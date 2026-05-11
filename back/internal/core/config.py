@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     DB_NAME: str
 
     LOG_FILE: str = "test.log"
+    LOG_LEVEL: str = "INFO"
 
     JWT_SECRET: str = "CHANGE_ME"
     JWT_ALGORITHM: str = "HS256"
@@ -71,6 +72,16 @@ class Settings(BaseSettings):
             return value.strip()
         return ""
 
+    @field_validator("LOG_LEVEL", mode="before")
+    @classmethod
+    def normalize_log_level(cls, value: object) -> str:
+        if not isinstance(value, str):
+            return "INFO"
+        normalized = value.strip().upper()
+        if not normalized:
+            return "INFO"
+        return normalized
+
     @property
     def cors_origins(self) -> list[str]:
         return [part.strip() for part in self.CORS_ORIGINS.split(",") if part.strip()]
@@ -85,7 +96,6 @@ class Settings(BaseSettings):
             return self.ELASTIC_URL
         scheme = "https" if self.ELASTIC_SECURE else "http"
         return f"{scheme}://{self.ELASTIC_HOST}:9200"
-
 
 Config = Settings
 

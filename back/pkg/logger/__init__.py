@@ -1,3 +1,3 @@
 from .core import (
-    Logger
+    Logger,
 )

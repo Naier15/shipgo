@@ -75,6 +75,7 @@ services:
     volumes:
       - ../back:/app
       - ../configs:/configs
+      - ../logs:/logs
 
   front:
     build:

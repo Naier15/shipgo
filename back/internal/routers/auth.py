@@ -70,6 +70,7 @@ def _extract_request_origin(request: Request) -> str | None:
 def _verify_request_origin(request: Request) -> None:
     origin = _extract_request_origin(request)
     if origin is None:
+        logger.warning("request origin validation failed: missing Origin/Referer")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Missing Origin/Referer header",
@@ -82,6 +83,7 @@ def _verify_request_origin(request: Request) -> None:
     if config.CORS_ORIGIN_REGEX and re.match(config.CORS_ORIGIN_REGEX, origin):
         return
 
+    logger.warning("request origin validation failed: untrusted origin=%s", origin)
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Untrusted request origin",
@@ -92,12 +94,14 @@ def _verify_csrf(request: Request, csrf_cookie: str | None, csrf_header: str | N
     _verify_request_origin(request)
 
     if not csrf_cookie or not csrf_header:
+        logger.warning("csrf validation failed: token is missing")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="CSRF token is required",
         )
 
     if not secrets.compare_digest(csrf_cookie, csrf_header):
+        logger.warning("csrf validation failed: token mismatch")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid CSRF token",
@@ -175,6 +179,7 @@ async def csrf_(request: Request, response: Response) -> None:
     _verify_request_origin(request)
     csrf_token = secrets.token_urlsafe(48)
     _set_csrf_cookie(response, request, csrf_token)
+    logger.info("csrf cookie issued")
 
 @router_v1.post("/signup", response_model=int, status_code=status.HTTP_201_CREATED)
 async def signup_(
@@ -191,13 +196,15 @@ async def signup_(
             detail="Either 'email' or 'phone' must be provided",
         )
 
-    return await signup(
+    user_id = await signup(
         payload=payload,
         users=users,
         suppliers=suppliers,
         hasher=hasher,
         uow=session,
     )
+    logger.info("signup completed: user_id=%s", user_id)
+    return user_id
 
 
 @router_v1.post("/signin", response_model=SessionR)
@@ -222,6 +229,7 @@ async def signin_(
     if ts_secret:
         token = (payload.turnstile_token or "").strip()
         if not token:
+            logger.warning("signin blocked: captcha token is missing")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Captcha required",
@@ -230,6 +238,7 @@ async def signin_(
         remote_ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else None)
         ok = await asyncio.to_thread(verify_turnstile_response, ts_secret, token, remote_ip)
         if not ok:
+            logger.warning("signin blocked: captcha verification failed")
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Captcha verification failed",
@@ -244,6 +253,7 @@ async def signin_(
         uow=session,
     )
     _set_auth_cookies(response, request, session_data.refresh_token)
+    logger.info("signin completed")
     return SessionR(
         access_token=session_data.access_token,
         expired_at=session_data.expired_at,
@@ -268,6 +278,7 @@ async def refresh_(
     session_data = None
     if refresh_token_cookie:
         _verify_csrf(request, csrf_cookie, csrf_header)
+        logger.info("refresh requested by cookie")
         session_data = await refresh_tokens(
             payload=SessionU(refresh_token=refresh_token_cookie),
             users=users,
@@ -279,6 +290,7 @@ async def refresh_(
         )
     elif payload is not None:
         user_id = int(payload["sub"])
+        logger.info("refresh requested by access token: user_id=%s", user_id)
         session_data = await refresh_tokens_by_user_id(
             user_id=user_id,
             users=users,
@@ -296,6 +308,7 @@ async def refresh_(
         )
 
     _set_auth_cookies(response, request, session_data.refresh_token)
+    logger.info("refresh completed")
     return SessionR(
         access_token=session_data.access_token,
         expired_at=session_data.expired_at,
@@ -325,3 +338,4 @@ async def logout_(
         uow=session,
     )
     _clear_auth_cookies(response, request)
+    logger.info("logout completed: user_id=%s", user_id)

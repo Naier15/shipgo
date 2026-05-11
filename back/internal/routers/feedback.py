@@ -30,6 +30,7 @@ async def submit_feedback_(
     form = await request.form()
     message_val = form.get("message")
     if message_val is None:
+        logger.warning("feedback rejected: message is missing")
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="message is required")
     message = message_val if isinstance(message_val, str) else str(message_val)
 
@@ -41,9 +42,10 @@ async def submit_feedback_(
         if isinstance(parsed, list):
             titles_list = [str(x) for x in parsed]
     except json.JSONDecodeError:
-        logger.debug("feedback titles JSON parse failed, using empty titles")
+        logger.warning("feedback titles JSON parse failed, using empty titles")
 
     upload_items = form.getlist("files")
+    logger.info("feedback received: attachments=%s", len(upload_items))
     files_with_titles: list[tuple[str, FileInput]] = []
     for index, upload in enumerate(upload_items):
         if not hasattr(upload, "read"):
@@ -71,4 +73,5 @@ async def submit_feedback_(
         storage=storage,
         uow=session,
     )
+    logger.info("feedback created: id=%s attachments=%s", feedback_id, len(files_with_titles))
     return {"id": feedback_id}

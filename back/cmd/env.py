@@ -1,5 +1,3 @@
-"""Общий поиск `configs/.env` для скриптов `python -m cmd.*` (Docker, локально из корня репозитория, cwd)."""
-
 from __future__ import annotations
 
 import os
