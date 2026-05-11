@@ -9,7 +9,7 @@ from elasticsearch import BadRequestError
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from internal.adapters.error_mapping import to_http_exception
-from internal.core.config import Config, get_config
+from internal.core.config import configure, get_config
 from internal.core.errors import ApplicationError
 from internal.routers import add_routes
 from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
@@ -105,7 +105,7 @@ ELASTIC_INDEX = {
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Настройки окружения
-    Config.configure(ENV_PATH)
+    configure(ENV_PATH)
     config = get_config()
     app.state.config = config
     
@@ -156,7 +156,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    Config.configure(ENV_PATH)
+    configure(ENV_PATH)
     config = get_config()
 
     app = FastAPI(

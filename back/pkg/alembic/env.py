@@ -8,7 +8,16 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from dotenv import load_dotenv
+
 from alembic import context
+
+try:
+    from cmd.env import resolve_configs_env_path
+
+    load_dotenv(resolve_configs_env_path())
+except (FileNotFoundError, ImportError):
+    pass
 
 from internal.core.config import get_config
 from internal.models.base import Base
