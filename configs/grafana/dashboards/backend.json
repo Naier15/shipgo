@@ -2,13 +2,22 @@
   "title": "ShipGo Backend",
   "uid": "shipgo-backend",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": {
     "from": "now-1h",
     "to": "now"
   },
   "links": [
+    {
+      "title": "ShipGo Dependencies",
+      "type": "link",
+      "icon": "cloud",
+      "url": "/d/shipgo-dependencies/shipgo-dependencies",
+      "tooltip": "PostgreSQL, Elasticsearch, MinIO",
+      "keepTime": true,
+      "targetBlank": false
+    },
     {
       "title": "ShipGo — Container Logs",
       "type": "link",
