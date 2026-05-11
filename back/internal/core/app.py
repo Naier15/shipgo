@@ -176,7 +176,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title='Shipgo', 
-        version='0.0.1',
+        version='1.0.0',
         lifespan=lifespan
     )
 
