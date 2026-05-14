@@ -35,7 +35,6 @@ services:
     build:
       target: dev
     environment:
-      SERVER_URL: ${SERVER_URL:-http://localhost:8000}
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
     volumes:
       - ../front:/app
