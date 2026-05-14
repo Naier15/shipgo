@@ -20,7 +20,6 @@ dmypy.json
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # next.js
 /front/.next/
