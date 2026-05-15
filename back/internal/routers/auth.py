@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.di import (
+from internal.core.di import (
     get_clock,
     get_password_hasher,
     get_session_repo,

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.di import get_password_hasher, get_user_repo
+from internal.core.di import get_password_hasher, get_user_repo
 from internal.interfaces.auth import PasswordHasherInterface
 from internal.interfaces.users import UserRepoInterface
 from internal.dto.user import PasswordU, UserR

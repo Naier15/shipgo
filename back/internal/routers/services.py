@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.di import get_search_service, get_service_repo, get_supplier_repo
+from internal.core.di import get_search_service, get_service_repo, get_supplier_repo
 from internal.interfaces.services import SearchInterface, ServiceRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.middleware.auth import require_access_token, require_current_user_id
