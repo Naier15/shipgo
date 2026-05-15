@@ -12,7 +12,7 @@ from internal.adapters.supplier import Supplier as SupplierAdapter
 from internal.adapters.user import User as UserAdapter
 from internal.domain.auth import DefaultPasswordHasher, JwtTokenService
 from internal.utils import UtcClock
-from pkg.elasticsearch.core import Elastic, get_elastic
+from pkg.elasticsearch import Elastic, get_elastic
 from pkg.minio import Minio, get_minio
 from pkg.postgres import get_session
 

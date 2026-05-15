@@ -14,6 +14,10 @@ import { Check, FileImage, FilePlus2, FileText, Pencil, Share2, X } from "lucide
 import type { Document } from "@/dto/document";
 import type { DocumentCreateChange, DocumentUpdateChange } from "@/store/serviceEditorStore";
 
+const ENLARGED_PREVIEW_IMAGE_CLASS = "h-112 w-full rounded-xl object-cover";
+const ENLARGED_PREVIEW_EMPTY_CLASS =
+  "flex h-112 w-full items-center justify-center rounded-xl text-y-first";
+
 type ServiceDocumentsPanelProps = {
   isEdited: boolean;
   canEdit: boolean;
@@ -248,8 +252,15 @@ const ServiceDocumentsPanel = ({
                   className="h-112 w-full rounded-xl pointer-events-none"
                 />
               )
+            ) : selectedSrc ? (
+              <StorageImage
+                src={selectedSrc}
+                alt={selectedDoc?.title ?? ""}
+                imageClassName={ENLARGED_PREVIEW_IMAGE_CLASS}
+                emptyClassName={ENLARGED_PREVIEW_EMPTY_CLASS}
+              />
             ) : (
-              <Viewer document={selectedDoc} />
+              <DocumentEmptyState className={ENLARGED_PREVIEW_EMPTY_CLASS} />
             )}
             <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20 group-focus-visible:bg-black/25">
               <span className="rounded-full bg-b-first/90 px-3 py-1.5 text-[10px] font-medium text-y-first opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">

@@ -102,9 +102,19 @@ export function useStorageResourceAvailable(src: string | undefined): boolean | 
     }
 
     const image = new Image();
-    image.onload = () => finish(true);
-    image.onerror = () => finish(false);
+    const handleLoad = () => finish(true);
+    const handleError = () => finish(false);
+    image.onload = handleLoad;
+    image.onerror = handleError;
     image.src = src;
+
+    if (image.complete) {
+      if (image.naturalWidth > 0) {
+        handleLoad();
+      } else {
+        handleError();
+      }
+    }
 
     return () => {
       cancelled = true;
@@ -122,12 +132,14 @@ export function StorageImage({
   src,
   alt,
   imageClassName,
+  emptyClassName,
   isFullscreen = false,
   variant = "preview",
 }: {
   src: string;
   alt: string;
   imageClassName?: string;
+  emptyClassName?: string;
   isFullscreen?: boolean;
   variant?: "preview" | "thumbnail";
 }) {
@@ -135,6 +147,27 @@ export function StorageImage({
 
   useEffect(() => {
     setStatus("loading");
+
+    const image = new Image();
+    const handleLoad = () => setStatus("loaded");
+    const handleError = () => setStatus("failed");
+
+    image.onload = handleLoad;
+    image.onerror = handleError;
+    image.src = src;
+
+    if (image.complete) {
+      if (image.naturalWidth > 0) {
+        handleLoad();
+      } else {
+        handleError();
+      }
+    }
+
+    return () => {
+      image.onload = null;
+      image.onerror = null;
+    };
   }, [src]);
 
   const imageClass = previewImageClass(isFullscreen, imageClassName, variant);
@@ -149,17 +182,11 @@ export function StorageImage({
 
   return (
     <div className={wrapperClassName}>
-      <DocumentEmptyState isFullscreen={isFullscreen} variant={variant} />
-      {status === "loading" ? (
-        <img
-          src={src}
-          alt={alt}
-          aria-hidden
-          className="pointer-events-none absolute size-0 opacity-0"
-          onLoad={() => setStatus("loaded")}
-          onError={() => setStatus("failed")}
-        />
-      ) : null}
+      <DocumentEmptyState
+        isFullscreen={isFullscreen}
+        variant={variant}
+        className={emptyClassName}
+      />
     </div>
   );
 }
