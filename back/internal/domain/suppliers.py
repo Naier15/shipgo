@@ -1,4 +1,4 @@
-from pkg.utils import format_phone
+from internal.utils import format_phone
 
 
 def normalize_phone(phone: str | None) -> str | None:

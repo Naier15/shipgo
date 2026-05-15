@@ -1,6 +1,6 @@
-from internal.auth.dto import SessionU, SessionC, SessionInternalR, UserC
 from internal.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
 from internal.domain.auth import extract_refresh_subject, has_active_session
+from internal.dto.auth import SessionC, SessionInternalR, SessionU, UserC
 from internal.interfaces.auth import (
     ClockInterface,
     PasswordHasherInterface,
@@ -8,10 +8,10 @@ from internal.interfaces.auth import (
     TokenServiceInterface,
     UserRepoInterface,
 )
+from internal.interfaces.common import UnitOfWorkInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.usecases.suppliers import create_stub_supplier_for_user
-from internal.interfaces.common import UnitOfWorkInterface
-from pkg.utils import format_phone
+from internal.utils import format_phone
 
 
 def _normalize_phone(phone: str | None) -> str | None:

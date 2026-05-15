@@ -1,7 +1,7 @@
-from pydantic import BaseModel
+from .base import BaseTable
 
 
-class UserC(BaseModel):
+class UserC(BaseTable):
     surname: str | None = None
     name: str
     middle_name: str | None = None
@@ -9,13 +9,15 @@ class UserC(BaseModel):
     email: str | None = None
     password: str
 
-class SessionC(BaseModel):
+
+class SessionC(BaseTable):
     email: str | None = None
     phone: str | None = None
     password: str
     turnstile_token: str | None = None
 
-class SessionR(BaseModel):
+
+class SessionR(BaseTable):
     access_token: str
     expired_at: int
     token_type: str = "bearer"
@@ -24,5 +26,6 @@ class SessionR(BaseModel):
 class SessionInternalR(SessionR):
     refresh_token: str
 
-class SessionU(BaseModel):
+
+class SessionU(BaseTable):
     refresh_token: str

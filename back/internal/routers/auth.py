@@ -18,8 +18,8 @@ from internal.di import (
 from internal.interfaces.auth import ClockInterface, PasswordHasherInterface, SessionRepoInterface, TokenServiceInterface, UserRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 from pkg.postgres import get_session
-from internal.auth.dto import SessionU, SessionC, SessionR, UserC
-from internal.auth.usecases import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
+from internal.dto.auth import SessionC, SessionR, SessionU, UserC
+from internal.usecases.auth import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
 from internal.core.errors import ApplicationError, ConflictError, UnauthorizedError, ValidationError
 from internal.middleware.auth import require_access_token, require_access_token_optional
 from pkg.metrics import (
@@ -30,7 +30,7 @@ from pkg.metrics import (
     record_auth_signin,
     record_auth_signup,
 )
-from pkg.utils.turnstile import verify_turnstile_response
+from internal.utils.turnstile import verify_turnstile_response
 
 logger = logging.getLogger(__name__)
 

@@ -10,7 +10,8 @@ from internal.adapters.service import Service as ServiceAdapter
 from internal.adapters.session import Session as SessionAdapter
 from internal.adapters.supplier import Supplier as SupplierAdapter
 from internal.adapters.user import User as UserAdapter
-from internal.auth.services import DefaultPasswordHasher, JwtTokenService, UtcClock
+from internal.domain.auth import DefaultPasswordHasher, JwtTokenService
+from internal.utils import UtcClock
 from pkg.elasticsearch.core import Elastic, get_elastic
 from pkg.minio import Minio, get_minio
 from pkg.postgres import get_session

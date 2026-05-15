@@ -1,7 +1,7 @@
 from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from internal.auth.domain import decode_token
+from internal.domain.auth import decode_token
 from internal.core.config import Config
 
 bearer_scheme = HTTPBearer()
