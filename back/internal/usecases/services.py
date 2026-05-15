@@ -1,6 +1,11 @@
 import logging
 from datetime import datetime, timezone
 
+from elastic_transport import (
+    ConnectionError as EsConnectionError,
+    ConnectionTimeout as EsConnectionTimeout,
+)
+
 from internal.core.errors import ForbiddenError, NotFoundError
 from internal.domain.services import can_archive_service, resolve_filter_category_ids
 from internal.dto.service import ServiceC, ServiceR, ServiceU
@@ -11,9 +16,14 @@ from internal.interfaces.services import (
 )
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.usecases.suppliers import ensure_supplier_for_user
+from pkg.cache.lru import AsyncLruCache
 
 
 logger = logging.getLogger(__name__)
+
+SEARCH_CACHE_SIZE = 20
+
+_search_cache: AsyncLruCache[tuple, list[ServiceR]] = AsyncLruCache(maxsize=SEARCH_CACHE_SIZE)
 
 
 async def get_services(
@@ -66,6 +76,7 @@ async def create_service(
         await search.delete_service(service.id)
         raise
 
+    await clear_search_services_cache()
     return service.id
 
 
@@ -89,7 +100,44 @@ async def update_service(
         await search.index_service(old.id, old.title, old.description)
         raise
 
+    await clear_search_services_cache()
     return service.id
+
+
+def _search_cache_key(
+    q: str,
+    skip: int,
+    limit: int,
+    category_ids: list[int] | None,
+) -> tuple:
+    categories = tuple(sorted(category_ids)) if category_ids is not None else None
+    return (q, skip, limit, categories)
+
+
+def _clone_services(services: list[ServiceR]) -> list[ServiceR]:
+    return [service.model_copy(deep=True) for service in services]
+
+
+async def get_cached_search_services(
+    q: str,
+    repo: ServiceRepoInterface,
+    search: SearchInterface,
+    skip: int = 0,
+    limit: int = 10,
+    category_ids: list[int] | None = None,
+) -> list[ServiceR]:
+    key = _search_cache_key(q, skip, limit, category_ids)
+    cached = await _search_cache.get(key)
+    if cached is not None:
+        return _clone_services(cached)
+
+    result = await search_services(q, repo, search, skip, limit, category_ids)
+    await _search_cache.set(key, _clone_services(result))
+    return result
+
+
+async def clear_search_services_cache() -> None:
+    await _search_cache.clear()
 
 
 async def search_services(
@@ -100,7 +148,20 @@ async def search_services(
     limit: int = 10,
     category_ids: list[int] | None = None,
 ) -> list[ServiceR]:
-    ids = await search.search_services(q, skip, limit)
+    try:
+        ids = await search.search_services(q, skip, limit)
+    except (EsConnectionError, EsConnectionTimeout) as exc:
+        logger.warning(
+            "elasticsearch unavailable, returning service list instead of search: %s",
+            exc,
+        )
+        return await get_services(
+            repo,
+            skip=skip,
+            limit=limit,
+            category_ids=category_ids,
+        )
+
     if not ids:
         return []
     services = [await repo.get_with_relations(id) for id in ids]
@@ -134,3 +195,4 @@ async def archive_service(
     await repo.update(service_id, archive=datetime.now(timezone.utc))
     await search.delete_service(service_id)
     await uow.commit()
+    await clear_search_services_cache()

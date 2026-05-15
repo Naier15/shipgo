@@ -3,8 +3,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from internal.core.errors import NotFoundError
 from internal.dto.service import ServiceC, ServiceU
+from pkg.cache.lru import AsyncLruCache
 from internal.usecases.services import (
+    SEARCH_CACHE_SIZE,
+    _search_cache_key,
+    clear_search_services_cache,
     create_service,
+    get_cached_search_services,
     get_service,
     get_services,
     search_services,
@@ -166,6 +171,108 @@ async def test_search_services_filters_none_db_results(session, elastic):
         results = await search_services("query", repo, search)
 
     assert len(results) == 1
+
+
+async def test_search_services_es_connection_error_falls_back_to_list(session, elastic):
+    from elastic_transport import ConnectionError as EsConnectionError
+
+    repo = AsyncMock()
+    repo.get_some = AsyncMock(return_value=[])
+    search = AsyncMock()
+    search.search_services = AsyncMock(side_effect=EsConnectionError("elastic down"))
+
+    await search_services(
+        "query",
+        repo,
+        search,
+        skip=5,
+        limit=20,
+        category_ids=[1, 2],
+    )
+
+    search.search_services.assert_awaited_once_with("query", 5, 20)
+    repo.get_some.assert_awaited_once_with(
+        skip=5,
+        limit=20,
+        category_ids=[1, 2],
+        supplier_id=None,
+    )
+    repo.get_with_relations.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# get_cached_search_services
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(autouse=True)
+async def clear_search_cache():
+    await clear_search_services_cache()
+    yield
+    await clear_search_services_cache()
+
+
+async def test_async_lru_evicts_oldest():
+    cache: AsyncLruCache[str, int] = AsyncLruCache(maxsize=2)
+    await cache.set("a", 1)
+    await cache.set("b", 2)
+    await cache.get("a")
+    await cache.set("c", 3)
+
+    assert await cache.get("a") == 1
+    assert await cache.get("b") is None
+    assert await cache.get("c") == 3
+
+
+def test_search_cache_key_normalizes_category_ids():
+    assert _search_cache_key("q", 0, 10, [2, 1]) == _search_cache_key("q", 0, 10, [1, 2])
+
+
+async def test_get_cached_search_services_hits_cache(session, elastic):
+    repo = AsyncMock()
+    search = AsyncMock()
+
+    with patch(
+        "internal.usecases.services.search_services",
+        new_callable=AsyncMock,
+        return_value=[],
+    ) as search_uc:
+        await get_cached_search_services("ship", repo, search)
+        await get_cached_search_services("ship", repo, search)
+
+    search_uc.assert_awaited_once()
+
+
+async def test_get_cached_search_services_different_keys(session, elastic):
+    repo = AsyncMock()
+    search = AsyncMock()
+
+    with patch(
+        "internal.usecases.services.search_services",
+        new_callable=AsyncMock,
+        return_value=[],
+    ) as search_uc:
+        await get_cached_search_services("a", repo, search)
+        await get_cached_search_services("b", repo, search)
+
+    assert search_uc.await_count == 2
+
+
+async def test_search_cache_evicts_after_max_size(session, elastic):
+    repo = AsyncMock()
+    search = AsyncMock()
+
+    with patch(
+        "internal.usecases.services.search_services",
+        new_callable=AsyncMock,
+        return_value=[],
+    ) as search_uc:
+        for i in range(SEARCH_CACHE_SIZE + 1):
+            await get_cached_search_services(f"q{i}", repo, search)
+
+        await get_cached_search_services("q0", repo, search)
+        await get_cached_search_services(f"q{SEARCH_CACHE_SIZE}", repo, search)
+
+    assert search_uc.await_count == SEARCH_CACHE_SIZE + 2
 
 
 # ---------------------------------------------------------------------------

@@ -7,7 +7,14 @@ from internal.di import get_search_service, get_service_repo, get_supplier_repo
 from internal.interfaces.services import SearchInterface, ServiceRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.middleware.auth import require_access_token, require_current_user_id
-from internal.usecases.services import archive_service, create_service, get_service, get_services, search_services, update_service
+from internal.usecases.services import (
+    archive_service,
+    create_service,
+    get_cached_search_services,
+    get_service,
+    get_services,
+    update_service,
+)
 from pkg.postgres import get_session
 from internal.dto.service import ServiceC, ServiceR, ServiceU
 
@@ -48,7 +55,7 @@ async def search_services_(
     repo: ServiceRepoInterface = Depends(get_service_repo),
     search: SearchInterface = Depends(get_search_service),
 ) -> list[ServiceR]:
-    return await search_services(q, repo, search, skip, limit, category_ids)
+    return await get_cached_search_services(q, repo, search, skip, limit, category_ids)
 
 
 @router_v1.get("/{service_id}", response_model=ServiceR, status_code=status.HTTP_200_OK)
