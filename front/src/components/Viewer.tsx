@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { apiUrl } from "@/lib/api";
 import { Document } from "@/dto/document";
 import { CameraOff } from "lucide-react";
@@ -22,6 +25,145 @@ export function isPdf(doc: Document | undefined): boolean {
   return path.endsWith(".pdf");
 }
 
+const PREVIEW_EMPTY_CLASS = "flex h-20 w-full items-center justify-center rounded-xl text-y-first";
+const PREVIEW_IMAGE_CLASS = "h-auto min-h-20 w-full rounded-xl object-cover";
+const FULLSCREEN_EMPTY_CLASS = "flex h-full w-full items-center justify-center rounded-xl text-y-first";
+const FULLSCREEN_IMAGE_CLASS = "h-full w-full object-cover";
+const THUMBNAIL_EMPTY_CLASS = "flex h-20 w-20 items-center justify-center rounded-xl bg-b-second text-y-first sm:h-24 sm:w-24";
+const THUMBNAIL_IMAGE_CLASS = "h-20 w-20 object-cover sm:h-24 sm:w-24";
+export const THUMBNAIL_DOC_ICON_CLASS = "size-7 shrink-0";
+const PREVIEW_DOC_ICON_CLASS = "size-10 shrink-0";
+
+function previewEmptyClass(isFullscreen: boolean, className?: string) {
+  if (className !== undefined) return className;
+  return isFullscreen ? FULLSCREEN_EMPTY_CLASS : PREVIEW_EMPTY_CLASS;
+}
+
+function previewImageClass(
+  isFullscreen: boolean,
+  className?: string,
+  variant: "preview" | "thumbnail" = "preview",
+) {
+  if (className !== undefined) return className;
+  if (variant === "thumbnail") return THUMBNAIL_IMAGE_CLASS;
+  return isFullscreen ? FULLSCREEN_IMAGE_CLASS : PREVIEW_IMAGE_CLASS;
+}
+
+export function DocumentEmptyState({
+  isFullscreen = false,
+  className,
+  variant = "preview",
+}: {
+  isFullscreen?: boolean;
+  className?: string;
+  variant?: "preview" | "thumbnail";
+}) {
+  const emptyStateClassName = className ?? (
+    variant === "thumbnail"
+      ? THUMBNAIL_EMPTY_CLASS
+      : previewEmptyClass(isFullscreen)
+  );
+  const iconClassName = variant === "thumbnail" ? THUMBNAIL_DOC_ICON_CLASS : PREVIEW_DOC_ICON_CLASS;
+
+  return (
+    <div className={emptyStateClassName}>
+      <CameraOff className={iconClassName} />
+    </div>
+  );
+}
+
+/** null — проверка, true — файл доступен, false — ошибка загрузки (404/500 и т.д.) */
+export function useStorageResourceAvailable(src: string | undefined): boolean | null {
+  const [available, setAvailable] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!src) {
+      setAvailable(false);
+      return;
+    }
+
+    let cancelled = false;
+    setAvailable(null);
+
+    const finish = (ok: boolean) => {
+      if (!cancelled) {
+        setAvailable(ok);
+      }
+    };
+
+    const isPdfResource = decodeURIComponent(src).toLowerCase().includes(".pdf");
+    if (isPdfResource) {
+      fetch(src, { credentials: "include" })
+        .then((response) => finish(response.ok))
+        .catch(() => finish(false));
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const image = new Image();
+    image.onload = () => finish(true);
+    image.onerror = () => finish(false);
+    image.src = src;
+
+    return () => {
+      cancelled = true;
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [src]);
+
+  return available;
+}
+
+type StorageImageLoadStatus = "loading" | "loaded" | "failed";
+
+export function StorageImage({
+  src,
+  alt,
+  imageClassName,
+  isFullscreen = false,
+  variant = "preview",
+}: {
+  src: string;
+  alt: string;
+  imageClassName?: string;
+  isFullscreen?: boolean;
+  variant?: "preview" | "thumbnail";
+}) {
+  const [status, setStatus] = useState<StorageImageLoadStatus>("loading");
+
+  useEffect(() => {
+    setStatus("loading");
+  }, [src]);
+
+  const imageClass = previewImageClass(isFullscreen, imageClassName, variant);
+
+  if (status === "loaded") {
+    return <img src={src} alt={alt} className={imageClass} />;
+  }
+
+  const wrapperClassName = variant === "thumbnail"
+    ? "relative h-20 w-20 sm:h-24 sm:w-24"
+    : "relative w-full";
+
+  return (
+    <div className={wrapperClassName}>
+      <DocumentEmptyState isFullscreen={isFullscreen} variant={variant} />
+      {status === "loading" ? (
+        <img
+          src={src}
+          alt={alt}
+          aria-hidden
+          className="pointer-events-none absolute size-0 opacity-0"
+          onLoad={() => setStatus("loaded")}
+          onError={() => setStatus("failed")}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 const Viewer = (
   props: {
     isFullscreen?: boolean;
@@ -29,15 +171,9 @@ const Viewer = (
   }
 ) => {
   const { document, isFullscreen = false } = props;
-  const emptyStateClassName = isFullscreen ? "h-full w-full" : "h-20 w-auto";
-  const emptyState = (
-    <div className={`flex items-center justify-center rounded-xl text-y-first ${emptyStateClassName}`}>
-      <CameraOff className="size-10" />
-    </div>
-  );
 
   if (!document) {
-    return emptyState;
+    return <DocumentEmptyState isFullscreen={isFullscreen} />;
   }
 
   const storagePath = getStoragePath(document);
@@ -47,15 +183,15 @@ const Viewer = (
 
   if (imageSrc) {
     return (
-      <img
+      <StorageImage
         src={imageSrc}
-        alt={document?.title}
-        className="w-full h-auto object-cover rounded-xl"
+        alt={document.title}
+        isFullscreen={isFullscreen}
       />
     );
   }
 
-  return emptyState;
+  return <DocumentEmptyState isFullscreen={isFullscreen} />;
 };
 
 export default Viewer;

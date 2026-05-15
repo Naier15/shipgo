@@ -1,6 +1,14 @@
 "use client";
 
-import Viewer, { getSource, isPdf } from "@/components/Viewer";
+import { useEffect } from "react";
+import Viewer, {
+  DocumentEmptyState,
+  getSource,
+  isPdf,
+  StorageImage,
+  THUMBNAIL_DOC_ICON_CLASS,
+  useStorageResourceAvailable,
+} from "@/components/Viewer";
 import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
 import { Check, FileImage, FilePlus2, FileText, Pencil, Share2, X } from "lucide-react";
 import type { Document } from "@/dto/document";
@@ -55,6 +63,14 @@ const ServiceDocumentsPanel = ({
 }: ServiceDocumentsPanelProps) => {
   const selectedSrc = getSource(selectedDoc);
   const selectedIsPdf = isPdf(selectedDoc);
+  const selectedPreviewAvailable = useStorageResourceAvailable(selectedSrc);
+  const showEnlargedPreview = Boolean(selectedSrc) && selectedPreviewAvailable === true;
+
+  useEffect(() => {
+    if (fullscreenOpen && selectedPreviewAvailable === false) {
+      onCloseFullscreen();
+    }
+  }, [fullscreenOpen, selectedPreviewAvailable, onCloseFullscreen]);
 
   return (
     <section
@@ -109,20 +125,18 @@ const ServiceDocumentsPanel = ({
                   >
                     {src ? (
                       isPdf(doc) ? (
-                        <div className="flex h-20 w-20 items-center justify-center bg-b-second text-y-first sm:h-24 sm:w-24">
-                          <FileText className="size-7" />
+                        <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-b-second text-y-first sm:h-24 sm:w-24">
+                          <FileText className={THUMBNAIL_DOC_ICON_CLASS} />
                         </div>
                       ) : (
-                        <img
+                        <StorageImage
                           src={src}
                           alt=""
-                          className="h-20 w-20 object-cover sm:h-24 sm:w-24"
+                          variant="thumbnail"
                         />
                       )
                     ) : (
-                      <div className="flex h-20 w-20 items-center justify-center bg-b-second text-xs text-w-second sm:h-24 sm:w-24">
-                        —
-                      </div>
+                      <DocumentEmptyState variant="thumbnail" />
                     )}
                     {hasQueuedUpdate ? (
                       <span className="absolute top-1 left-1 rounded bg-b-first/80 px-1.5 py-0.5 text-[10px] text-y-first">
@@ -182,7 +196,7 @@ const ServiceDocumentsPanel = ({
                       />
                     ) : (
                       <div className="flex h-20 w-20 items-center justify-center bg-b-second text-y-first sm:h-24 sm:w-24">
-                        <FileText className="size-7" />
+                        <FileText className={THUMBNAIL_DOC_ICON_CLASS} />
                       </div>
                     )}
                     <span className="absolute bottom-1 right-1 rounded bg-b-first/80 px-1.5 py-0.5 text-[10px] text-y-first">
@@ -211,11 +225,13 @@ const ServiceDocumentsPanel = ({
         </ul>
       ) : null}
 
-      <p className="mt-2 text-sm font-medium text-y-first text-center uppercase tracking-wider">
-        {selectedDoc?.title}
-      </p>
+      {showEnlargedPreview ? (
+        <p className="mt-2 text-sm font-medium text-y-first text-center uppercase tracking-wider">
+          {selectedDoc?.title}
+        </p>
+      ) : null}
       <div className="mt-2">
-        {selectedSrc ? (
+        {showEnlargedPreview ? (
           <button
             type="button"
             onClick={onOpenFullscreen}
@@ -244,7 +260,7 @@ const ServiceDocumentsPanel = ({
         ) : null}
       </div>
 
-      {fullscreenOpen && selectedSrc ? (
+      {fullscreenOpen && showEnlargedPreview && selectedSrc ? (
         <DocumentFullscreenViewer
           src={selectedSrc}
           alt={selectedDoc?.title ?? ""}

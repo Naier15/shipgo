@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
+import { DocumentEmptyState } from "@/components/Viewer";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;
@@ -55,6 +56,11 @@ export default function DocumentFullscreenViewer({
   const draggingPointerRef = useRef(false);
   const portalEl = useDocumentBody();
   const isPdf = decodeURIComponent(src).toLowerCase().includes(".pdf");
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [src]);
 
   useEffect(() => {
     scaleRef.current = scale;
@@ -348,12 +354,17 @@ export default function DocumentFullscreenViewer({
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
           >
-            <img
-              src={src}
-              alt={alt}
-              draggable={false}
-              className="max-h-[calc(100dvh-8rem)] max-w-[min(100%,100vw)] select-none object-contain"
-            />
+            {imageFailed ? (
+              <DocumentEmptyState isFullscreen className="min-h-[40dvh] w-full" />
+            ) : (
+              <img
+                src={src}
+                alt={alt}
+                draggable={false}
+                className="max-h-[calc(100dvh-8rem)] max-w-[min(100%,100vw)] select-none object-contain"
+                onError={() => setImageFailed(true)}
+              />
+            )}
           </div>
         )}
       </div>

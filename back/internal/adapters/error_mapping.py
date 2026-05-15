@@ -5,6 +5,7 @@ from internal.core.errors import (
     ConflictError,
     ForbiddenError,
     NotFoundError,
+    StorageUnavailableError,
     UnauthorizedError,
     ValidationError,
 )
@@ -21,4 +22,6 @@ def to_http_exception(error: ApplicationError) -> HTTPException:
         return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=error.detail)
     if isinstance(error, ValidationError):
         return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=error.detail)
+    if isinstance(error, StorageUnavailableError):
+        return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=error.detail)
     return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error.detail)

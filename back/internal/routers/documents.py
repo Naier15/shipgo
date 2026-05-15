@@ -7,8 +7,10 @@ from internal.di import get_document_repo, get_file_storage, get_service_repo
 from internal.dto.document import DocumentR
 from internal.interfaces.documents import DocumentRepoInterface, FileInput, FileStorageInterface, ServiceRepoInterface
 from internal.middleware.auth import require_access_token
+from internal.core.errors import StorageUnavailableError, ValidationError
 from internal.usecases.documents import create_document, delete_document, get_document, update_document
 from pkg.minio import get_file
+from pkg.minio.errors import is_storage_unavailable
 from pkg.postgres import get_session
 
 logger = logging.getLogger(__name__)
@@ -22,7 +24,15 @@ router_v1 = APIRouter(
 async def get_file_(
     storage_path: str
 ) -> Response:
-    data, content_type = await get_file(storage_path)
+    try:
+        data, content_type = await get_file(storage_path)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+    except Exception as exc:
+        if is_storage_unavailable(exc):
+            logger.warning("storage unavailable while reading file: %s", exc)
+            raise StorageUnavailableError("Storage is temporarily unavailable") from exc
+        raise
     return Response(
         content=data,
         media_type=content_type or "application/octet-stream",

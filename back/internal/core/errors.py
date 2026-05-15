@@ -24,3 +24,7 @@ class ForbiddenError(ApplicationError):
 
 class ValidationError(ApplicationError):
     pass
+
+
+class StorageUnavailableError(ApplicationError):
+    pass
