@@ -17,10 +17,15 @@ class SessionC(BaseTable):
     turnstile_token: str | None = None
 
 
+class CsrfR(BaseTable):
+    csrf_token: str
+
+
 class SessionR(BaseTable):
     access_token: str
     expired_at: int
     token_type: str = "bearer"
+    csrf_token: str | None = None
 
 
 class SessionInternalR(SessionR):

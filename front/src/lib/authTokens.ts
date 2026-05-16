@@ -1,4 +1,4 @@
-import { apiJson, apiRequest } from "@/lib/apiClient";
+import { apiJson, apiRequest, clearCsrfTokenCache, setCsrfTokenCache } from "@/lib/apiClient";
 
 type JwtPayload = {
   exp?: number;
@@ -33,6 +33,7 @@ type SessionResponse = {
   access_token: string;
   expired_at: number;
   token_type?: string;
+  csrf_token?: string;
 };
 
 export async function refreshTokens(): Promise<boolean> {
@@ -42,6 +43,7 @@ export async function refreshTokens(): Promise<boolean> {
     });
     if (!data.access_token) return false;
     localStorage.setItem("access_token", data.access_token);
+    setCsrfTokenCache(data.csrf_token);
     return true;
   } catch {
     return false;
@@ -64,5 +66,6 @@ export async function logoutSession(): Promise<void> {
   } finally {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
+    clearCsrfTokenCache();
   }
 }

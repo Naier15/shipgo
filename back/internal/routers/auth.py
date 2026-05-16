@@ -18,7 +18,7 @@ from internal.core.di import (
 from internal.interfaces.auth import ClockInterface, PasswordHasherInterface, SessionRepoInterface, TokenServiceInterface, UserRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 from pkg.postgres import get_session
-from internal.dto.auth import SessionC, SessionR, SessionU, UserC
+from internal.dto.auth import CsrfR, SessionC, SessionR, SessionU, UserC
 from internal.usecases.auth import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
 from internal.core.errors import ApplicationError, ConflictError, UnauthorizedError, ValidationError
 from internal.middleware.auth import require_access_token, require_access_token_optional
@@ -121,7 +121,7 @@ def _verify_csrf(request: Request, csrf_cookie: str | None, csrf_header: str | N
         )
 
 
-def _set_auth_cookies(response: Response, request: Request, refresh_token: str) -> None:
+def _set_auth_cookies(response: Response, request: Request, refresh_token: str) -> str:
     config = request.app.state.config
     secure = _is_secure_request(request)
     max_age = config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60
@@ -145,6 +145,7 @@ def _set_auth_cookies(response: Response, request: Request, refresh_token: str) 
         max_age=max_age,
         path=CSRF_COOKIE_PATH,
     )
+    return csrf_token
 
 
 def _set_csrf_cookie(response: Response, request: Request, csrf_token: str) -> None:
@@ -187,12 +188,13 @@ async def welcome(payload: dict = Depends(require_access_token)):
     }
 
 
-@router_v1.get("/csrf", status_code=status.HTTP_204_NO_CONTENT)
-async def csrf_(request: Request, response: Response) -> None:
+@router_v1.get("/csrf", response_model=CsrfR, status_code=status.HTTP_200_OK)
+async def csrf_(request: Request, response: Response) -> CsrfR:
     _verify_request_origin(request)
     csrf_token = secrets.token_urlsafe(48)
     _set_csrf_cookie(response, request, csrf_token)
     logger.info("csrf cookie issued")
+    return CsrfR(csrf_token=csrf_token)
 
 @router_v1.post("/signup", response_model=int, status_code=status.HTTP_201_CREATED)
 async def signup_(
@@ -286,12 +288,13 @@ async def signin_(
         record_auth_signin(success=False, reason="bad_credentials")
         raise
 
-    _set_auth_cookies(response, request, session_data.refresh_token)
+    csrf_token = _set_auth_cookies(response, request, session_data.refresh_token)
     record_auth_signin(success=True)
     logger.info("signin completed")
     return SessionR(
         access_token=session_data.access_token,
         expired_at=session_data.expired_at,
+        csrf_token=csrf_token,
     )
 
 
@@ -350,12 +353,13 @@ async def refresh_(
         record_auth_refresh(success=False, source=refresh_source)
         raise
 
-    _set_auth_cookies(response, request, session_data.refresh_token)
+    csrf_token = _set_auth_cookies(response, request, session_data.refresh_token)
     record_auth_refresh(success=True, source=refresh_source)
     logger.info("refresh completed")
     return SessionR(
         access_token=session_data.access_token,
         expired_at=session_data.expired_at,
+        csrf_token=csrf_token,
     )
 
 

@@ -11,6 +11,7 @@ import { Label } from '@/ui/label';
 import { Card, CardContent, CardFooter } from '@/ui/card';
 import { Loader2, CircleChevronLeft } from 'lucide-react';
 import { ApiError, apiJson } from '@/lib/apiClient';
+import { cn } from '@/lib/utils';
 
 
 export default function SignUp() {
@@ -24,8 +25,6 @@ export default function SignUp() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isCaptchaExecuting, setIsCaptchaExecuting] = useState(false);
-  const [pendingSubmit, setPendingSubmit] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
   const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? '';
@@ -86,11 +85,12 @@ export default function SignUp() {
 
   const isFormReady = useMemo(() => validateFields() === null, [surname, name, middleName, phone, email, password]);
 
+  const isSubmitEnabled =
+    isFormReady && Boolean(turnstileSiteKey) && isCaptchaVerified && Boolean(captchaToken);
+
   const resetCaptcha = () => {
     setCaptchaToken(null);
     setIsCaptchaVerified(false);
-    setIsCaptchaExecuting(false);
-    setPendingSubmit(false);
     if (turnstileWidgetId && typeof window !== 'undefined') {
       (window as Window & { turnstile?: { reset: (widgetId: string) => void } })
         .turnstile
@@ -135,24 +135,6 @@ export default function SignUp() {
     }
   };
 
-  const runCaptchaChallenge = () => {
-    if (!turnstileWidgetId || typeof window === 'undefined') {
-      showError('Проверка капчи не готова, попробуйте еще раз');
-      return;
-    }
-    setIsCaptchaExecuting(true);
-    setPendingSubmit(true);
-    (window as Window & { turnstile?: { execute: (widgetId: string) => void } })
-      .turnstile
-      ?.execute(turnstileWidgetId);
-  };
-
-  useEffect(() => {
-    if (!pendingSubmit || !captchaToken || !isCaptchaVerified || isLoading) return;
-    setPendingSubmit(false);
-    void submitRegistration();
-  }, [pendingSubmit, captchaToken, isCaptchaVerified, isLoading]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -167,8 +149,13 @@ export default function SignUp() {
       return;
     }
 
+    if (!isCaptchaVerified || !captchaToken) {
+      showError('Подтвердите, что вы не робот');
+      return;
+    }
+
     clearError();
-    runCaptchaChallenge();
+    await submitRegistration();
   };
 
   return (
@@ -330,25 +317,20 @@ export default function SignUp() {
                       sitekey={turnstileSiteKey}
                       theme="light"
                       size="flexible"
-                      execution="execute"
                       onLoad={(widgetId: string) => {
                         setTurnstileWidgetId(widgetId);
                       }}
                       onVerify={(token) => {
                         setCaptchaToken(token);
                         setIsCaptchaVerified(true);
-                        setIsCaptchaExecuting(false);
                       }}
                       onExpire={() => {
                         setCaptchaToken(null);
                         setIsCaptchaVerified(false);
-                        setIsCaptchaExecuting(false);
                       }}
                       onError={() => {
                         setCaptchaToken(null);
                         setIsCaptchaVerified(false);
-                        setIsCaptchaExecuting(false);
-                        setPendingSubmit(false);
                         showError('Проверка Cloudflare не прошла, попробуйте еще раз');
                       }}
                     />
@@ -358,8 +340,13 @@ export default function SignUp() {
                 </div>
                 <Button
                   type="submit"
-                  className="w-full bg-w-first hover:bg-y-hover text-b-first"
-                  disabled={isLoading || isCaptchaExecuting || !isFormReady || !turnstileSiteKey}
+                  className={cn(
+                    'w-full',
+                    isSubmitEnabled
+                      ? 'bg-w-first text-b-first hover:bg-y-hover'
+                      : 'cursor-not-allowed bg-w-second/40 text-w-second/80 hover:bg-w-second/40',
+                  )}
+                  disabled={isLoading || !isSubmitEnabled}
                 >
                   {isLoading ? (
                     <>

@@ -10,10 +10,12 @@ import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import { Card, CardContent, CardFooter } from "@/ui/card";
 import { CircleChevronLeft, Loader2 } from "lucide-react";
-import { ApiError, apiJson } from "@/lib/apiClient";
+import { ApiError, apiJson, setCsrfTokenCache } from "@/lib/apiClient";
+import { cn } from "@/lib/utils";
 
 type SignInResponse = {
   access_token: string;
+  csrf_token?: string;
 };
 
 function normalizePhone(rawPhone: string): string {
@@ -35,8 +37,6 @@ export default function SignIn() {
   const [authErrorMessage, setAuthErrorMessage] = useState("");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
-  const [isCaptchaExecuting, setIsCaptchaExecuting] = useState(false);
-  const [pendingSubmit, setPendingSubmit] = useState(false);
   const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
   const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? "";
   const router = useRouter();
@@ -55,6 +55,9 @@ export default function SignIn() {
     return emailOk || phoneOk;
   }, [email, phone, password]);
 
+  const isSubmitEnabled =
+    isFormReady && Boolean(turnstileSiteKey) && isCaptchaVerified && Boolean(captchaToken);
+
   useEffect(() => {
     if (!authErrorMessage) {
       return;
@@ -72,8 +75,6 @@ export default function SignIn() {
   const resetCaptcha = () => {
     setCaptchaToken(null);
     setIsCaptchaVerified(false);
-    setIsCaptchaExecuting(false);
-    setPendingSubmit(false);
     if (turnstileWidgetId && typeof window !== "undefined") {
       (window as Window & { turnstile?: { reset: (widgetId: string) => void } })
         .turnstile
@@ -114,12 +115,13 @@ export default function SignIn() {
       });
       localStorage.setItem("access_token", tokens.access_token);
       localStorage.removeItem("refresh_token");
+      setCsrfTokenCache(tokens.csrf_token);
       router.push("/profile");
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setAuthErrorMessage("данные введены некорректно");
       } else if (error instanceof ApiError && error.status === 403) {
-        setAuthErrorMessage(error.detail || "Проверка Cloudflare не прошла");
+        setAuthErrorMessage(error.detail || "Доступ запрещён");
       } else if (error instanceof ApiError && error.status === 400) {
         setAuthErrorMessage(error.detail || "Заполните все поля");
       } else {
@@ -130,24 +132,6 @@ export default function SignIn() {
       setIsLoading(false);
     }
   };
-
-  const runCaptchaChallenge = () => {
-    if (!turnstileWidgetId || typeof window === "undefined") {
-      setAuthErrorMessage("Проверка капчи не готова, попробуйте еще раз");
-      return;
-    }
-    setIsCaptchaExecuting(true);
-    setPendingSubmit(true);
-    (window as Window & { turnstile?: { execute: (widgetId: string) => void } })
-      .turnstile
-      ?.execute(turnstileWidgetId);
-  };
-
-  useEffect(() => {
-    if (!pendingSubmit || !captchaToken || !isCaptchaVerified || isLoading) return;
-    setPendingSubmit(false);
-    void submitSignIn();
-  }, [pendingSubmit, captchaToken, isCaptchaVerified, isLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,8 +145,13 @@ export default function SignIn() {
       return;
     }
 
+    if (!isCaptchaVerified || !captchaToken) {
+      setAuthErrorMessage("Подтвердите, что вы не робот");
+      return;
+    }
+
     setAuthErrorMessage("");
-    runCaptchaChallenge();
+    await submitSignIn();
   };
 
   return (
@@ -274,25 +263,20 @@ export default function SignIn() {
                     sitekey={turnstileSiteKey}
                     theme="light"
                     size="flexible"
-                    execution="execute"
                     onLoad={(widgetId: string) => {
                       setTurnstileWidgetId(widgetId);
                     }}
                     onVerify={(token) => {
                       setCaptchaToken(token);
                       setIsCaptchaVerified(true);
-                      setIsCaptchaExecuting(false);
                     }}
                     onExpire={() => {
                       setCaptchaToken(null);
                       setIsCaptchaVerified(false);
-                      setIsCaptchaExecuting(false);
                     }}
                     onError={() => {
                       setCaptchaToken(null);
                       setIsCaptchaVerified(false);
-                      setIsCaptchaExecuting(false);
-                      setPendingSubmit(false);
                       setAuthErrorMessage("Проверка Cloudflare не прошла, попробуйте еще раз");
                     }}
                   />
@@ -302,8 +286,13 @@ export default function SignIn() {
               </div>
               <Button
                 type="submit"
-                className="w-full bg-w-first text-b-first hover:bg-y-hover"
-                disabled={isLoading || isCaptchaExecuting || !isFormReady || !turnstileSiteKey}
+                className={cn(
+                  "w-full",
+                  isSubmitEnabled
+                    ? "bg-w-first text-b-first hover:bg-y-hover"
+                    : "cursor-not-allowed bg-w-second/40 text-w-second/80 hover:bg-w-second/40",
+                )}
+                disabled={isLoading || !isSubmitEnabled}
               >
                 {isLoading ? (
                   <>

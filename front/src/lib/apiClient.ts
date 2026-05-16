@@ -6,6 +6,16 @@ const DEFAULT_TIMEOUT_MS = 15000;
 const CSRF_COOKIE_NAME = "csrf_token";
 const CSRF_HEADER_NAME = "X-CSRF-Token";
 
+let cachedCsrfToken: string | null = null;
+
+export function setCsrfTokenCache(token: string | null | undefined): void {
+  cachedCsrfToken = token?.trim() ? token : null;
+}
+
+export function clearCsrfTokenCache(): void {
+  cachedCsrfToken = null;
+}
+
 type JsonBody = Record<string, unknown> | Array<unknown>;
 
 type ApiRequestOptions = Omit<RequestInit, "body"> & {
@@ -95,8 +105,14 @@ function shouldAttachCsrf(path: string, method: string): boolean {
 }
 
 async function ensureCsrfToken(timeoutMs: number): Promise<string | null> {
-  const existing = getCookieValue(CSRF_COOKIE_NAME);
-  if (existing) return existing;
+  const fromCookie = getCookieValue(CSRF_COOKIE_NAME);
+  if (fromCookie) {
+    cachedCsrfToken = fromCookie;
+    return fromCookie;
+  }
+  if (cachedCsrfToken) {
+    return cachedCsrfToken;
+  }
 
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -107,7 +123,21 @@ async function ensureCsrfToken(timeoutMs: number): Promise<string | null> {
       signal: controller.signal,
     });
     if (!response.ok) return null;
-    return getCookieValue(CSRF_COOKIE_NAME);
+
+    const contentType = response.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      const payload = (await response.json()) as { csrf_token?: string };
+      if (payload.csrf_token) {
+        cachedCsrfToken = payload.csrf_token;
+        return payload.csrf_token;
+      }
+    }
+
+    const afterCookie = getCookieValue(CSRF_COOKIE_NAME);
+    if (afterCookie) {
+      cachedCsrfToken = afterCookie;
+    }
+    return afterCookie ?? cachedCsrfToken;
   } catch {
     return null;
   } finally {
@@ -217,6 +247,13 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
       const refreshedAccessToken = await tryRefreshAccessToken(timeoutMs);
       if (refreshedAccessToken) {
         const retried = resolveHeadersAndBody(headers, body, refreshedAccessToken);
+        if (shouldAttachCsrf(path, method)) {
+          const csrfToken = await ensureCsrfToken(timeoutMs);
+          if (!csrfToken) {
+            throw new ApiError("CSRF token missing", 403, "CSRF token is required", null);
+          }
+          retried.headers.set(CSRF_HEADER_NAME, csrfToken);
+        }
         const retriedResponse = await fetch(apiUrl(path), {
           ...init,
           credentials,
