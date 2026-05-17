@@ -9,6 +9,7 @@ init-data:
 	chown -R 1000:1000 configs/data/elastic_data
 	chown -R 472:472 configs/data/grafana_data
 	chown -R 10001:10001 configs/data/loki_data
+	chown -R 5050:5050 configs/data/pgadmin
 
 build:
 	$(DC) up --build $(app)
