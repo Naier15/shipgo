@@ -22,6 +22,7 @@ export default function SignUp() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -69,6 +70,11 @@ export default function SignUp() {
     if (password.length < 8) return 'Пароль должен быть длиной минимум 8 символов';
     if (!/\d/.test(password)) return 'Пароль должен содержать хотя бы 1 цифру';
 
+    if (turnstileSiteKey) {
+      if (!confirmPassword) return 'Подтвердите пароль';
+      if (password !== confirmPassword) return 'Пароли не совпадают';
+    }
+
     return null;
   };
 
@@ -83,7 +89,10 @@ export default function SignUp() {
     return `+${digits}`;
   };
 
-  const isFormReady = useMemo(() => validateFields() === null, [surname, name, middleName, phone, email, password]);
+  const isFormReady = useMemo(
+    () => validateFields() === null,
+    [surname, name, middleName, phone, email, password, confirmPassword, turnstileSiteKey],
+  );
 
   const isSubmitEnabled =
     isFormReady && Boolean(turnstileSiteKey) && isCaptchaVerified && Boolean(captchaToken);
@@ -310,6 +319,26 @@ export default function SignUp() {
                   <p className="text-xs text-w-second">Пароль должен содержать минимум 8 символов и хотя бы 1 цифру</p>
                 </div>
                 <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">Подтверждение пароля</Label>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="••••••••"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      clearError();
+                      setConfirmPassword(e.target.value);
+                      if (captchaToken) {
+                        resetCaptcha();
+                      }
+                    }}
+                    className="bg-w-second/20 focus:ring-y-hover"
+                    required={Boolean(turnstileSiteKey)}
+                    minLength={8}
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div className="space-y-2">
                   {!turnstileSiteKey ? (
                     <p className="text-xs text-red-500">Добавьте `TURNSTILE_SITE_KEY`, чтобы включить проверку.</p>
                   ) : isFormReady ? (
@@ -335,7 +364,7 @@ export default function SignUp() {
                       }}
                     />
                   ) : (
-                    <p className="text-xs text-w-second">Сначала заполните корректно ФИО, телефон, email и пароль.</p>
+                    <p className="text-xs text-w-second">Сначала заполните корректно все поля; пароли должны совпадать.</p>
                   )}
                 </div>
                 <Button

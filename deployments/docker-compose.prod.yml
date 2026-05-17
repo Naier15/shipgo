@@ -79,7 +79,6 @@ services:
       - traefik.http.services.front.loadbalancer.server.port=3000
 
   grafana:
-    container_name: grafana
     labels:
       - traefik.enable=true
       - traefik.http.routers.grafana.rule=Host(`dash.${DOMAIN:-shipgo.ru}`)
@@ -89,7 +88,6 @@ services:
       - traefik.http.services.grafana.loadbalancer.server.port=3000
 
   pgadmin:
-    container_name: pgadmin_prod
     labels:
       - traefik.enable=true
       - traefik.http.routers.pgadmin.rule=Host(`data.${DOMAIN:-shipgo.ru}`)
@@ -99,7 +97,6 @@ services:
       - traefik.http.services.pgadmin.loadbalancer.server.port=80
 
   minio:
-    container_name: minio_prod
     labels:
       - traefik.enable=true
       - traefik.http.routers.minio.rule=Host(`files.${DOMAIN:-shipgo.ru}`)
