@@ -10,7 +10,7 @@ import { Input } from '@/ui/input';
 import { Label } from '@/ui/label';
 import { Card, CardContent, CardFooter } from '@/ui/card';
 import { Loader2, CircleChevronLeft } from 'lucide-react';
-import { ApiError, apiJson } from '@/lib/apiClient';
+import { ApiError, apiJson, setCsrfTokenCache } from '@/lib/apiClient';
 import { cn } from '@/lib/utils';
 
 
@@ -122,15 +122,17 @@ export default function SignUp() {
           password,
         },
       });
-      const signinResponse = await apiJson<{ access_token: string }>('/v1/auth/signin', {
+      const signinResponse = await apiJson<{ access_token: string; csrf_token?: string }>('/v1/auth/signin', {
         method: 'POST',
         body: {
           email: email.trim(),
           password,
+          turnstile_token: captchaToken ?? undefined,
         },
       });
       localStorage.setItem("access_token", signinResponse.access_token);
       localStorage.removeItem("refresh_token");
+      setCsrfTokenCache(signinResponse.csrf_token);
       router.push("/profile");
     } catch (error) {
       if (error instanceof ApiError) {
