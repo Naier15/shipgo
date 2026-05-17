@@ -13,6 +13,7 @@ const nextConfig = {
   cacheComponents: true,
   env: {
     TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? "",
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? "",
   },
   allowedDevOrigins: [
     "localhost",

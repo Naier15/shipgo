@@ -1,10 +1,22 @@
 services:
   postgres:
     container_name: postgres_dev
+    ports:
+      - "5432:5432"
     volumes:
       - ../configs/data/dev_data:/var/lib/postgresql/data
 
+  pgadmin:
+    ports:
+      - "8001:80"
+
+  minio:
+    ports:
+      - "9001:9001"
+
   back:
+    ports:
+      - "8000:8000"
     container_name: back_dev
     build:
       args:
@@ -34,9 +46,24 @@ services:
     container_name: front_dev
     build:
       target: dev
+    ports:
+      - "3000:3000"
     environment:
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
     volumes:
       - ../front:/app
       - /app/node_modules
       - /app/.next
+
+  prometheus:
+    ports:
+      - "9090:9090"
+
+  loki:
+    ports:
+      - "3100:3100"
+
+  grafana:
+    container_name: graf
+    ports:
+      - "4000:3000"

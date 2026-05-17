@@ -8,6 +8,8 @@ services:
       - --providers.docker.exposedbydefault=false
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
       - --certificatesresolvers.letsencrypt.acme.email=${EMAIL}
       - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
@@ -25,17 +27,34 @@ services:
 
   back:
     container_name: back_prod
+    build:
+      args:
+        DEV: "false"
     command: prod
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+      elastic:
+        condition: service_healthy
+    volumes:
+      - ../configs:/configs:ro
+      - ../logs:/logs
     environment:
       DB_HOST: postgres
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER:-postgres}
       DB_PASS: ${DB_PASS}
-      LOG_FILE: ${LOG_FILE}
+      LOG_FILE: ${LOG_FILE:-/logs/app.log}
+      MINIO_URL: ${MINIO_URL:-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://shipgo.ru,https://www.shipgo.ru}
     labels:
       - traefik.enable=true
       - traefik.http.routers.back.rule=Host(`api.shipgo.ru`)
@@ -50,9 +69,10 @@ services:
       target: prod
       args:
         TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.shipgo.ru}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.front.rule=Host(`shipgo.ru`)
+      - traefik.http.routers.front.rule=Host(`shipgo.ru`) || Host(`www.shipgo.ru`)
       - traefik.http.routers.front.entrypoints=websecure
       - traefik.http.routers.front.tls=true
       - traefik.http.routers.front.tls.certresolver=letsencrypt
@@ -66,7 +86,7 @@ services:
       - traefik.http.routers.grafana.entrypoints=websecure
       - traefik.http.routers.grafana.tls=true
       - traefik.http.routers.grafana.tls.certresolver=letsencrypt
-      - traefik.http.services.grafana.loadbalancer.server.port=4000
+      - traefik.http.services.grafana.loadbalancer.server.port=3000
 
   pgadmin:
     container_name: pgadmin_prod
@@ -76,7 +96,7 @@ services:
       - traefik.http.routers.pgadmin.entrypoints=websecure
       - traefik.http.routers.pgadmin.tls=true
       - traefik.http.routers.pgadmin.tls.certresolver=letsencrypt
-      - traefik.http.services.pgadmin.loadbalancer.server.port=8001
+      - traefik.http.services.pgadmin.loadbalancer.server.port=80
 
   minio:
     container_name: minio_prod
