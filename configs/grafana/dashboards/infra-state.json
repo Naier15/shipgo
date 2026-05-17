@@ -5,7 +5,17 @@
   "version": 4,
   "refresh": "15s",
   "time": { "from": "now-24h", "to": "now" },
-  "links": [],
+  "links": [
+    {
+      "title": "ShipGo — CPU и RAM",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/shipgo-container-resources",
+      "tooltip": "CPU и RAM контейнеров",
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ],
   "templating": { "list": [] },
   "panels": [
     {

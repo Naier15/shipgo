@@ -1,0 +1,395 @@
+{
+  "title": "ShipGo — CPU и RAM контейнеров",
+  "uid": "shipgo-container-resources",
+  "schemaVersion": 39,
+  "version": 4,
+  "refresh": "1m",
+  "time": { "from": "now-6h", "to": "now" },
+  "description": "Метрики cAdvisor: CPU в % от одного ядра (100% = одно ядро на 100%, 300% ≈ три ядра заняты полностью). RAM — доля от общей памяти хоста. Окно усреднения: 1 минута.",
+  "links": [
+    {
+      "title": "ShipGo — состояние сервисов",
+      "type": "link",
+      "icon": "heart",
+      "url": "/d/shipgo-infra-state/shipgo-infra-state",
+      "keepTime": true,
+      "targetBlank": false
+    },
+    {
+      "title": "ShipGo Backend",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/shipgo-backend/shipgo-backend",
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Сервис (compose)",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": {
+          "query": "label_values(shipgo_docker_container_info, compose_service)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "selected": true, "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 100,
+      "type": "text",
+      "title": "",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 2 },
+      "options": {
+        "mode": "markdown",
+        "content": "**CPU:** 100% = одно ядро на полную мощность; при нагрузке на 3 ядра значение может быть ~300%. **RAM:** доля от всей памяти сервера. Окно **1 мин**. Метрики: cAdvisor + `docker-meta` (имена compose-сервисов)."
+      }
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Ядер CPU на хосте",
+      "gridPos": { "x": 0, "y": 2, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(machine_cpu_cores)",
+          "legendFormat": "cores"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "none"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "CPU хоста (сейчас)",
+      "description": "Суммарная загрузка всех контейнеров, % от одного ядра",
+      "gridPos": { "x": 4, "y": 2, "w": 5, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(rate(container_cpu_usage_seconds_total{id=\"/\",cpu=\"total\"}[1m]))",
+          "legendFormat": "host cpu %"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 150 },
+              { "color": "red", "value": 300 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "RAM хоста (сейчас)",
+      "description": "Сумма working set всех compose-сервисов относительно RAM сервера",
+      "gridPos": { "x": 9, "y": 2, "w": 5, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(container_memory_working_set_bytes{id=~\"/docker/.+\"} * on (id) group_left () label_replace(shipgo_docker_container_info, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\")) / scalar(max(machine_memory_bytes))",
+          "legendFormat": "host ram %"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "percent",
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 70 },
+              { "color": "red", "value": 90 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "RAM хоста (всего)",
+      "gridPos": { "x": 14, "y": 2, "w": 5, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(machine_memory_bytes)",
+          "legendFormat": "total"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "CPU по сервисам (% от одного ядра, окно 1m)",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (compose_service) (rate(container_cpu_usage_seconds_total{id=~\"/docker/.+\",cpu=\"total\"}[1m]) * on (id) group_left (compose_service) label_replace(shipgo_docker_container_info{compose_service=~\"$service\"}, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\"))",
+          "legendFormat": "{{compose_service}}"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max", "mean"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 100 },
+              { "color": "red", "value": 250 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "RAM по сервисам (% от RAM хоста)",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (compose_service) (container_memory_working_set_bytes{id=~\"/docker/.+\"} * on (id) group_left (compose_service) label_replace(shipgo_docker_container_info{compose_service=~\"$service\"}, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\")) / scalar(max(machine_memory_bytes))",
+          "legendFormat": "{{compose_service}}"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max", "mean"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "max": 100,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 50 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "CPU хоста (сумма, % от одного ядра)",
+      "gridPos": { "x": 0, "y": 15, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(rate(container_cpu_usage_seconds_total{id=\"/\",cpu=\"total\"}[1m]))",
+          "legendFormat": "host total"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 20,
+            "showPoints": "never"
+          }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "RAM хоста (сумма compose-сервисов, %)",
+      "gridPos": { "x": 12, "y": 15, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(container_memory_working_set_bytes{id=~\"/docker/.+\"} * on (id) group_left () label_replace(shipgo_docker_container_info, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\")) / scalar(max(machine_memory_bytes))",
+          "legendFormat": "host ram %"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "max": 100,
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 20,
+            "showPoints": "never"
+          }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "bargauge",
+      "title": "CPU сейчас по сервисам",
+      "gridPos": { "x": 0, "y": 23, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (compose_service) (rate(container_cpu_usage_seconds_total{id=~\"/docker/.+\",cpu=\"total\"}[1m]) * on (id) group_left (compose_service) label_replace(shipgo_docker_container_info{compose_service=~\"$service\"}, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\"))",
+          "legendFormat": "{{compose_service}}"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "showUnfilled": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 100 },
+              { "color": "red", "value": 250 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "RAM сейчас по сервисам (% хоста)",
+      "gridPos": { "x": 12, "y": 23, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (compose_service) (container_memory_working_set_bytes{id=~\"/docker/.+\"} * on (id) group_left (compose_service) label_replace(shipgo_docker_container_info{compose_service=~\"$service\"}, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\")) / scalar(max(machine_memory_bytes))",
+          "legendFormat": "{{compose_service}}"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "showUnfilled": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 40 },
+              { "color": "red", "value": 75 }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

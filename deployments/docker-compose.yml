@@ -85,8 +85,29 @@ services:
     image: prom/blackbox-exporter:latest
     container_name: blackbox
     restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: cadvisor
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+
+  docker-meta:
+    image: oven/bun:1
+    container_name: docker_meta
+    restart: unless-stopped
     expose:
-      - "9115"
+      - "9417"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ../configs/prometheus/docker_meta_exporter.ts:/app/exporter.ts:ro
+    command: ["bun", "/app/exporter.ts"]
 
   prometheus:
     image: prom/prometheus:latest
@@ -94,10 +115,15 @@ services:
     restart: unless-stopped
     ports:
       - "9090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-lifecycle
     volumes:
       - ../configs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     depends_on:
       - blackbox
+      - cadvisor
+      - docker-meta
 
   loki:
     image: grafana/loki:latest

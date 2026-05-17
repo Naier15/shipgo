@@ -3,6 +3,16 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
+  - job_name: cadvisor
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  - job_name: docker_meta
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["docker-meta:9417"]
+
   - job_name: back
     static_configs:
       - targets: ["back:8000"]

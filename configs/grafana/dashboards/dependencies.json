@@ -29,6 +29,14 @@
       "url": "/d/container-logs/container-logs",
       "keepTime": true,
       "targetBlank": true
+    },
+    {
+      "title": "ShipGo — CPU и RAM",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/shipgo-container-resources",
+      "keepTime": true,
+      "targetBlank": false
     }
   ],
   "templating": { "list": [] },
