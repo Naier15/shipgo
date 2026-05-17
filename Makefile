@@ -4,6 +4,12 @@ DC = docker compose --env-file=configs/.env \
 	-f deployments/docker-compose.$(env).yml
 
 # Docker
+init-data:
+	mkdir -p configs/data/{elastic_data,grafana_data,loki_data,minio_data,pgadmin,prod_data,traefik}
+	chown -R 1000:1000 configs/data/elastic_data
+	chown -R 472:472 configs/data/grafana_data
+	chown -R 10001:10001 configs/data/loki_data
+
 build:
 	$(DC) up --build $(app)
 up:
