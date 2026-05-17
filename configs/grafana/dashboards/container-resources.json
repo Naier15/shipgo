@@ -2,7 +2,7 @@
   "title": "ShipGo — CPU и RAM контейнеров",
   "uid": "shipgo-container-resources",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 6,
   "refresh": "1m",
   "time": { "from": "now-6h", "to": "now" },
   "description": "Метрики cAdvisor: CPU в % от одного ядра (100% = одно ядро на 100%, 300% ≈ три ядра заняты полностью). RAM — доля от общей памяти хоста. Окно усреднения: 1 минута.",
@@ -52,7 +52,7 @@
       "gridPos": { "x": 0, "y": 0, "w": 24, "h": 2 },
       "options": {
         "mode": "markdown",
-        "content": "**CPU:** 100% = одно ядро на полную мощность; при нагрузке на 3 ядра значение может быть ~300%. **RAM:** доля от всей памяти сервера. Окно **1 мин**. Метрики: cAdvisor + `docker-meta` (имена compose-сервисов)."
+        "content": "**CPU:** 100% = одно ядро на полную мощность. **RAM:** доля от RAM сервера. Метрики: `docker-meta` (Docker API) + cAdvisor (ядра и RAM хоста)."
       }
     },
     {
@@ -126,7 +126,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum(container_memory_working_set_bytes{id=~\"/docker/.+\"} * on (id) group_left () label_replace(shipgo_docker_container_info, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\")) / scalar(max(machine_memory_bytes))",
+          "expr": "100 * sum(shipgo_container_memory_bytes) / scalar(max(machine_memory_bytes))",
           "legendFormat": "host ram %"
         }
       ],
@@ -188,7 +188,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (compose_service) (rate(container_cpu_usage_seconds_total{id=~\"/docker/.+\",cpu=\"total\"}[1m]) * on (id) group_left (compose_service) label_replace(shipgo_docker_container_info{compose_service=~\"$service\"}, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\"))",
+          "expr": "sum by (compose_service) (shipgo_container_cpu_percent{compose_service=~\"$service\"})",
           "legendFormat": "{{compose_service}}"
         }
       ],
@@ -227,7 +227,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (compose_service) (container_memory_working_set_bytes{id=~\"/docker/.+\"} * on (id) group_left (compose_service) label_replace(shipgo_docker_container_info{compose_service=~\"$service\"}, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\")) / scalar(max(machine_memory_bytes))",
+          "expr": "100 * sum by (compose_service) (shipgo_container_memory_bytes{compose_service=~\"$service\"}) / scalar(max(machine_memory_bytes))",
           "legendFormat": "{{compose_service}}"
         }
       ],
@@ -298,7 +298,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum(container_memory_working_set_bytes{id=~\"/docker/.+\"} * on (id) group_left () label_replace(shipgo_docker_container_info, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\")) / scalar(max(machine_memory_bytes))",
+          "expr": "100 * sum(shipgo_container_memory_bytes) / scalar(max(machine_memory_bytes))",
           "legendFormat": "host ram %"
         }
       ],
@@ -330,7 +330,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (compose_service) (rate(container_cpu_usage_seconds_total{id=~\"/docker/.+\",cpu=\"total\"}[1m]) * on (id) group_left (compose_service) label_replace(shipgo_docker_container_info{compose_service=~\"$service\"}, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\"))",
+          "expr": "sum by (compose_service) (shipgo_container_cpu_percent{compose_service=~\"$service\"})",
           "legendFormat": "{{compose_service}}"
         }
       ],
@@ -364,7 +364,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (compose_service) (container_memory_working_set_bytes{id=~\"/docker/.+\"} * on (id) group_left (compose_service) label_replace(shipgo_docker_container_info{compose_service=~\"$service\"}, \"id\", \"/docker/$1\", \"container_id\", \"(.+)\")) / scalar(max(machine_memory_bytes))",
+          "expr": "100 * sum by (compose_service) (shipgo_container_memory_bytes{compose_service=~\"$service\"}) / scalar(max(machine_memory_bytes))",
           "legendFormat": "{{compose_service}}"
         }
       ],
