@@ -27,7 +27,7 @@ const ServiceCard = (
       animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
       transition={{ duration: 0.5, delay: props.index * 0.1 }}
       onClick={props.onClick}
-      className="grid h-full min-h-80 cursor-pointer grid-rows-[9fr_1fr_10fr] glass-card p-4 hover-scale hover:border border-y-first rounded-4xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first"
+      className="grid h-full min-h-80 cursor-pointer grid-rows-[10fr_0fr_6fr] glass-card p-4 hover-scale hover:border border-y-first rounded-4xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first"
     >
       <div className="relative min-h-0 overflow-hidden rounded-xl">
         <div className="absolute inset-0">
