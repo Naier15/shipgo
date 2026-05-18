@@ -186,7 +186,7 @@ const Navbar = (props: NavbarProps) => {
               href="/about"
               className="text-sm font-medium text-w-first hover:text-y-hover"
             >
-              О нас
+              Помощь
             </Link>
             {authSession === "signedIn" ? (
               <Link
@@ -241,7 +241,7 @@ const Navbar = (props: NavbarProps) => {
                   href="/about"
                   className="rounded-xl px-4 py-3 text-center text-base font-medium text-w-first transition-colors hover:bg-b-second hover:text-y-hover active:bg-b-second/80"
                 >
-                  О нас
+                  Помощь
                 </Link>
                 <div className="mx-1 my-2 h-px bg-y-hover/30" aria-hidden />
                 <div className="flex flex-col gap-2">

@@ -2,7 +2,7 @@
 
 import { PanelLeftClose, PanelRightClose } from 'lucide-react';
 import { Button } from "@/ui/button";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import ServiceModal from '@/components/ServiceModal';
 import ServiceCard from '@/components/ServiceCard';
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -145,7 +145,7 @@ const ServiceSection = (
         ref={props.scrollRef}
         className={`relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] ${(props.isCategoriesOpen || props.isFiltersOpen) && "overflow-x-hidden"}`}
       >
-        <div className="pointer-events-none sticky top-0 z-40 flex shrink-0 justify-between bg-transparent">
+        <div className="pointer-events-none sticky top-0 z-40 flex shrink-0 justify-between">
           <div className="pointer-events-auto">
             {
               props.isCategoriesOpen ? (
@@ -158,8 +158,9 @@ const ServiceSection = (
                 </div>
               ) : (
                 (!props.isMobile || !props.isFiltersOpen) && <Button
+                  size="sm"
                   onClick={props.onCategoriesClick}
-                  className="relative m-3 cursor-pointer rounded-br-3xl border border-y-hover text-y-first hover:bg-y-first hover:text-b-first"
+                  className="px-3 relative m-1.5 cursor-pointer rounded-br-3xl border border-y-hover text-y-first bg-b-second hover:bg-y-first hover:text-b-first"
                 >
                   Категории
                 </Button>
@@ -197,15 +198,23 @@ const ServiceSection = (
           <div className="py-8 text-center">По вашему запросу ничего не найдено</div>
         )}
         {!isLoading && !error && cards.length > 0 && (
-          <div className="container mx-auto px-25">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="container mx-auto px-10 lg:px-30">
+            <div className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-3">
               {cards.map((card, index) => (
-                <ServiceCard
-                  key={index}
-                  service={card}
-                  index={index}
-                  onClick={() => handleCardClick(card)}
-                />
+                <Fragment key={card.id}>
+                  {index > 0 ? (
+                    <div
+                      className="xl:hidden col-span-1 h-px w-full shrink-0 rounded-full bg-y-first shadow-[0_0_10px_#FFD400,0_0_15px_#FFEA70,0_0_28px_rgba(255,212,0,0.35)]"
+                      role="separator"
+                      aria-hidden
+                    />
+                  ) : null}
+                  <ServiceCard
+                    service={card}
+                    index={index}
+                    onClick={() => handleCardClick(card)}
+                  />
+                </Fragment>
               ))}
             </div>
             <div ref={loadMoreRef} className="h-10" />

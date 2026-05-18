@@ -178,7 +178,9 @@ export function StorageImage({
 
   const wrapperClassName = variant === "thumbnail"
     ? "relative h-20 w-20 sm:h-24 sm:w-24"
-    : "relative w-full";
+    : isFullscreen
+      ? "relative h-full w-full"
+      : "relative w-full";
 
   return (
     <div className={wrapperClassName}>

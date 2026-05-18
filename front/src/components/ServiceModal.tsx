@@ -42,7 +42,7 @@ const ServiceModal = (
 
               <Viewer document={props.service.documents.find(doc => doc.primary)} />
               <h2 className="text-2xl font-bold mb-2 mt-4">{props.service.title}</h2>
-              <p className="text-w-second mb-2">{props.service.description}</p>
+              <p className="text-w-second mb-2 whitespace-pre-line leading-relaxed">{props.service.description}</p>
 
               {props.service.supplier.phone && (
                 <p className="text-center">
