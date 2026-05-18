@@ -57,7 +57,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-https://shipgo.ru,https://www.shipgo.ru}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.back.rule=Host(`api.${DOMAIN:-shipgo.ru}`)
+      - traefik.http.routers.back.rule=Host(`api.shipgo.ru`)
       - traefik.http.routers.back.entrypoints=websecure
       - traefik.http.routers.back.tls=true
       - traefik.http.routers.back.tls.certresolver=letsencrypt
@@ -72,7 +72,7 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.shipgo.ru}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.front.rule=Host(`${DOMAIN:-shipgo.ru}`) || Host(`www.${DOMAIN:-shipgo.ru}`)
+      - traefik.http.routers.front.rule=Host(`shipgo.ru`) || Host(`www.shipgo.ru`)
       - traefik.http.routers.front.entrypoints=websecure
       - traefik.http.routers.front.tls=true
       - traefik.http.routers.front.tls.certresolver=letsencrypt
@@ -81,7 +81,7 @@ services:
   grafana:
     labels:
       - traefik.enable=true
-      - traefik.http.routers.grafana.rule=Host(`dash.${DOMAIN:-shipgo.ru}`)
+      - traefik.http.routers.grafana.rule=Host(`dash.shipgo.ru`)
       - traefik.http.routers.grafana.entrypoints=websecure
       - traefik.http.routers.grafana.tls=true
       - traefik.http.routers.grafana.tls.certresolver=letsencrypt
@@ -90,7 +90,7 @@ services:
   pgadmin:
     labels:
       - traefik.enable=true
-      - traefik.http.routers.pgadmin.rule=Host(`data.${DOMAIN:-shipgo.ru}`)
+      - traefik.http.routers.pgadmin.rule=Host(`data.shipgo.ru`)
       - traefik.http.routers.pgadmin.entrypoints=websecure
       - traefik.http.routers.pgadmin.tls=true
       - traefik.http.routers.pgadmin.tls.certresolver=letsencrypt
@@ -99,7 +99,7 @@ services:
   minio:
     labels:
       - traefik.enable=true
-      - traefik.http.routers.minio.rule=Host(`files.${DOMAIN:-shipgo.ru}`)
+      - traefik.http.routers.minio.rule=Host(`files.shipgo.ru`)
       - traefik.http.routers.minio.entrypoints=websecure
       - traefik.http.routers.minio.tls=true
       - traefik.http.routers.minio.tls.certresolver=letsencrypt
