@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import {
   SUPPLIER_DEFAULT_LABELS,
@@ -8,6 +8,7 @@ import {
   type SupplierFieldKey,
   type SupplierFieldValues,
 } from "@/components/supplierFields";
+import { waitForFieldCommit } from "@/lib/flushActiveField";
 
 type SupplierEditModalProps = {
   open: boolean;
@@ -33,6 +34,19 @@ const SupplierEditModal = ({
   const [draftSupplierValues, setDraftSupplierValues] = useState<SupplierFieldValues>(initialValues);
   const [draftVisibleFields, setDraftVisibleFields] = useState<SupplierFieldKey[]>(initialVisibleFields);
   const [draggedFieldKey, setDraggedFieldKey] = useState<SupplierFieldKey | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const readDraftFromInputs = (): SupplierFieldValues => {
+    const next = { ...draftSupplierValues };
+    const root = formRef.current;
+    if (!root) return next;
+    root.querySelectorAll<HTMLInputElement>("input[data-supplier-field]").forEach((input) => {
+      const field = input.dataset.supplierField as SupplierFieldKey | undefined;
+      if (!field) return;
+      next[field] = input.value.trim();
+    });
+    return next;
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -55,13 +69,13 @@ const SupplierEditModal = ({
     });
   };
 
-  const applyFieldValue = (field: SupplierFieldKey, nextRawValue: string) => {
-    const nextValue = nextRawValue.trim();
+  const applyFieldValue = (field: SupplierFieldKey, nextRawValue: string, trim = false) => {
+    const nextValue = trim ? nextRawValue.trim() : nextRawValue;
     setDraftSupplierValues((prev) => ({
       ...prev,
       [field]: nextValue,
     }));
-    if (!nextValue) {
+    if (trim && !nextValue) {
       syncFieldMembership(field, false);
     }
   };
@@ -115,9 +129,10 @@ const SupplierEditModal = ({
           </div>
           <input
             type="text"
+            data-supplier-field={field}
             value={value}
             onChange={(event) => applyFieldValue(field, event.target.value)}
-            onBlur={(event) => applyFieldValue(field, event.target.value)}
+            onBlur={(event) => applyFieldValue(field, event.target.value, true)}
             className={`h-7 w-full rounded-md border border-transparent bg-transparent px-4 text-sm leading-5 outline-none ${isEdited ? "text-w-first" : "text-w-second"}`}
           />
         </div>
@@ -166,6 +181,7 @@ const SupplierEditModal = ({
       onClick={onClose}
     >
       <div
+        ref={formRef}
         className="mx-auto my-8 w-full max-w-4xl rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
@@ -209,11 +225,15 @@ const SupplierEditModal = ({
           <button
             type="button"
             onClick={() => {
-              onSave({
-                values: draftSupplierValues,
-                visibleFields: draftVisibleFields,
-              });
-              onClose();
+              void (async () => {
+                await waitForFieldCommit();
+                const values = readDraftFromInputs();
+                onSave({
+                  values,
+                  visibleFields: draftVisibleFields,
+                });
+                onClose();
+              })();
             }}
             className="rounded-md border border-y-hover/40 px-5 py-2 text-sm font-medium text-w-first hover:bg-b-second"
           >

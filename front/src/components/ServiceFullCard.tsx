@@ -16,6 +16,7 @@ import ServiceCategoryModal from "@/components/ServiceCategoryModal";
 import type { SupplierFieldKey, SupplierFieldValues } from "@/components/supplierFields";
 import { normalizeSupplierVisibles } from "@/components/supplierFields";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
+import { waitForFieldCommit } from "@/lib/flushActiveField";
 
 function createClientId(): string {
   if (typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID) {
@@ -259,6 +260,7 @@ const ServiceFullCard = (
   };
 
   const runSave = useCallback(async () => {
+    await waitForFieldCommit();
     setSaveStatus("");
     setLastSaveSuccess(false);
     await saveChanges({

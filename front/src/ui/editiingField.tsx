@@ -1,6 +1,6 @@
 "use client";
 
-import { type ElementType, useEffect, useState } from "react";
+import { type ElementType, useEffect, useRef, useState } from "react";
 
 type EditingFieldProps = {
   isEdited: boolean;
@@ -29,16 +29,25 @@ const EditingField = ({
 }: EditingFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [draftValue, setDraftValue] = useState(value);
+  const isFocusedRef = useRef(false);
 
   useEffect(() => {
-    setDraftValue(value);
-    setIsEditing(false);
+    if (!isFocusedRef.current) {
+      setDraftValue(value);
+    }
   }, [value]);
 
-  const handleApply = () => {
-    onApply(draftValue);
+  const handleApply = (nextValue: string = draftValue) => {
+    onApply(nextValue);
     if (editBehavior === "click") {
       setIsEditing(false);
+    }
+  };
+
+  const handleDraftChange = (nextValue: string) => {
+    setDraftValue(nextValue);
+    if (editBehavior === "always") {
+      onApply(nextValue);
     }
   };
 
@@ -61,13 +70,23 @@ const EditingField = ({
     );
   }
 
+  const focusHandlers = {
+    onFocus: () => {
+      isFocusedRef.current = true;
+    },
+    onBlur: () => {
+      isFocusedRef.current = false;
+      handleApply();
+    },
+  };
+
   return (
     <div className={`${containerClassName ?? ""} flex items-start`}>
       {multiline ? (
         <textarea
           value={draftValue}
-          onChange={(event) => setDraftValue(event.target.value)}
-          onBlur={handleApply}
+          onChange={(event) => handleDraftChange(event.target.value)}
+          {...focusHandlers}
           placeholder={placeholder}
           className={inputClassName ?? "min-h-24 w-full rounded-md border border-y-first bg-b-second px-2 py-1 text-pretty leading-relaxed text-w-first outline-none"}
           autoFocus
@@ -76,8 +95,8 @@ const EditingField = ({
         <input
           type="text"
           value={draftValue}
-          onChange={(event) => setDraftValue(event.target.value)}
-          onBlur={handleApply}
+          onChange={(event) => handleDraftChange(event.target.value)}
+          {...focusHandlers}
           placeholder={placeholder}
           onKeyDown={(event) => {
             if (event.key === "Enter") {

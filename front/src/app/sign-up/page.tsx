@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import Turnstile from 'react-turnstile';
 import { useRouter } from 'next/navigation';
+import AuthTurnstile from '@/components/AuthTurnstile';
+import { useDebouncedTurnstile } from '@/hooks/useDebouncedTurnstile';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Label } from '@/ui/label';
@@ -23,11 +24,8 @@ export default function SignUp() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
   const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? '';
 
   useEffect(() => {
@@ -94,18 +92,20 @@ export default function SignUp() {
     [surname, name, middleName, phone, email, password, confirmPassword, turnstileSiteKey],
   );
 
+  const {
+    captchaToken,
+    isCaptchaVerified,
+    showCaptcha,
+    captchaMountKey,
+    onAuthFieldChange,
+    resetCaptcha,
+    turnstileHandlers,
+  } = useDebouncedTurnstile(isFormReady);
+
   const isSubmitEnabled =
     isFormReady && Boolean(turnstileSiteKey) && isCaptchaVerified && Boolean(captchaToken);
-
-  const resetCaptcha = () => {
-    setCaptchaToken(null);
-    setIsCaptchaVerified(false);
-    if (turnstileWidgetId && typeof window !== 'undefined') {
-      (window as Window & { turnstile?: { reset: (widgetId: string) => void } })
-        .turnstile
-        ?.reset(turnstileWidgetId);
-    }
-  };
+  const isAwaitingCaptcha =
+    Boolean(turnstileSiteKey) && isFormReady && !isCaptchaVerified;
 
   const submitRegistration = async () => {
     setIsLoading(true);
@@ -220,9 +220,7 @@ export default function SignUp() {
                     onChange={(e) => {
                       clearError();
                       setName(e.target.value);
-                      if (captchaToken) {
-                        resetCaptcha();
-                      }
+                      onAuthFieldChange();
                     }}
                     className="bg-w-second/20 focus:ring-y-hover"
                     required
@@ -239,9 +237,7 @@ export default function SignUp() {
                       onChange={(e) => {
                         clearError();
                         setSurname(e.target.value);
-                        if (captchaToken) {
-                          resetCaptcha();
-                        }
+                        onAuthFieldChange();
                       }}
                       className="bg-w-second/20 focus:ring-y-hover"
                     />
@@ -256,9 +252,7 @@ export default function SignUp() {
                       onChange={(e) => {
                         clearError();
                         setMiddleName(e.target.value);
-                        if (captchaToken) {
-                          resetCaptcha();
-                        }
+                        onAuthFieldChange();
                       }}
                       className="bg-w-second/20 focus:ring-y-hover"
                     />
@@ -274,9 +268,7 @@ export default function SignUp() {
                     onChange={(e) => {
                       clearError();
                       setPhone(e.target.value);
-                      if (captchaToken) {
-                        resetCaptcha();
-                      }
+                      onAuthFieldChange();
                     }}
                     className="bg-w-second/20 focus:ring-y-hover"
                     required
@@ -292,9 +284,7 @@ export default function SignUp() {
                     onChange={(e) => {
                       clearError();
                       setEmail(e.target.value);
-                      if (captchaToken) {
-                        resetCaptcha();
-                      }
+                      onAuthFieldChange();
                     }}
                     className="bg-w-second/20 focus:ring-y-hover"
                     required
@@ -310,9 +300,7 @@ export default function SignUp() {
                     onChange={(e) => {
                       clearError();
                       setPassword(e.target.value);
-                      if (captchaToken) {
-                        resetCaptcha();
-                      }
+                      onAuthFieldChange();
                     }}
                     className="bg-w-second/20 focus:ring-y-hover"
                     required
@@ -330,9 +318,7 @@ export default function SignUp() {
                     onChange={(e) => {
                       clearError();
                       setConfirmPassword(e.target.value);
-                      if (captchaToken) {
-                        resetCaptcha();
-                      }
+                      onAuthFieldChange();
                     }}
                     className="bg-w-second/20 focus:ring-y-hover"
                     required={Boolean(turnstileSiteKey)}
@@ -341,33 +327,20 @@ export default function SignUp() {
                   />
                 </div>
                 <div className="space-y-2">
-                  {!turnstileSiteKey ? (
-                    <p className="text-xs text-red-500">Добавьте `TURNSTILE_SITE_KEY`, чтобы включить проверку.</p>
-                  ) : isFormReady ? (
-                    <Turnstile
-                      sitekey={turnstileSiteKey}
-                      theme="light"
-                      size="flexible"
-                      onLoad={(widgetId: string) => {
-                        setTurnstileWidgetId(widgetId);
-                      }}
-                      onVerify={(token) => {
-                        setCaptchaToken(token);
-                        setIsCaptchaVerified(true);
-                      }}
-                      onExpire={() => {
-                        setCaptchaToken(null);
-                        setIsCaptchaVerified(false);
-                      }}
-                      onError={() => {
-                        setCaptchaToken(null);
-                        setIsCaptchaVerified(false);
-                        showError('Проверка Cloudflare не прошла, попробуйте еще раз');
-                      }}
-                    />
-                  ) : (
-                    <p className="text-xs text-w-second">Сначала заполните корректно все поля; пароли должны совпадать.</p>
-                  )}
+                  <AuthTurnstile
+                    siteKey={turnstileSiteKey}
+                    show={showCaptcha}
+                    mountKey={captchaMountKey}
+                    isFormReady={isFormReady}
+                    notReadyHint="Сначала заполните корректно все поля; пароли должны совпадать."
+                    onLoad={turnstileHandlers.onLoad}
+                    onVerify={turnstileHandlers.onVerify}
+                    onExpire={turnstileHandlers.onExpire}
+                    onError={() => {
+                      turnstileHandlers.onError();
+                      showError('Проверка Cloudflare не прошла, попробуйте еще раз');
+                    }}
+                  />
                 </div>
                 <Button
                   type="submit"
@@ -384,6 +357,8 @@ export default function SignUp() {
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Создаем аккаунт...
                     </>
+                  ) : isAwaitingCaptcha ? (
+                    <Loader2 className="mx-auto h-4 w-4 animate-spin" aria-label="Ожидание проверки" />
                   ) : (
                     'Создать аккаунт'
                   )}

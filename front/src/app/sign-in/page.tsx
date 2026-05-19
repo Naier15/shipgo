@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import Turnstile from "react-turnstile";
 import { useRouter } from "next/navigation";
+import AuthTurnstile from "@/components/AuthTurnstile";
+import { useDebouncedTurnstile } from "@/hooks/useDebouncedTurnstile";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
@@ -35,9 +36,6 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [authErrorMessage, setAuthErrorMessage] = useState("");
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [isCaptchaVerified, setIsCaptchaVerified] = useState(false);
-  const [turnstileWidgetId, setTurnstileWidgetId] = useState<string | null>(null);
   const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? "";
   const router = useRouter();
 
@@ -55,8 +53,20 @@ export default function SignIn() {
     return emailOk || phoneOk;
   }, [email, phone, password]);
 
+  const {
+    captchaToken,
+    isCaptchaVerified,
+    showCaptcha,
+    captchaMountKey,
+    onAuthFieldChange,
+    resetCaptcha,
+    turnstileHandlers,
+  } = useDebouncedTurnstile(isFormReady);
+
   const isSubmitEnabled =
     isFormReady && Boolean(turnstileSiteKey) && isCaptchaVerified && Boolean(captchaToken);
+  const isAwaitingCaptcha =
+    Boolean(turnstileSiteKey) && isFormReady && !isCaptchaVerified;
 
   useEffect(() => {
     if (!authErrorMessage) {
@@ -71,16 +81,6 @@ export default function SignIn() {
       window.clearTimeout(timeoutId);
     };
   }, [authErrorMessage]);
-
-  const resetCaptcha = () => {
-    setCaptchaToken(null);
-    setIsCaptchaVerified(false);
-    if (turnstileWidgetId && typeof window !== "undefined") {
-      (window as Window & { turnstile?: { reset: (widgetId: string) => void } })
-        .turnstile
-        ?.reset(turnstileWidgetId);
-    }
-  };
 
   const submitSignIn = async () => {
     setIsLoading(true);
@@ -207,7 +207,7 @@ export default function SignIn() {
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
-                      if (captchaToken) resetCaptcha();
+                      onAuthFieldChange();
                     }}
                     className="bg-w-second/20 focus:ring-y-hover"
                   />
@@ -229,7 +229,7 @@ export default function SignIn() {
                     value={phone}
                     onChange={(e) => {
                       setPhone(e.target.value);
-                      if (captchaToken) resetCaptcha();
+                      onAuthFieldChange();
                     }}
                     className="bg-w-second/20 focus:ring-y-hover"
                   />
@@ -249,40 +249,27 @@ export default function SignIn() {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
-                    if (captchaToken) resetCaptcha();
+                    onAuthFieldChange();
                   }}
                   className="bg-w-second/20 focus:ring-y-hover"
                   required
                 />
               </div>
               <div className="space-y-2">
-                {!turnstileSiteKey ? (
-                  <p className="text-xs text-red-500">Добавьте `TURNSTILE_SITE_KEY`, чтобы включить проверку.</p>
-                ) : isFormReady ? (
-                  <Turnstile
-                    sitekey={turnstileSiteKey}
-                    theme="light"
-                    size="flexible"
-                    onLoad={(widgetId: string) => {
-                      setTurnstileWidgetId(widgetId);
-                    }}
-                    onVerify={(token) => {
-                      setCaptchaToken(token);
-                      setIsCaptchaVerified(true);
-                    }}
-                    onExpire={() => {
-                      setCaptchaToken(null);
-                      setIsCaptchaVerified(false);
-                    }}
-                    onError={() => {
-                      setCaptchaToken(null);
-                      setIsCaptchaVerified(false);
-                      setAuthErrorMessage("Проверка Cloudflare не прошла, попробуйте еще раз");
-                    }}
-                  />
-                ) : (
-                  <p className="text-xs text-w-second">Укажите email или телефон и пароль.</p>
-                )}
+                <AuthTurnstile
+                  siteKey={turnstileSiteKey}
+                  show={showCaptcha}
+                  mountKey={captchaMountKey}
+                  isFormReady={isFormReady}
+                  notReadyHint="Укажите email или телефон и пароль."
+                  onLoad={turnstileHandlers.onLoad}
+                  onVerify={turnstileHandlers.onVerify}
+                  onExpire={turnstileHandlers.onExpire}
+                  onError={() => {
+                    turnstileHandlers.onError();
+                    setAuthErrorMessage("Проверка Cloudflare не прошла, попробуйте еще раз");
+                  }}
+                />
               </div>
               <Button
                 type="submit"
@@ -299,6 +286,8 @@ export default function SignIn() {
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Выдаем ключи от аккаунта...
                   </>
+                ) : isAwaitingCaptcha ? (
+                  <Loader2 className="mx-auto h-4 w-4 animate-spin" aria-label="Ожидание проверки" />
                 ) : (
                   "Войти"
                 )}

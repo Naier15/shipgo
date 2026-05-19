@@ -14,6 +14,7 @@ import { useCategories } from "@/hooks/useCategories";
 import Link from "next/link";
 import { Button } from "@/ui/button";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
+import { waitForFieldCommit } from "@/lib/flushActiveField";
 
 const NEW_SERVICE_PLACEHOLDER: Service = {
   id: 0,
@@ -240,7 +241,10 @@ export default function ServiceDetailClient() {
                   size="lg"
                     onClick={() => {
                       if (!saveAction) return;
-                      void saveAction();
+                      void (async () => {
+                        await waitForFieldCommit();
+                        await saveAction();
+                      })();
                     }}
                     disabled={isSaving || !saveAction}
                   className={saveStatus === "Изменения сохранены" ? "text-green-500 hover:text-green-300" : "text-y-first hover:text-y-hover"}

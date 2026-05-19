@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
@@ -19,6 +19,8 @@ const ProfilePage = () => {
     threshold: 0.1,
   });
   const router = useRouter();
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [authUserId, setAuthUserId] = useState<number | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -29,6 +31,41 @@ const ProfilePage = () => {
   const [servicePendingDelete, setServicePendingDelete] = useState<Service | null>(null);
   const changePasswordMutation = useChangePasswordMutation();
   const archiveServiceMutation = useArchiveServiceMutation();
+
+  useEffect(() => {
+    const element = contentRef.current;
+    if (!element) return;
+
+    const handleScroll = () => {
+      setIsScrolled(element.scrollTop > 10);
+    };
+
+    element.addEventListener("scroll", handleScroll);
+    return () => element.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const prev = {
+      htmlOverflow: html.style.overflow,
+      bodyOverflow: body.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverscroll: body.style.overscrollBehavior,
+    };
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehavior = "none";
+
+    return () => {
+      html.style.overflow = prev.htmlOverflow;
+      body.style.overflow = prev.bodyOverflow;
+      html.style.overscrollBehavior = prev.htmlOverscroll;
+      body.style.overscrollBehavior = prev.bodyOverscroll;
+    };
+  }, []);
 
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
@@ -185,9 +222,9 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="fixed inset-0 z-0 flex min-h-0 flex-col overflow-hidden bg-b-first">
       <Navbar
-        isScrolled={false}
+        isScrolled={isScrolled}
         onSearchSubmit={(query) => {
           const normalized = query.trim();
           if (normalized) {
@@ -197,11 +234,15 @@ const ProfilePage = () => {
           router.push("/");
         }}
         onLogoClick={() => {
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
 
-      <section className="pt-10 px-6">
+      <div
+        ref={contentRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] bg-b-second"
+      >
+      <section className="px-6 pb-10 pt-6">
         <div className="container mx-auto max-w-6xl">
 
           {/* Заголовок */}
@@ -268,8 +309,8 @@ const ProfilePage = () => {
             ">
 
               {/* Мои услуги */}
-              <div className="glass-card p-6">
-                <div className="flex items-center justify-between gap-3 mb-6">
+              <div className="glass-card p-4">
+                <div className="flex items-center justify-between gap-3 mb-4">
                   <div />
                   <div className="flex items-center justify-center gap-3">
                     <Package className="w-5 h-5 text-y-first" />
@@ -285,7 +326,7 @@ const ProfilePage = () => {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 p-6 border-t border-y-hover/80 shadow-[0_-30px_30px_-40px_#FFD400] max-h-none overflow-visible md:max-h-[calc(100dvh-20rem)] md:overflow-y-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:p-5 lg:border-t border-y-hover/80 lg:shadow-[0_-30px_30px_-40px_#FFD400] max-h-none overflow-visible md:max-h-[calc(100dvh-20rem)] md:overflow-y-auto">
                   {isServicesLoading ? (
                     <p className="col-span-2 text-center text-sm text-w-second">
                       Загружаем услуги...
@@ -311,6 +352,7 @@ const ProfilePage = () => {
           </div>
         </div>
       </section>
+      </div>
       {isPasswordModalOpen ? (
         <div
           className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"
