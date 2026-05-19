@@ -90,7 +90,7 @@ const ServiceDocumentsPanel = ({
       </h2>
 
       {isEdited || visibleDocuments.length > 0 ? (
-        <ul className={`flex flex-wrap ${isEdited ? "gap-3 sm:gap-8" : "gap-3"}`}>
+        <ul className={`flex flex-wrap ${isEdited ? "gap-7" : "gap-3"}`}>
           {isEdited && (
             <li>
               <button
