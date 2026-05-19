@@ -19,14 +19,26 @@ up:
 	$(DC) up $(app)
 start:
 	$(DC) up -d $(app)
+restart:
+	$(DC) restart $(app)
 stop:
 	$(DC) stop $(app)
 
-# Remote prod: switch branch, rebuild, prune Docker cache
+# Remote prod: switch branch, rebuild/restart, prune Docker cache
+.PHONY: r
+r:
+	@:
+
+ifeq ($(filter r,$(MAKECMDGOALS)),r)
+deploy_restart := 1
+endif
+
 b ?=
+app ?=
+r ?=
 deploy:
-	@test -n "$(b)" || (echo "Usage: make deploy b=<branch>" >&2; exit 1)
-	@bash deployments/deploy.sh "$(b)"
+	@test -n "$(b)" || (echo "Usage: make deploy b=<branch> [app=<service>]" >&2; echo "       make deploy r b=<branch> [app=<service>]  # restart without rebuild" >&2; exit 1)
+	@bash deployments/deploy.sh "$(b)" "$(app)" "$(if $(or $(filter 1,$(r)),$(deploy_restart)),1,)"
 
 # Migrations
 migrate:

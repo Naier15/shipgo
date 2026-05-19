@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Деплой на prod-сервер: переключение ветки, сборка, очистка диска.
-# Локально: make push b=<branch>
+# Деплой на prod-сервер: переключение ветки, сборка/restart, очистка диска.
+# Локально:
+#   make deploy b=<branch> [app=<service>]
+#   make deploy r b=<branch> [app=<service>]   # без пересборки, только restart
 set -euo pipefail
 
 BRANCH="${1:-}"
+APPS="${2:-}"
+RESTART="${3:-}"
 if [[ -z "$BRANCH" ]]; then
-  echo "Usage: make push b=<branch>" >&2
-  echo "   or: deployments/push.sh <branch>" >&2
+  echo "Usage: make deploy b=<branch> [app=<service>]" >&2
+  echo "       make deploy r b=<branch> [app=<service>]" >&2
   exit 1
 fi
 
@@ -20,13 +24,27 @@ if [[ ! -f "$SSH_KEY" ]]; then
   exit 1
 fi
 
-echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR})"
+if [[ "$RESTART" == "1" ]]; then
+  if [[ -n "$APPS" ]]; then
+    echo "==> Restart branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), services: ${APPS}"
+  else
+    echo "==> Restart branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), all services"
+  fi
+else
+  if [[ -n "$APPS" ]]; then
+    echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), services: ${APPS}"
+  else
+    echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), all services"
+  fi
+fi
 
-ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new "$SSH_HOST" bash -s -- "$BRANCH" "$REMOTE_DIR" <<'REMOTE'
+ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new "$SSH_HOST" bash -s -- "$BRANCH" "$REMOTE_DIR" "$APPS" "$RESTART" <<'REMOTE'
 set -euo pipefail
 
 BRANCH="$1"
 REMOTE_DIR="$2"
+APPS="${3:-}"
+RESTART="${4:-}"
 
 cd "$REMOTE_DIR"
 
@@ -51,8 +69,26 @@ fi
 echo "==> git pull"
 git pull --ff-only origin "${BRANCH}"
 
-echo "==> make build env=prod (detached)"
-make build-d env=prod
+if [[ "$RESTART" == "1" ]]; then
+  if [[ -n "$APPS" ]]; then
+    echo "==> make restart env=prod app=${APPS}"
+    make restart env=prod app="$APPS"
+  else
+    echo "==> make restart env=prod (all services)"
+    make restart env=prod
+  fi
+
+  echo "==> done (restart only)"
+  exit 0
+fi
+
+if [[ -n "$APPS" ]]; then
+  echo "==> make build-d env=prod app=${APPS}"
+  make build-d env=prod app="$APPS"
+else
+  echo "==> make build-d env=prod (all services)"
+  make build-d env=prod
+fi
 
 echo "==> disk cleanup"
 docker builder prune -af
