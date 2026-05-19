@@ -3,7 +3,7 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCheck, CircleChevronLeft, Save } from "lucide-react";
+import { CheckCheck, CircleChevronLeft, Pencil, PencilOff, Save } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ServiceFullCard from "@/components/ServiceFullCard";
 import type { Service } from "@/components/ServiceSection";
@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Button } from "@/ui/button";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
 import { waitForFieldCommit } from "@/lib/flushActiveField";
+import { cn } from "@/lib/utils";
 
 const NEW_SERVICE_PLACEHOLDER: Service = {
   id: 0,
@@ -50,7 +51,6 @@ export default function ServiceDetailClient() {
   const [saveStatus, setSaveStatus] = useState("");
   const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
   const [authUserId, setAuthUserId] = useState<number | null>(null);
-  const mode = useServiceEditorStore((state) => state.mode);
   const canEdit = useServiceEditorStore((state) => state.editPermission || state.mode === "create");
   const isEditMode = useServiceEditorStore((state) => state.mode !== "view");
   const setEditPermission = useServiceEditorStore((state) => state.setEditPermission);
@@ -173,7 +173,7 @@ export default function ServiceDetailClient() {
   }, [canEdit, searchParams, setMode, isNewService]);
 
   useEffect(() => {
-    if (saveStatus !== "Изменения сохранены") {
+    if (saveStatus !== "Сохранено") {
       return;
     }
     const timeoutId = window.setTimeout(() => {
@@ -211,7 +211,7 @@ export default function ServiceDetailClient() {
           ref={contentRef}
           className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
         >
-          <div className="md:sticky top-0 z-30 shrink-0 bg-transparent p-2">
+          <div className="sticky top-0 z-30 mx-5 mt-2 p-1 shrink-0 rounded-2xl border-0 backdrop-blur-md">
             <div className="relative flex items-center justify-between">
               <Link href={backHref}>
                 <Button variant="ghost" size="lg" className="text-y-first hover:text-y-hover">
@@ -220,18 +220,45 @@ export default function ServiceDetailClient() {
                 </Button>
               </Link>
               {canEdit ? (
-                <div className="absolute left-1/2 -translate-x-1/2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="lg"
-                    onClick={toggleEditMode}
-                    className={`cursor-pointer glass-card rounded-full px-5 backdrop-blur-md ${
-                      isEditMode ? "text-y-first hover:text-y-hover" : "text-w-second hover:text-w-first"
-                    }`}
+                <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2">
+                  <span
+                    className={cn(
+                      "hidden text-sm whitespace-nowrap select-none lg:inline",
+                      isEditMode ? "text-y-first" : "text-w-second",
+                    )}
                   >
-                    {mode === "view" ? "Редактирование выключено" : "Редактирование включено"}
-                  </Button>
+                    Редактирование
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isEditMode}
+                    aria-label={
+                      isEditMode ? "Редактирование включено" : "Редактирование выключено"
+                    }
+                    onClick={toggleEditMode}
+                    className={cn(
+                      "relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-y-first/50 focus-visible:ring-offset-2 focus-visible:ring-offset-b-second",
+                      isEditMode
+                        ? "border-y-first bg-y-first"
+                        : "border-w-second/40 bg-b-first",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "pointer-events-none absolute top-0.5 left-0.5 flex size-5 items-center justify-center rounded-full shadow-sm transition-transform",
+                        isEditMode
+                          ? "translate-x-5 bg-b-first"
+                          : "translate-x-0 bg-w-second",
+                      )}
+                    >
+                      {isEditMode ? (
+                        <Pencil className="size-3 text-y-first" strokeWidth={2.5} />
+                      ) : (
+                        <PencilOff className="size-3 text-b-first" strokeWidth={2.5} />
+                      )}
+                    </span>
+                  </button>
                 </div>
               ) : null}
               {canEdit && isEditMode ? (
@@ -247,14 +274,14 @@ export default function ServiceDetailClient() {
                       })();
                     }}
                     disabled={isSaving || !saveAction}
-                  className={saveStatus === "Изменения сохранены" ? "text-green-500 hover:text-green-300" : "text-y-first hover:text-y-hover"}
+                  className={saveStatus === "Сохранено" ? "text-green-500 hover:text-green-300" : "text-y-first hover:text-y-hover"}
                 >
-                  {saveStatus === "Изменения сохранены" ? (
+                  {saveStatus === "Сохранено" ? (
                     <CheckCheck className="h-4 w-4" />
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  {saveStatus === "Изменения сохранены" ? "Изменения сохранены" : "Сохранить"}
+                  {saveStatus === "Сохранено" ? "Сохранено" : "Сохранить"}
                 </Button>
               ) : null}
             </div>

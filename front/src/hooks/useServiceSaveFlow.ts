@@ -121,7 +121,7 @@ export function useServiceSaveFlow({
       if (variables.isNewService && result.createdServiceId) {
         onServiceCreated?.(result.createdServiceId);
       }
-      onCompleteSave({ success: true, message: "Изменения сохранены" });
+      onCompleteSave({ success: true, message: "Сохранено" });
       await queryClient.invalidateQueries({ queryKey: ["services"] });
       if (!variables.isNewService) {
         await queryClient.invalidateQueries({ queryKey: ["service", String(variables.serviceId)] });
