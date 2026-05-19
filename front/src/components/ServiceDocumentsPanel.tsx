@@ -14,9 +14,10 @@ import { Check, FileImage, FilePlus2, FileText, Pencil, Share2, X } from "lucide
 import type { Document } from "@/dto/document";
 import type { DocumentCreateChange, DocumentUpdateChange } from "@/store/serviceEditorStore";
 
-const ENLARGED_PREVIEW_IMAGE_CLASS = "h-112 w-full rounded-xl object-cover";
+const ENLARGED_PREVIEW_IMAGE_CLASS =
+  "mx-auto block h-auto max-h-[min(70vh,28rem)] w-full rounded-xl object-contain";
 const ENLARGED_PREVIEW_EMPTY_CLASS =
-  "flex h-112 w-full items-center justify-center rounded-xl text-y-first";
+  "flex min-h-40 w-full items-center justify-center rounded-xl text-y-first";
 
 type ServiceDocumentsPanelProps = {
   isEdited: boolean;
@@ -239,7 +240,7 @@ const ServiceDocumentsPanel = ({
           <button
             type="button"
             onClick={onOpenFullscreen}
-            className="group relative w-full overflow-hidden rounded-2xl border border-y-hover/30 bg-b-second/50 text-left outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-y-first"
+            className="group relative flex w-full justify-center overflow-hidden rounded-2xl border border-y-hover/30 bg-b-second/50 text-left outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-y-first"
             aria-label="Открыть документ на весь экран"
           >
             {selectedIsPdf ? (
