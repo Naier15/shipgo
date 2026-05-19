@@ -13,6 +13,8 @@ init-data:
 
 build:
 	$(DC) up --build $(app)
+build-d:
+	$(DC) up --build -d $(app)
 up:
 	$(DC) up $(app)
 start:

@@ -52,7 +52,7 @@ echo "==> git pull"
 git pull --ff-only origin "${BRANCH}"
 
 echo "==> make build env=prod (detached)"
-make build env=prod app=-d
+make build-d env=prod
 
 echo "==> disk cleanup"
 docker builder prune -af
