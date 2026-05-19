@@ -197,12 +197,19 @@ const Viewer = (
   props: {
     isFullscreen?: boolean;
     document?: Document;
+    imageClassName?: string;
+    emptyClassName?: string;
   }
 ) => {
-  const { document, isFullscreen = false } = props;
+  const { document, isFullscreen = false, imageClassName, emptyClassName } = props;
 
   if (!document) {
-    return <DocumentEmptyState isFullscreen={isFullscreen} />;
+    return (
+      <DocumentEmptyState
+        isFullscreen={isFullscreen}
+        className={emptyClassName}
+      />
+    );
   }
 
   const storagePath = getStoragePath(document);
@@ -216,11 +223,18 @@ const Viewer = (
         src={imageSrc}
         alt={document.title}
         isFullscreen={isFullscreen}
+        imageClassName={imageClassName}
+        emptyClassName={emptyClassName}
       />
     );
   }
 
-  return <DocumentEmptyState isFullscreen={isFullscreen} />;
+  return (
+    <DocumentEmptyState
+      isFullscreen={isFullscreen}
+      className={emptyClassName}
+    />
+  );
 };
 
 export default Viewer;

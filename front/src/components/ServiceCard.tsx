@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 
 const GRID_WITH_IMAGE = "grid-rows-[10fr_0fr_6fr]";
 const GRID_WITH_PLACEHOLDER = "grid-rows-[4fr_0fr_10fr]";
+const CARD_IMAGE_CLASS = "max-h-full max-w-full rounded-xl object-contain";
 
 
 const ServiceCard = (
@@ -39,10 +40,12 @@ const ServiceCard = (
         hasLoadedImage ? GRID_WITH_IMAGE : GRID_WITH_PLACEHOLDER,
       )}
     >
-      <div className="relative min-h-0 overflow-hidden rounded-xl">
-        <div className="absolute inset-0">
-          <Viewer isFullscreen document={primaryDocument} />
-        </div>
+      <div className="relative flex min-h-0 items-center justify-center overflow-hidden rounded-xl">
+        <Viewer
+          isFullscreen
+          document={primaryDocument}
+          imageClassName={CARD_IMAGE_CLASS}
+        />
       </div>
 
       <div aria-hidden />
