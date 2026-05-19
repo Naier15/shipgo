@@ -57,7 +57,7 @@ const ServiceHeader = ({
 
   return (
     <>
-      <div className="relative grid grid-cols-5 items-stretch gap-6 px-6 pb-4 pt-10">
+      <div className="relative flex min-w-0 flex-col gap-4 px-6 pb-4 pt-10">
         <button
           type="button"
           onClick={onCategoryClick}
@@ -69,22 +69,23 @@ const ServiceHeader = ({
         <EditingField
           isEdited={isEdited}
           editBehavior="always"
-          containerClassName="col-span-2"
+          containerClassName="w-full min-w-0 pr-24"
           value={title}
           onApply={onTitleApply}
           readTag="h1"
           multiline={false}
-          className="text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl"
+          className="w-full text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl"
           inputClassName="w-full rounded-md border border-y-hover/80 bg-b-second px-3 py-2 text-2xl font-bold tracking-tight text-w-first outline-none"
           placeholder="Название"
         />
         <EditingField
           isEdited={isEdited}
           editBehavior="always"
-          containerClassName="col-span-3"
+          containerClassName="w-full min-w-0"
           value={description}
           onApply={onDescriptionApply}
-          className="border-l-3 border-y-hover/80 pl-3 text-pretty leading-relaxed whitespace-pre-wrap"
+          className="w-full max-w-full wrap-break-word text-justify text-pretty leading-relaxed whitespace-pre-wrap"
+          inputClassName="min-h-24 w-full max-w-full rounded-md border border-y-hover/80 bg-b-second px-3 py-2 text-justify leading-relaxed text-w-first outline-none"
           placeholder="Описание"
         />
       </div>
@@ -133,7 +134,9 @@ const ServiceHeader = ({
                     {card.value}
                   </a>
                 ) : (
-                  <p className={`mt-1 text-sm font-semibold ${card.value ? "text-w-first" : "text-w-second/70"}`}>
+                  <p
+                    className={`mt-1 text-sm font-semibold wrap-break-word text-justify whitespace-pre-wrap ${card.value ? "text-w-first" : "text-w-second/70"}`}
+                  >
                     {card.value || "—"}
                   </p>
                 )}
