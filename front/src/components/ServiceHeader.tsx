@@ -112,7 +112,7 @@ const ServiceHeader = ({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {supplierCards.length === 0 ? (
             <div className="sm:col-span-2 rounded-xl border border-y-hover/20 bg-b-first/50 p-4 text-sm text-w-second">
-              Нет видимых параметров
+              Не указано
             </div>
           ) : supplierCards.map((card, index) => {
             const shouldStretchLast = supplierCards.length % 2 === 1 && index === supplierCards.length - 1;
