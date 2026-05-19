@@ -3,9 +3,12 @@
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Service } from '@/components/ServiceSection';
-import Viewer from "@/components/Viewer";
-import { telHref } from "@/lib/utils";
+import Viewer, { getSource, useStorageResourceAvailable } from "@/components/Viewer";
+import { telHref, cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
+
+const GRID_WITH_IMAGE = "grid-rows-[10fr_0fr_7fr]";
+const GRID_WITH_PLACEHOLDER = "grid-rows-[4fr_0fr_10fr]";
 
 const ServiceModal = (
   props: {
@@ -14,6 +17,10 @@ const ServiceModal = (
     service?: Service;
   }
 ) => {
+  const primaryDocument = props.service?.documents.find((doc) => doc.primary);
+  const primaryImageSrc = getSource(primaryDocument);
+  const hasLoadedImage = useStorageResourceAvailable(primaryImageSrc) === true;
+
   if (!props.service) return null;
 
   return (
@@ -28,7 +35,10 @@ const ServiceModal = (
           className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
         >
           <div
-            className="relative grid h-[70vh] max-h-[70vh] w-full max-w-md grid-rows-[10fr_0fr_7fr] overflow-hidden rounded-2xl bg-b-first p-4 shadow-lg"
+            className={cn(
+              "relative grid h-[70vh] max-h-[70vh] w-full max-w-md overflow-hidden rounded-2xl bg-b-first p-4 shadow-lg",
+              hasLoadedImage ? GRID_WITH_IMAGE : GRID_WITH_PLACEHOLDER,
+            )}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -42,7 +52,7 @@ const ServiceModal = (
 
             <div className="relative min-h-0 overflow-hidden rounded-xl">
               <div className="absolute inset-0">
-                <Viewer isFullscreen document={props.service.documents.find(doc => doc.primary)} />
+                <Viewer isFullscreen document={primaryDocument} />
               </div>
             </div>
 
