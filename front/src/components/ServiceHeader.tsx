@@ -69,7 +69,7 @@ const ServiceHeader = ({
         <EditingField
           isEdited={isEdited}
           editBehavior="always"
-          containerClassName="w-full min-w-0 pr-24"
+          containerClassName="w-full min-w-0"
           value={title}
           onApply={onTitleApply}
           readTag="h1"
