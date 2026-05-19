@@ -2,13 +2,13 @@
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 import { Service } from '@/components/ServiceSection';
-import Viewer, { getSource, useStorageResourceAvailable } from '@/components/Viewer';
+import Viewer from '@/components/Viewer';
 import { CATEGORY_ICON_BY_ID, DEFAULT_CATEGORY_ICON } from "@/lib/categoryIcons";
 import { cn } from '@/lib/utils';
 
-const GRID_WITH_IMAGE = "grid-rows-[10fr_0fr_6fr]";
-const GRID_WITH_PLACEHOLDER = "grid-rows-[4fr_0fr_10fr]";
-const CARD_IMAGE_CLASS = "max-h-full max-w-full rounded-xl object-contain";
+/** auto — высота по картинке; minmax — текст забирает остаток карточки */
+const CARD_GRID_ROWS = "grid-rows-[auto_0fr_minmax(0,1fr)]";
+const CARD_IMAGE_CLASS = "max-h-52 w-full rounded-xl object-contain";
 
 
 const ServiceCard = (
@@ -25,9 +25,6 @@ const ServiceCard = (
 
   const CategoryIcon = CATEGORY_ICON_BY_ID[props.service.category.id] ?? DEFAULT_CATEGORY_ICON;
   const primaryDocument = props.service.documents.find((doc) => doc.primary);
-  const primaryImageSrc = getSource(primaryDocument);
-  const hasLoadedImage = useStorageResourceAvailable(primaryImageSrc) === true;
-
   return (
     <motion.div
       ref={ref}
@@ -37,7 +34,7 @@ const ServiceCard = (
       onClick={props.onClick}
       className={cn(
         "grid h-full min-h-80 min-w-0 cursor-pointer glass-card p-4 hover-scale hover:border border-y-first rounded-4xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first",
-        hasLoadedImage ? GRID_WITH_IMAGE : GRID_WITH_PLACEHOLDER,
+        CARD_GRID_ROWS,
       )}
     >
       <div className="relative flex min-h-0 items-center justify-center overflow-hidden rounded-xl">
