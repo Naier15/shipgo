@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Деплой на prod-сервер: переключение ветки, сборка, очистка диска.
-# Локально: make fetch b=<branch>
+# Локально: make push b=<branch>
 set -euo pipefail
 
 BRANCH="${1:-}"
 if [[ -z "$BRANCH" ]]; then
-  echo "Usage: make fetch b=<branch>" >&2
-  echo "   or: deployments/fetch.sh <branch>" >&2
+  echo "Usage: make push b=<branch>" >&2
+  echo "   or: deployments/push.sh <branch>" >&2
   exit 1
 fi
 

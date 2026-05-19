@@ -22,9 +22,9 @@ stop:
 
 # Remote prod: switch branch, rebuild, prune Docker cache
 b ?=
-fetch:
-	@test -n "$(b)" || (echo "Usage: make fetch b=<branch>" >&2; exit 1)
-	@bash deployments/fetch.sh "$(b)"
+deploy:
+	@test -n "$(b)" || (echo "Usage: make deploy b=<branch>" >&2; exit 1)
+	@bash deployments/deploy.sh "$(b)"
 
 # Migrations
 migrate:
