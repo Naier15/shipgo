@@ -20,6 +20,12 @@ start:
 stop:
 	$(DC) stop $(app)
 
+# Remote prod: switch branch, rebuild, prune Docker cache
+b ?=
+fetch:
+	@test -n "$(b)" || (echo "Usage: make fetch b=<branch>" >&2; exit 1)
+	@bash deployments/fetch.sh "$(b)"
+
 # Migrations
 migrate:
 	$(DC) exec back pipenv run alembic revision --autogenerate -m "$(m)"
