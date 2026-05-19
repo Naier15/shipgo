@@ -47,14 +47,14 @@ const ServiceCard = (
 
       <div aria-hidden />
 
-      <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <div className="flex min-h-0 min-w-0 mt-2 flex-col overflow-hidden">
         <div className="flex shrink-0 flex-row items-center justify-start gap-2">
           <div className="flex items-center justify-center rounded-xl text-y-first">
             <CategoryIcon className="m-1 h-7 w-7" />
           </div>
           <h3 className="min-w-0 flex-1 line-clamp-2 text-lg font-semibold leading-snug">{props.service.title}</h3>
         </div>
-        <p className="mt-1 min-h-0 min-w-0 max-w-full flex-1 overflow-x-hidden overflow-y-auto break-words text-justify text-sm text-w-second whitespace-pre-line leading-relaxed">
+        <p className="mt-1 min-h-0 min-w-0 max-w-full flex-1 overflow-x-hidden overflow-y-auto wrap-break-word text-justify text-sm text-w-second whitespace-pre-line leading-relaxed">
           {props.service.description}
         </p>
       </div>
