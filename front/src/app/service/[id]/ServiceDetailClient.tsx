@@ -211,7 +211,12 @@ export default function ServiceDetailClient() {
           ref={contentRef}
           className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
         >
-          <div className="sticky top-0 z-30 mx-5 mt-2 p-1 shrink-0 rounded-2xl border-0 backdrop-blur-md">
+          <div
+            className={cn(
+              "top-0 z-30 mx-5 mt-2 shrink-0 rounded-2xl border-0 lg:sticky",
+              canEdit && "sticky backdrop-blur-md",
+            )}
+          >
             <div className="relative flex items-center justify-between">
               <Link href={backHref}>
                 <Button variant="ghost" size="lg" className="text-y-first hover:text-y-hover">
