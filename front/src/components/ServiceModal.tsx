@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Service } from '@/components/ServiceSection';
 import Viewer from "@/components/Viewer";
+import { normalizeSupplierVisibles } from "@/components/supplierFields";
 import { telHref, cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 
@@ -17,6 +18,10 @@ const ServiceModal = (
   }
 ) => {
   const primaryDocument = props.service?.documents.find((doc) => doc.primary);
+  const showPhone = props.service
+    ? normalizeSupplierVisibles(props.service.supplier.visibles).includes("phone")
+      && Boolean(props.service.supplier.phone)
+    : false;
 
   if (!props.service) return null;
 
@@ -64,7 +69,7 @@ const ServiceModal = (
                 {props.service.description}
               </p>
 
-              {props.service.supplier.phone ? (
+              {showPhone ? (
                 <p className="mt-5 shrink-0 text-center">
                   <a
                     href={`tel:${telHref(props.service.supplier.phone)}`}
