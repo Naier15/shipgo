@@ -74,7 +74,7 @@ const ServiceHeader = ({
           onApply={onTitleApply}
           readTag="h1"
           multiline={false}
-          className="w-full text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl"
+          className="w-full text-balance text-2xl font-bold tracking-tight text-w-first md:text-3xl text-center"
           inputClassName="w-full rounded-md border border-y-hover/80 bg-b-second px-3 py-2 text-2xl font-bold tracking-tight text-w-first outline-none"
           placeholder="Название"
         />
@@ -85,7 +85,7 @@ const ServiceHeader = ({
           value={description}
           onApply={onDescriptionApply}
           className="w-full max-w-full wrap-break-word text-justify text-pretty leading-relaxed whitespace-pre-wrap"
-          inputClassName="min-h-24 w-full max-w-full rounded-md border border-y-hover/80 bg-b-second px-3 py-2 text-justify leading-relaxed text-w-first outline-none"
+          inputClassName="min-h-45 w-full max-w-full rounded-md border border-y-hover/80 bg-b-second px-3 py-2 text-justify leading-relaxed text-w-first outline-none"
           placeholder="Описание"
         />
       </div>

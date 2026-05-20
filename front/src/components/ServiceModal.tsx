@@ -57,7 +57,7 @@ const ServiceModal = (
             <div aria-hidden />
 
             <div className="flex min-h-0 min-w-0 flex-col overflow-hidden mt-3">
-              <h2 className="line-clamp-2 shrink-0 text-xl font-bold leading-snug">
+              <h2 className="line-clamp-2 shrink-0 text-xl font-bold leading-snug text-center">
                 {props.service.title}
               </h2>
               <p className="mt-1 min-h-0 min-w-0 max-w-full flex-1 overflow-x-hidden overflow-y-auto wrap-break-word text-justify text-sm text-w-second whitespace-pre-line leading-relaxed">
