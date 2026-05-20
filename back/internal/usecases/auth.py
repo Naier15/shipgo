@@ -174,7 +174,7 @@ async def refresh_tokens(
     new_refresh_token = tokens.create_refresh_token(
         subject=user.id,
     )
-    expires_at = tokens.get_access_expire_at_ts()
+    expires_at = tokens.get_refresh_expire_at_ts()
 
     await sessions.create(
         user_id=user.id,
@@ -221,7 +221,7 @@ async def refresh_tokens_by_user_id(
     new_refresh_token = tokens.create_refresh_token(
         subject=user.id,
     )
-    expires_at = tokens.get_access_expire_at_ts()
+    expires_at = tokens.get_refresh_expire_at_ts()
     await sessions.create(
         user_id=user.id,
         expire_at=expires_at,

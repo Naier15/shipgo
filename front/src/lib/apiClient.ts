@@ -1,12 +1,14 @@
 "use client";
 
 import { apiUrl } from "@/lib/api";
+import { isAccessTokenValid } from "@/lib/jwtPayload";
 
 const DEFAULT_TIMEOUT_MS = 15000;
 const CSRF_COOKIE_NAME = "csrf_token";
 const CSRF_HEADER_NAME = "X-CSRF-Token";
 
 let cachedCsrfToken: string | null = null;
+let refreshInFlight: Promise<string | null> | null = null;
 
 export function setCsrfTokenCache(token: string | null | undefined): void {
   cachedCsrfToken = token?.trim() ? token : null;
@@ -172,31 +174,75 @@ function resolveHeadersAndBody(
 }
 
 async function tryRefreshAccessToken(timeoutMs: number): Promise<string | null> {
-  const csrfToken = await ensureCsrfToken(timeoutMs);
-  if (!csrfToken) return null;
-
-  const headers = new Headers();
-  headers.set(CSRF_HEADER_NAME, csrfToken);
-
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(apiUrl("/v1/auth/refresh"), {
-      method: "POST",
-      credentials: "include",
-      headers,
-      signal: controller.signal,
-    });
-    if (!response.ok) return null;
-    const payload = (await response.json()) as { access_token?: string };
-    if (!payload.access_token) return null;
-    storeAccessToken(payload.access_token);
-    return payload.access_token;
-  } catch {
-    return null;
-  } finally {
-    window.clearTimeout(timeoutId);
+  if (refreshInFlight) {
+    return refreshInFlight;
   }
+
+  refreshInFlight = (async () => {
+    const csrfToken = await ensureCsrfToken(timeoutMs);
+    if (!csrfToken) return null;
+
+    const headers = new Headers();
+    headers.set(CSRF_HEADER_NAME, csrfToken);
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(apiUrl("/v1/auth/refresh"), {
+        method: "POST",
+        credentials: "include",
+        headers,
+        signal: controller.signal,
+      });
+      if (!response.ok) return null;
+
+      const payload = (await response.json()) as {
+        access_token?: string;
+        csrf_token?: string;
+      };
+      if (!payload.access_token) return null;
+
+      storeAccessToken(payload.access_token);
+      if (payload.csrf_token) {
+        setCsrfTokenCache(payload.csrf_token);
+      }
+      return payload.access_token;
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  })();
+
+  try {
+    return await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
+  }
+}
+
+async function resolveAccessToken(
+  path: string,
+  accessTokenOverride: string | null | undefined,
+  timeoutMs: number,
+): Promise<{ token: string | null; hadStoredSession: boolean }> {
+  if (path === "/v1/auth/refresh") {
+    return { token: null, hadStoredSession: Boolean(getStoredAccessToken()) };
+  }
+
+  const storedToken = getStoredAccessToken();
+  const hadStoredSession = Boolean(storedToken);
+  const requestedToken = accessTokenOverride ?? storedToken;
+  if (!requestedToken) {
+    return { token: null, hadStoredSession: false };
+  }
+
+  if (isAccessTokenValid(requestedToken)) {
+    return { token: requestedToken, hadStoredSession };
+  }
+
+  const refreshedToken = await tryRefreshAccessToken(timeoutMs);
+  return { token: refreshedToken, hadStoredSession };
 }
 
 export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<Response> {
@@ -210,12 +256,16 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
     ...init
   } = options;
 
-  const initialAccessToken = accessTokenOverride ?? getStoredAccessToken();
-  const hasAuthContext = Boolean(initialAccessToken);
+  const { token: accessToken, hadStoredSession } = await resolveAccessToken(
+    path,
+    accessTokenOverride,
+    timeoutMs,
+  );
+  const hasAuthContext = hadStoredSession || Boolean(accessTokenOverride);
   const { headers: resolvedHeaders, body: resolvedBody } = resolveHeadersAndBody(
     headers,
     body,
-    initialAccessToken,
+    accessToken,
   );
   const method = (init.method ?? "GET").toUpperCase();
   if (shouldAttachCsrf(path, method)) {
