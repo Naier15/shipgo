@@ -1,13 +1,15 @@
 "use client";
 
-import { PanelLeftClose, PanelRightClose } from 'lucide-react';
+import { Loader2, PanelLeftClose } from "lucide-react";
 import { Button } from "@/ui/button";
-import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
-import ServiceModal from '@/components/ServiceModal';
-import ServiceCard from '@/components/ServiceCard';
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import ServiceModal from "@/components/ServiceModal";
+import ServiceCard from "@/components/ServiceCard";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { apiJson } from "@/lib/apiClient";
 import { Document } from "@/dto/document";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { cn } from "@/lib/utils";
 
 export type Supplier = {
   id: number;
@@ -25,12 +27,12 @@ export type Supplier = {
   director?: string | null;
   comment?: string | null;
   visibles?: string[] | null;
-}
+};
 
 export type Category = {
   id: number;
   title: string;
-}
+};
 
 export type Service = {
   id: number;
@@ -39,7 +41,7 @@ export type Service = {
   supplier: Supplier;
   category: Category;
   documents: Document[];
-}
+};
 
 const ServiceSection = (
   props: {
@@ -53,26 +55,24 @@ const ServiceSection = (
     isMobile: boolean;
   }
 ) => {
-  // Состояния
   const [cards, setCards] = useState<Service[]>([]);
   const [selectedFeature, setSelectedFeature] = useState<Service>();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const queryClient = useQueryClient();
 
   const handleCardClick = (feature: Service) => {
     setSelectedFeature(feature);
     setIsModalOpen(true);
   };
-  // Состояния
 
-  // Получаем услугу
   const PAGE_SIZE = 10;
   const normalizedSearchQuery = props.searchQuery.trim();
   const selectedCategoryKey = props.appliedCategoryIds === null
     ? "all"
     : props.appliedCategoryIds.join(",");
 
-  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery<Service[]>({
+  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useInfiniteQuery<Service[]>({
     queryKey: ["services", normalizedSearchQuery, selectedCategoryKey],
     queryFn: async ({ pageParam }) => {
       if (props.appliedCategoryIds !== null && props.appliedCategoryIds.length === 0) {
@@ -108,15 +108,28 @@ const ServiceSection = (
   });
 
   useEffect(() => {
-    if (!data) 
-      return;
-
+    if (!data) return;
     setCards(data.pages.flat());
   }, [data]);
-  // Получаем услугу
 
+  const handlePullRefresh = useCallback(async () => {
+    await queryClient.resetQueries({
+      queryKey: ["services", normalizedSearchQuery, selectedCategoryKey],
+    });
+    await refetch();
+  }, [queryClient, normalizedSearchQuery, selectedCategoryKey, refetch]);
 
-  // Дозапрашиваем услугу при достижению конца страницы
+  const {
+    pullDistance,
+    showIcon,
+    iconSizePx,
+    isRefreshing,
+    refreshThreshold,
+  } = usePullToRefresh(props.scrollRef, {
+    onRefresh: handlePullRefresh,
+    enabled: !isModalOpen,
+  });
+
   useEffect(() => {
     const node = loadMoreRef.current;
     const root = props.scrollRef.current;
@@ -129,66 +142,69 @@ const ServiceSection = (
           fetchNextPage();
         }
       },
-      { root, rootMargin: "200px", threshold: 0.1 }
+      { root, rootMargin: "200px", threshold: 0.1 },
     );
 
     observer.observe(node);
     return () => observer.disconnect();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, props.scrollRef, cards.length]);
-  // Дозапрашиваем услугу при достижению конца страницы
-
 
   return (
     <section className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-t-xl border-t border-y-hover/80 bg-b-second">
-      {/* Панель внутри скролла + sticky: карточки реально проходят под ней, прозрачный фон их показывает */}
       <div
         ref={props.scrollRef}
-        className={`relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] ${(props.isCategoriesOpen || props.isFiltersOpen) && "overflow-x-hidden"}`}
+        className={cn(
+          "relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]",
+          (props.isCategoriesOpen || props.isFiltersOpen) && "overflow-x-hidden",
+        )}
       >
+        <div
+          className="pointer-events-none flex items-end justify-center overflow-hidden transition-[height] duration-200 ease-out"
+          style={{ height: pullDistance > 0 || isRefreshing ? pullDistance : 0 }}
+          aria-hidden={!showIcon}
+        >
+          {showIcon ? (
+            <Loader2
+              className={cn(
+                "mb-2 shrink-0 text-y-first transition-transform duration-150",
+                isRefreshing && "animate-spin",
+              )}
+              style={{ width: iconSizePx, height: iconSizePx }}
+              aria-label={isRefreshing ? "Обновление" : "Потяните для обновления"}
+            />
+          ) : null}
+        </div>
+        {!isRefreshing && pullDistance >= refreshThreshold * 0.85 && pullDistance > 0 ? (
+          <p className="pointer-events-none -mt-1 mb-2 text-center text-xs text-y-first/80">
+            Отпустите для обновления
+          </p>
+        ) : null}
+
         <div className="pointer-events-none sticky top-0 z-40 flex shrink-0 justify-between">
           <div className="pointer-events-auto">
-            {
-              props.isCategoriesOpen ? (
-                <div className="m-5 flex h-8 w-8 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
-                  <PanelLeftClose
-                    strokeWidth="2px"
-                    onClick={props.onCategoriesClick}
-                    className="m-auto h-full w-full cursor-pointer text-y-first hover:text-y-hover"
-                  />
-                </div>
-              ) : (
-                (!props.isMobile || !props.isFiltersOpen) && <Button
+            {props.isCategoriesOpen ? (
+              <div className="m-5 flex h-8 w-8 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
+                <PanelLeftClose
+                  strokeWidth="2px"
+                  onClick={props.onCategoriesClick}
+                  className="m-auto h-full w-full cursor-pointer text-y-first hover:text-y-hover"
+                />
+              </div>
+            ) : (
+              (!props.isMobile || !props.isFiltersOpen) && (
+                <Button
                   size="sm"
                   onClick={props.onCategoriesClick}
-                  className="px-3 relative m-1.5 cursor-pointer rounded-br-3xl border border-y-hover text-y-first bg-b-second hover:bg-y-first hover:text-b-first"
+                  className="relative m-1.5 cursor-pointer rounded-br-3xl border border-y-hover bg-b-second px-3 text-y-first hover:bg-y-first hover:text-b-first"
                 >
                   Категории
                 </Button>
               )
-            }
+            )}
           </div>
-
-          {/* {
-          props.isFiltersOpen ? (
-            <div className="w-10 h-10 m-5 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
-              <PanelRightClose
-                strokeWidth="2px"
-                onClick={props.onFiltersClick}
-                className="cursor-pointer w-full h-full m-auto text-y-first hover:text-y-hover"
-              />
-            </div>
-          ) : (
-            (!props.isMobile || !props.isCategoriesOpen) && <Button
-              onClick={props.onFiltersClick}
-              className={`cursor-pointer relative m-3 text-y-first border rounded-bl-3xl border-y-hover hover:text-b-first hover:bg-y-first`}
-            >
-              Фильтры
-            </Button>
-          )
-        } */}
         </div>
 
-        {isLoading && (
+        {isLoading && !isRefreshing && (
           <div className="py-8 text-center">Загружаем услуги...</div>
         )}
         {error && (
@@ -204,7 +220,7 @@ const ServiceSection = (
                 <Fragment key={card.id}>
                   {index > 0 ? (
                     <div
-                      className="xl:hidden col-span-1 h-px w-full shrink-0 rounded-full bg-y-first shadow-[0_0_10px_#FFD400,0_0_15px_#FFEA70,0_0_28px_rgba(255,212,0,0.35)]"
+                      className="col-span-1 h-px w-full shrink-0 rounded-full bg-y-first shadow-[0_0_10px_#FFD400,0_0_15px_#FFEA70,0_0_28px_rgba(255,212,0,0.35)] xl:hidden"
                       role="separator"
                       aria-hidden
                     />
