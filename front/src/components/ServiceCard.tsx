@@ -33,7 +33,7 @@ const ServiceCard = (
       transition={{ duration: 0.5, delay: props.index * 0.1 }}
       onClick={props.onClick}
       className={cn(
-        "grid h-full min-h-80 min-w-0 cursor-pointer glass-card p-4 hover-scale hover:border border-y-first rounded-4xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first",
+        "grid min-h-50 h-auto min-w-0 cursor-pointer glass-card p-4 hover-scale hover:border border-y-first rounded-4xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first",
         CARD_GRID_ROWS,
       )}
     >

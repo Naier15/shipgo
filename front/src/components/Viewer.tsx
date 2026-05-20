@@ -66,7 +66,7 @@ export function DocumentEmptyState({
   const iconClassName = variant === "thumbnail" ? THUMBNAIL_DOC_ICON_CLASS : PREVIEW_DOC_ICON_CLASS;
 
   return (
-    <div className={emptyStateClassName}>
+    <div className={`${emptyStateClassName} my-8`}>
       <CameraOff className={iconClassName} />
     </div>
   );
