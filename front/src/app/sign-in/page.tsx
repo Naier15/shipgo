@@ -165,13 +165,13 @@ export default function SignIn() {
       <div className="absolute top-40 right-[20%] h-96 w-96 animate-pulse-gentle rounded-full bg-blue-200 opacity-20 blur-3xl" />
       <div className="absolute bottom-40 left-[30%] h-64 w-64 animate-pulse-gentle rounded-full bg-purple-200 opacity-20 blur-3xl" />
 
-      <div className="fixed left-4 top-4 z-10">
-        <Link href="/">
-          <Button variant="ghost" size="sm" className="text-y-first hover:text-y-hover">
+      <div className="absolute left-4 top-4 z-30">
+        <Button asChild variant="ghost" size="sm" className="text-y-first hover:text-y-hover">
+          <Link href="/">
             <CircleChevronLeft className="" />
             <span>Назад</span>
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
       <motion.div
@@ -180,14 +180,14 @@ export default function SignIn() {
         transition={{ duration: 0.5 }}
         className="z-10 w-full max-w-xl px-1 sm:px-0"
       >
-        <div className="mb-8 text-center">
+        <div className="mb-4 text-center">
           <Link href="/" className="inline-block">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-b-second">
-              <svg className="h-6 w-6 text-y-first" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="2" y1="12" x2="22" y2="12"></line>
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-              </svg>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center overflow-hidden rounded-full">
+              <img
+                src="/logo/ShipGo2.png"
+                alt="ShipGo"
+                className="h-10 w-10 object-contain"
+              />
             </div>
           </Link>
           <h1 className="text-3xl font-bold text-w-first">Входим в аккаунт</h1>
@@ -213,7 +213,7 @@ export default function SignIn() {
                   />
                 </div>
                 <span
-                  className="shrink-0 self-center pb-2 text-center text-sm font-medium uppercase tracking-wide text-w-second sm:self-auto sm:pb-2.5"
+                  className="shrink-0 self-center py-1 text-center text-sm font-medium uppercase tracking-wide text-w-second sm:self-auto sm:pb-2.5"
                   aria-hidden
                 >
                   или
@@ -261,7 +261,6 @@ export default function SignIn() {
                   show={showCaptcha}
                   mountKey={captchaMountKey}
                   isFormReady={isFormReady}
-                  notReadyHint="Укажите email или телефон и пароль."
                   onLoad={turnstileHandlers.onLoad}
                   onVerify={turnstileHandlers.onVerify}
                   onExpire={turnstileHandlers.onExpire}
