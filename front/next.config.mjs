@@ -14,6 +14,8 @@ const nextConfig = {
   env: {
     TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? "",
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? "",
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL ?? "",
+    SITE_URL: process.env.SITE_URL ?? "",
   },
   allowedDevOrigins: [
     "localhost",

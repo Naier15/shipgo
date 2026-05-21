@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "./provider";
+import { getSiteUrl, rootPageMetadata, SITE_NAME } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,8 +15,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ship Go",
-  description: "Поиск услуг по обслуживанию кораблей",
+  metadataBase: new URL(getSiteUrl()),
+  applicationName: SITE_NAME,
+  ...rootPageMetadata,
+  icons: {
+    icon: "/logo/ShipGo2.png",
+    apple: "/logo/ShipGo2.png",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({
