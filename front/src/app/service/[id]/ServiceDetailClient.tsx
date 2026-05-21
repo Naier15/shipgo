@@ -1,11 +1,12 @@
 "use client";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCheck, CircleChevronLeft, Pencil, PencilOff, Save } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ServiceFullCard from "@/components/ServiceFullCard";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import type { Service } from "@/components/ServiceSection";
 import type { UserProfile } from "@/dto/document";
 import { apiJson } from "@/lib/apiClient";
@@ -41,6 +42,7 @@ export default function ServiceDetailClient() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const id = params.id as string;
   const isNewService = id === "0";
   const contentRef = useRef<HTMLDivElement>(null);
@@ -98,7 +100,26 @@ export default function ServiceDetailClient() {
     enabled: Boolean(Number(id)) && !isNewService,
   });
 
-  const { data: categories } = useCategories();
+  const { data: categories, refetch: refetchCategories } = useCategories();
+
+  const handlePullRefresh = useCallback(async () => {
+    const tasks: Promise<unknown>[] = [];
+    await queryClient.resetQueries({ queryKey: ["categories"] });
+    tasks.push(refetchCategories());
+    if (authUserId !== null) {
+      await queryClient.resetQueries({ queryKey: ["user-profile", authUserId] });
+      tasks.push(
+        queryClient.fetchQuery({
+          queryKey: ["user-profile", authUserId],
+        }),
+      );
+    }
+    if (!isNewService) {
+      await queryClient.resetQueries({ queryKey: ["service", id] });
+      tasks.push(refetch());
+    }
+    await Promise.all(tasks);
+  }, [authUserId, id, isNewService, queryClient, refetch, refetchCategories]);
 
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
@@ -207,9 +228,10 @@ export default function ServiceDetailClient() {
         onLogoClick={() => router.push("/")}
       />
       <div className="flex min-h-0 flex-1 overflow-x-hidden bg-b-second">
-        <div
-          ref={contentRef}
-          className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
+        <PullToRefresh
+          scrollRef={contentRef}
+          onRefresh={handlePullRefresh}
+          className="min-h-0 flex-1"
         >
           <div
             className={cn(
@@ -318,7 +340,7 @@ export default function ServiceDetailClient() {
               />
             ) : null}
           </div>
-        </div>
+        </PullToRefresh>
       </div>
     </div>
   );

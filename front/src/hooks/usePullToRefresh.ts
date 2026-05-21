@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
-const SHOW_ICON_AT_PX = 40;
-const REFRESH_AT_PX = 70;
-const MAX_PULL_PX = 90;
+const SHOW_ICON_AT_PX = 50;
+const REFRESH_AT_PX = 120;
+const MAX_PULL_PX = 120;
 const PULL_RESISTANCE = 0.5;
 const ACTIVATION_DELTA_PX = 6;
 const REFRESH_SPIN_DELAY_MS = 1000;

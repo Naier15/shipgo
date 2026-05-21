@@ -182,7 +182,7 @@ export default function SignUp() {
       <div className="fixed top-4 left-4 z-10">
         <Link href="/">
           <Button variant="ghost" size="sm" className="text-y-first hover:text-y-hover">
-            <CircleChevronLeft className="" />
+            <CircleChevronLeft />
             <span>Назад</span>
           </Button>
         </Link>

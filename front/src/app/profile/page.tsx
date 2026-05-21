@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { User, Package, Plus, LogOut, LockKeyhole, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiJson, toApiError } from "@/lib/apiClient";
@@ -12,6 +12,7 @@ import { decodeJwtPayload, logoutSession } from "@/lib/authTokens";
 import ServiceCard from "@/app/profile/ServiceCard";
 import { useArchiveServiceMutation, useChangePasswordMutation } from "@/hooks/useProfileMutations";
 import type { Service, UserProfile } from "@/dto/document";
+import { PullToRefresh } from "@/components/PullToRefresh";
 
 const ProfilePage = () => {
   const [ref, inView] = useInView({
@@ -19,6 +20,7 @@ const ProfilePage = () => {
     threshold: 0.1,
   });
   const router = useRouter();
+  const queryClient = useQueryClient();
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [authUserId, setAuthUserId] = useState<number | null>(null);
@@ -88,6 +90,7 @@ const ProfilePage = () => {
 
   const {
     data: profile,
+    refetch: refetchProfile,
   } = useQuery({
     queryKey: ["profile", authUserId],
     queryFn: async () => {
@@ -112,6 +115,7 @@ const ProfilePage = () => {
   const {
     data: services = [],
     isLoading: isServicesLoading,
+    refetch: refetchServices,
   } = useQuery({
     queryKey: ["services", "mine", authUserId],
     queryFn: async () => {
@@ -200,6 +204,13 @@ const ProfilePage = () => {
     }
   };
 
+  const handlePullRefresh = useCallback(async () => {
+    if (authUserId === null) return;
+    await queryClient.resetQueries({ queryKey: ["profile", authUserId] });
+    await queryClient.resetQueries({ queryKey: ["services", "mine", authUserId] });
+    await Promise.all([refetchProfile(), refetchServices()]);
+  }, [authUserId, queryClient, refetchProfile, refetchServices]);
+
   const handleArchiveService = async () => {
     if (!servicePendingDelete || archiveServiceMutation.isPending) {
       return;
@@ -238,9 +249,11 @@ const ProfilePage = () => {
         }}
       />
 
-      <div
-        ref={contentRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y [-webkit-overflow-scrolling:touch] bg-b-second"
+      <PullToRefresh
+        scrollRef={contentRef}
+        onRefresh={handlePullRefresh}
+        enabled={authUserId !== null && !isPasswordModalOpen && servicePendingDelete === null}
+        className="min-h-0 flex-1 bg-b-second"
       >
       <section className="px-6 pb-10 pt-6">
         <div className="container mx-auto max-w-6xl">
@@ -352,7 +365,7 @@ const ProfilePage = () => {
           </div>
         </div>
       </section>
-      </div>
+      </PullToRefresh>
       {isPasswordModalOpen ? (
         <div
           className="fixed inset-0 z-250 flex items-center justify-center bg-black/85 p-4"

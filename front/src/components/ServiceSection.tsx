@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, PanelLeftClose } from "lucide-react";
+import { PanelLeftClose } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import ServiceModal from "@/components/ServiceModal";
@@ -8,7 +8,7 @@ import ServiceCard from "@/components/ServiceCard";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { apiJson } from "@/lib/apiClient";
 import { Document } from "@/dto/document";
-import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { cn } from "@/lib/utils";
 
 export type Supplier = {
@@ -119,26 +119,6 @@ const ServiceSection = (
     await refetch();
   }, [queryClient, normalizedSearchQuery, selectedCategoryKey, refetch]);
 
-  const {
-    pullDistance,
-    showIcon,
-    iconSizePx,
-    iconOpacity,
-    isDragging,
-    isRefreshing,
-    refreshThreshold,
-  } = usePullToRefresh(props.scrollRef, {
-    onRefresh: handlePullRefresh,
-    enabled: !isModalOpen,
-  });
-
-  const pullTransition = isDragging ? "none" : "transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)";
-  const isReadyToRefresh =
-    isRefreshing || (pullDistance >= refreshThreshold && pullDistance > 0);
-  const iconTranslateY = isRefreshing
-    ? Math.max(0, refreshThreshold - iconSizePx)
-    : Math.max(0, pullDistance - iconSizePx);
-
   useEffect(() => {
     const node = loadMoreRef.current;
     const root = props.scrollRef.current;
@@ -160,50 +140,17 @@ const ServiceSection = (
 
   return (
     <section className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-t-xl border-t border-y-hover/80 bg-b-second">
-      <div
-        ref={props.scrollRef}
+      <PullToRefresh
+        scrollRef={props.scrollRef}
+        onRefresh={handlePullRefresh}
+        enabled={!isModalOpen}
         className={cn(
-          "relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]",
+          "min-h-0 flex-1",
           (props.isCategoriesOpen || props.isFiltersOpen) && "overflow-x-hidden",
-          isDragging && "overscroll-y-none",
         )}
       >
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 z-50 flex justify-center"
-          aria-hidden={!showIcon}
-        >
-          {showIcon ? (
-            <div
-              className="mt-2 flex justify-center"
-              style={{
-                transform: iconTranslateY > 0 ? `translateY(${iconTranslateY}px)` : undefined,
-                transition: isDragging || isRefreshing ? "none" : "transform 0.28s ease",
-              }}
-            >
-              <Loader2
-                className={cn(
-                  "shrink-0",
-                  isReadyToRefresh ? "text-y-first" : "text-w-second",
-                  isRefreshing && "animate-spin",
-                )}
-                style={{
-                  width: iconSizePx,
-                  height: iconSizePx,
-                  opacity: iconOpacity,
-                  transition: isDragging || isRefreshing ? "none" : "opacity 0.28s ease",
-                }}
-                aria-label={isRefreshing ? "Обновление" : "Потяните для обновления"}
-              />
-            </div>
-          ) : null}
-        </div>
-
-        <div
-          style={{
-            transform: pullDistance > 0 || isRefreshing ? `translate3d(0, ${pullDistance}px, 0)` : undefined,
-            transition: pullTransition,
-          }}
-        >
+        {({ isRefreshing }) => (
+        <>
         <div className="pointer-events-none sticky top-0 z-40 flex shrink-0 justify-between">
           <div className="pointer-events-auto">
             {props.isCategoriesOpen ? (
@@ -261,8 +208,9 @@ const ServiceSection = (
             {isFetchingNextPage && <div className="py-4 text-center">Loading...</div>}
           </div>
         )}
-        </div>
-      </div>
+        </>
+        )}
+      </PullToRefresh>
 
       <ServiceModal
         isOpen={isModalOpen}

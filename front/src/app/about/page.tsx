@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import AddDocumentModal from "@/components/AddDocumentModal";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { apiRequest, toApiError } from "@/lib/apiClient";
 import { FileImage, FilePlus2, FileText, Loader2, X } from "lucide-react";
 
@@ -25,6 +26,7 @@ function createClientId(): string {
 
 export default function AboutPage() {
   const router = useRouter();
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [message, setMessage] = useState("");
   const [attachments, setAttachments] = useState<QueuedAttachment[]>([]);
@@ -39,11 +41,18 @@ export default function AboutPage() {
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 10);
+    const element = scrollRef.current;
+    if (!element) return;
+
+    const onScroll = () => setIsScrolled(element.scrollTop > 10);
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    element.addEventListener("scroll", onScroll, { passive: true });
+    return () => element.removeEventListener("scroll", onScroll);
   }, []);
+
+  const handlePullRefresh = useCallback(async () => {
+    router.refresh();
+  }, [router]);
 
   useEffect(() => {
     const created: string[] = [];
@@ -123,7 +132,7 @@ export default function AboutPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
       {/* Обёртка: во flex-колонке внутренний sticky у header иногда не цепляется к viewport */}
       <div className="sticky top-0 z-60 shrink-0 w-full">
         <Navbar
@@ -140,7 +149,13 @@ export default function AboutPage() {
         />
       </div>
 
-      <main className="container mx-auto max-w-3xl flex-1 px-6 pb-16 pt-10">
+      <PullToRefresh
+        scrollRef={scrollRef}
+        onRefresh={handlePullRefresh}
+        enabled={!addModalOpen}
+        className="min-h-0 flex-1"
+      >
+      <main className="container mx-auto max-w-3xl px-6 pb-16 pt-10">
         <h1 className="text-center text-xl font-semibold leading-snug text-w-first md:text-2xl">
           Мы рады создавать для Вас свободный и прозрачный рынок услуг по обслуживанию
           судов
@@ -266,6 +281,7 @@ export default function AboutPage() {
           </div>
         </div>
       </main>
+      </PullToRefresh>
 
       <AddDocumentModal
         open={addModalOpen}
