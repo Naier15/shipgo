@@ -68,8 +68,11 @@ const ServiceDocumentsPanel = ({
 }: ServiceDocumentsPanelProps) => {
   const selectedSrc = getSource(selectedDoc);
   const selectedIsPdf = isPdf(selectedDoc);
-  const selectedPreviewAvailable = useStorageResourceAvailable(selectedSrc);
-  const showEnlargedPreview = Boolean(selectedSrc) && selectedPreviewAvailable === true;
+  const fetchedPreviewAvailable = useStorageResourceAvailable(selectedSrc);
+  const selectedPreviewAvailable =
+    selectedIsPdf && Boolean(selectedSrc) ? true : fetchedPreviewAvailable;
+  // Пока идёт проверка (null), блок превью не убираем — иначе схлопывается высота и страница прыгает вверх.
+  const showEnlargedPreview = Boolean(selectedSrc) && selectedPreviewAvailable !== false;
 
   useEffect(() => {
     if (fullscreenOpen && selectedPreviewAvailable === false) {
@@ -235,7 +238,7 @@ const ServiceDocumentsPanel = ({
           {selectedDoc?.title}
         </p>
       ) : null}
-      <div className="mt-2">
+      <div className="mt-2 [overflow-anchor:none]">
         {showEnlargedPreview ? (
           <button
             type="button"
@@ -250,6 +253,7 @@ const ServiceDocumentsPanel = ({
                 <iframe
                   src={selectedSrc}
                   title={selectedDoc?.title || "PDF документ"}
+                  tabIndex={-1}
                   className="h-112 w-full rounded-xl pointer-events-none"
                 />
               )
