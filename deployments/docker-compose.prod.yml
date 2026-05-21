@@ -55,6 +55,8 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-https://shipgo.ru,https://www.shipgo.ru}
+      AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-.shipgo.ru}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
     labels:
       - traefik.enable=true
       - traefik.http.routers.back.rule=Host(`api.shipgo.ru`)

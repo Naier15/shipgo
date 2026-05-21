@@ -55,6 +55,32 @@ def require_access_token_optional(
     return _parse_access_payload(credentials.credentials, config)
 
 
+def require_access_token_optional_including_expired(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Security(optional_bearer_scheme),
+) -> dict | None:
+    """Access-токен для /refresh: допускается истёкший, если подпись и type=access валидны."""
+    if credentials is None:
+        return None
+
+    config: Config = request.app.state.config
+    try:
+        payload = decode_token(
+            credentials.credentials,
+            config.JWT_SECRET,
+            config.JWT_ALGORITHM,
+            options={"verify_exp": False},
+        )
+    except ValueError:
+        return None
+
+    if payload.get("type") != "access":
+        return None
+    if payload.get("sub") is None:
+        return None
+    return payload
+
+
 def require_current_user_id(
     payload: dict = Depends(require_access_token),
 ) -> int:

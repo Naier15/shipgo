@@ -80,12 +80,15 @@ def decode_token(
     token: str,
     secret: str,
     algorithm: str,
+    *,
+    options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     try:
         return jwt.decode(
             token,
             secret,
             algorithms=[algorithm],
+            options=options,
         )
     except JWTError as e:
         raise ValueError("Invalid token") from e

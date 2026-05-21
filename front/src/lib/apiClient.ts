@@ -184,6 +184,10 @@ async function tryRefreshAccessToken(timeoutMs: number): Promise<string | null> 
 
     const headers = new Headers();
     headers.set(CSRF_HEADER_NAME, csrfToken);
+    const storedToken = getStoredAccessToken();
+    if (storedToken) {
+      headers.set("Authorization", `Bearer ${storedToken}`);
+    }
 
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);

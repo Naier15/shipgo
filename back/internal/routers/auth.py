@@ -21,7 +21,10 @@ from pkg.postgres import get_session
 from internal.dto.auth import CsrfR, SessionC, SessionR, SessionU, UserC
 from internal.usecases.auth import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
 from internal.core.errors import ApplicationError, ConflictError, UnauthorizedError, ValidationError
-from internal.middleware.auth import require_access_token, require_access_token_optional
+from internal.middleware.auth import (
+    require_access_token,
+    require_access_token_optional_including_expired,
+)
 from pkg.metrics import (
     record_auth_csrf_reject,
     record_auth_logout,
@@ -121,9 +124,18 @@ def _verify_csrf(request: Request, csrf_cookie: str | None, csrf_header: str | N
         )
 
 
+def _auth_cookie_params(request: Request) -> dict[str, str | int | bool | None]:
+    config = request.app.state.config
+    return {
+        "secure": _is_secure_request(request),
+        "samesite": config.auth_cookie_samesite,
+        "domain": config.auth_cookie_domain,
+    }
+
+
 def _set_auth_cookies(response: Response, request: Request, refresh_token: str) -> str:
     config = request.app.state.config
-    secure = _is_secure_request(request)
+    cookie_params = _auth_cookie_params(request)
     max_age = config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60
     csrf_token = secrets.token_urlsafe(48)
 
@@ -131,53 +143,48 @@ def _set_auth_cookies(response: Response, request: Request, refresh_token: str) 
         key=REFRESH_TOKEN_COOKIE_NAME,
         value=refresh_token,
         httponly=True,
-        secure=secure,
-        samesite="strict",
         max_age=max_age,
         path=AUTH_COOKIE_PATH,
+        **cookie_params,
     )
     response.set_cookie(
         key=CSRF_COOKIE_NAME,
         value=csrf_token,
         httponly=False,
-        secure=secure,
-        samesite="strict",
         max_age=max_age,
         path=CSRF_COOKIE_PATH,
+        **cookie_params,
     )
     return csrf_token
 
 
 def _set_csrf_cookie(response: Response, request: Request, csrf_token: str) -> None:
     config = request.app.state.config
-    secure = _is_secure_request(request)
+    cookie_params = _auth_cookie_params(request)
     max_age = config.JWT_REFRESH_TOKEN_EXPIRES_MIN * 60
     response.set_cookie(
         key=CSRF_COOKIE_NAME,
         value=csrf_token,
         httponly=False,
-        secure=secure,
-        samesite="strict",
         max_age=max_age,
         path=CSRF_COOKIE_PATH,
+        **cookie_params,
     )
 
 
 def _clear_auth_cookies(response: Response, request: Request) -> None:
-    secure = _is_secure_request(request)
+    cookie_params = _auth_cookie_params(request)
     response.delete_cookie(
         key=REFRESH_TOKEN_COOKIE_NAME,
         path=AUTH_COOKIE_PATH,
         httponly=True,
-        samesite="strict",
-        secure=secure,
+        **cookie_params,
     )
     response.delete_cookie(
         key=CSRF_COOKIE_NAME,
         path=CSRF_COOKIE_PATH,
         httponly=False,
-        samesite="strict",
-        secure=secure,
+        **cookie_params,
     )
 
 @router_v1.get("/check")
@@ -311,7 +318,7 @@ async def refresh_(
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
     csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
-    payload: dict | None = Depends(require_access_token_optional),
+    payload: dict | None = Depends(require_access_token_optional_including_expired),
 ) -> SessionR:
     session_data = None
     refresh_source = "none"

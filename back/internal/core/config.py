@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     MINIO_SECRET_KEY: str = "CHANGE_ME"
     MINIO_SECURE: bool = False
 
+    AUTH_COOKIE_DOMAIN: str = Field(
+        default="",
+        description="Optional cookie Domain (e.g. .shipgo.ru) for refresh/csrf on API host.",
+    )
+    AUTH_COOKIE_SAMESITE: str = Field(default="lax")
+
     CORS_ORIGINS: str = Field(
         default="http://localhost:3000,http://127.0.0.1:3000",
     )
@@ -85,6 +91,18 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [part.strip() for part in self.CORS_ORIGINS.split(",") if part.strip()]
+
+    @property
+    def auth_cookie_domain(self) -> str | None:
+        value = self.AUTH_COOKIE_DOMAIN.strip()
+        return value or None
+
+    @property
+    def auth_cookie_samesite(self) -> str:
+        value = self.AUTH_COOKIE_SAMESITE.strip().lower()
+        if value in {"lax", "strict", "none"}:
+            return value
+        return "lax"
 
     @property
     def DB_URL(self) -> str:
