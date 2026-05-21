@@ -2,44 +2,85 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
-const SHOW_ICON_AT_PX = 50;
-const REFRESH_AT_PX = 120;
-const MAX_PULL_PX = 180;
+const SHOW_ICON_AT_PX = 40;
+const REFRESH_AT_PX = 70;
+const MAX_PULL_PX = 90;
+const PULL_RESISTANCE = 0.5;
+const ACTIVATION_DELTA_PX = 6;
+const REFRESH_SPIN_DELAY_MS = 1000;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 type UsePullToRefreshOptions = {
   onRefresh: () => Promise<unknown>;
   enabled?: boolean;
 };
 
+function applyPullResistance(rawDistance: number): number {
+  if (rawDistance <= 0) return 0;
+  return Math.min(MAX_PULL_PX, rawDistance * PULL_RESISTANCE);
+}
+
 export function usePullToRefresh(
   scrollRef: RefObject<HTMLDivElement | null>,
   { onRefresh, enabled = true }: UsePullToRefreshOptions,
 ) {
   const [pullDistance, setPullDistance] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const touchStartY = useRef<number | null>(null);
-  const isDragging = useRef(false);
+  const isPullActive = useRef(false);
   const pullDistanceRef = useRef(0);
+  const isRefreshingRef = useRef(false);
+  const rafId = useRef<number | null>(null);
 
-  const resetPull = useCallback(() => {
-    pullDistanceRef.current = 0;
-    setPullDistance(0);
-    isDragging.current = false;
-    touchStartY.current = null;
+  const cancelRaf = useCallback(() => {
+    if (rafId.current !== null) {
+      cancelAnimationFrame(rafId.current);
+      rafId.current = null;
+    }
   }, []);
 
+  const commitPullDistance = useCallback((distance: number) => {
+    pullDistanceRef.current = distance;
+    cancelRaf();
+    rafId.current = requestAnimationFrame(() => {
+      setPullDistance(distance);
+      rafId.current = null;
+    });
+  }, [cancelRaf]);
+
+  const resetPull = useCallback(() => {
+    cancelRaf();
+    pullDistanceRef.current = 0;
+    setPullDistance(0);
+    setIsDragging(false);
+    isPullActive.current = false;
+    touchStartY.current = null;
+  }, [cancelRaf]);
+
   const triggerRefresh = useCallback(async () => {
-    if (isRefreshing) return;
+    if (isRefreshingRef.current) return;
+    isRefreshingRef.current = true;
     setIsRefreshing(true);
-    setPullDistance(REFRESH_AT_PX);
+    setIsDragging(false);
+    commitPullDistance(REFRESH_AT_PX);
     try {
+      await delay(REFRESH_SPIN_DELAY_MS);
       await onRefresh();
     } finally {
+      isRefreshingRef.current = false;
       setIsRefreshing(false);
       resetPull();
       scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
     }
-  }, [isRefreshing, onRefresh, resetPull, scrollRef]);
+  }, [commitPullDistance, onRefresh, resetPull, scrollRef]);
+
+  useEffect(() => {
+    isRefreshingRef.current = isRefreshing;
+  }, [isRefreshing]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -47,29 +88,37 @@ export function usePullToRefresh(
     if (!element) return;
 
     const handleTouchStart = (event: TouchEvent) => {
-      if (isRefreshing || element.scrollTop > 0) return;
+      if (isRefreshingRef.current || element.scrollTop > 0) return;
       touchStartY.current = event.touches[0]?.clientY ?? null;
-      isDragging.current = touchStartY.current !== null;
+      isPullActive.current = false;
     };
 
     const handleTouchMove = (event: TouchEvent) => {
-      if (!isDragging.current || touchStartY.current === null || isRefreshing) return;
+      if (touchStartY.current === null || isRefreshingRef.current) return;
+
       if (element.scrollTop > 0) {
-        resetPull();
+        if (isPullActive.current) resetPull();
         return;
       }
 
       const currentY = event.touches[0]?.clientY ?? touchStartY.current;
-      const distance = Math.max(0, Math.min(MAX_PULL_PX, currentY - touchStartY.current));
-      if (distance > 0) {
+      const rawDistance = currentY - touchStartY.current;
+
+      if (!isPullActive.current) {
+        if (rawDistance <= ACTIVATION_DELTA_PX) return;
+        isPullActive.current = true;
+        setIsDragging(true);
+      }
+
+      if (rawDistance > 0) {
         event.preventDefault();
       }
-      pullDistanceRef.current = distance;
-      setPullDistance(distance);
+
+      commitPullDistance(applyPullResistance(rawDistance));
     };
 
     const handleTouchEnd = () => {
-      if (!isDragging.current || isRefreshing) {
+      if (!isPullActive.current || isRefreshingRef.current) {
         resetPull();
         return;
       }
@@ -89,23 +138,29 @@ export function usePullToRefresh(
     element.addEventListener("touchcancel", handleTouchEnd);
 
     return () => {
+      cancelRaf();
       element.removeEventListener("touchstart", handleTouchStart);
       element.removeEventListener("touchmove", handleTouchMove);
       element.removeEventListener("touchend", handleTouchEnd);
       element.removeEventListener("touchcancel", handleTouchEnd);
     };
-  }, [enabled, isRefreshing, resetPull, scrollRef, triggerRefresh]);
+  }, [cancelRaf, commitPullDistance, enabled, resetPull, scrollRef, triggerRefresh]);
 
   const showIcon = pullDistance >= SHOW_ICON_AT_PX || isRefreshing;
   const iconProgress = isRefreshing
     ? 1
-    : Math.min(1, Math.max(0, (pullDistance - SHOW_ICON_AT_PX) / (MAX_PULL_PX - SHOW_ICON_AT_PX)));
-  const iconSizePx = 20 + iconProgress * 36;
+    : Math.min(1, Math.max(0, (pullDistance - SHOW_ICON_AT_PX) / (REFRESH_AT_PX - SHOW_ICON_AT_PX)));
+  const iconSizePx = 20 + iconProgress * 28;
+  const iconOpacity = isRefreshing
+    ? 1
+    : Math.min(1, Math.max(0, (pullDistance - SHOW_ICON_AT_PX + 10) / 30));
 
   return {
     pullDistance: isRefreshing ? REFRESH_AT_PX : pullDistance,
     showIcon,
     iconSizePx,
+    iconOpacity,
+    isDragging,
     isRefreshing,
     refreshThreshold: REFRESH_AT_PX,
   };
