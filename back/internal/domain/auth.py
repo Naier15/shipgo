@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -69,7 +70,12 @@ def create_refresh_token(
     extra: dict[str, Any] | None = None,
 ) -> str:
     expire_at = datetime.now(timezone.utc) + timedelta(minutes=expires_min)
-    payload: dict[str, Any] = {"sub": str(subject), "exp": expire_at, "type": "refresh"}
+    payload: dict[str, Any] = {
+        "sub": str(subject),
+        "exp": expire_at,
+        "type": "refresh",
+        "jti": secrets.token_urlsafe(16),
+    }
     if extra:
         payload.update(extra)
 

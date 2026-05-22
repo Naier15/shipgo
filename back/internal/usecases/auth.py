@@ -142,7 +142,7 @@ async def refresh_tokens(
         raise UnauthorizedError(str(e)) from e
 
     token_hash = hasher.hash_refresh_token(payload.refresh_token)
-    session_model = await sessions.get_by_refresh_token_hash(token_hash)
+    session_model = await sessions.get_by_refresh_token_hash_for_update(token_hash)
 
     if session_model is None:
         raise UnauthorizedError("Session not found")
@@ -161,12 +161,6 @@ async def refresh_tokens(
     if user is None:
         raise NotFoundError("User not found")
 
-    # Rotate refresh token: revoke old and issue new
-    await sessions.update(
-        session_model.id,
-        revoked=True,
-    )
-
     access_token = tokens.create_access_token(
         subject=user.id,
         email=user.email,
@@ -176,10 +170,11 @@ async def refresh_tokens(
     )
     expires_at = tokens.get_refresh_expire_at_ts()
 
-    await sessions.create(
-        user_id=user.id,
-        expire_at=expires_at,
+    await sessions.update(
+        session_model.id,
         refresh_token=hasher.hash_refresh_token(new_refresh_token),
+        expire_at=expires_at,
+        revoked=False,
     )
     await uow.commit()
 
@@ -205,12 +200,11 @@ async def refresh_tokens_by_user_id(
     if user is None:
         raise NotFoundError("User not found")
 
-    user_sessions = await sessions.get_by_user_id(user_id)
+    user_sessions = await sessions.get_active_by_user_id_for_update(user_id)
     active_sessions = [s for s in user_sessions if has_active_session(s, now_ts)]
     if not active_sessions:
         raise UnauthorizedError("No active session to refresh")
 
-    # Rotate all active sessions created before this refresh.
     for s in active_sessions:
         await sessions.update(s.id, revoked=True)
 

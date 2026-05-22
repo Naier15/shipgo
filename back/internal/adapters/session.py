@@ -20,3 +20,19 @@ class Session(BaseCRUD[SessionModel]):
             select(SessionModel).where(SessionModel.refresh_token == token_hash)
         )
         return result.scalar_one_or_none()
+
+    async def get_by_refresh_token_hash_for_update(self, token_hash: str) -> SessionModel | None:
+        result = await self.session.execute(
+            select(SessionModel)
+            .where(SessionModel.refresh_token == token_hash)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def get_active_by_user_id_for_update(self, user_id: int) -> list[SessionModel]:
+        result = await self.session.execute(
+            select(SessionModel)
+            .where(SessionModel.user_id == user_id)
+            .with_for_update()
+        )
+        return list(result.scalars().all())

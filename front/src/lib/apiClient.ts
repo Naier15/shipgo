@@ -179,43 +179,50 @@ async function tryRefreshAccessToken(timeoutMs: number): Promise<string | null> 
   }
 
   refreshInFlight = (async () => {
-    const csrfToken = await ensureCsrfToken(timeoutMs);
-    if (!csrfToken) return null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const csrfToken = await ensureCsrfToken(timeoutMs);
+      if (!csrfToken) return null;
 
-    const headers = new Headers();
-    headers.set(CSRF_HEADER_NAME, csrfToken);
-    const storedToken = getStoredAccessToken();
-    if (storedToken) {
-      headers.set("Authorization", `Bearer ${storedToken}`);
-    }
-
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(apiUrl("/v1/auth/refresh"), {
-        method: "POST",
-        credentials: "include",
-        headers,
-        signal: controller.signal,
-      });
-      if (!response.ok) return null;
-
-      const payload = (await response.json()) as {
-        access_token?: string;
-        csrf_token?: string;
-      };
-      if (!payload.access_token) return null;
-
-      storeAccessToken(payload.access_token);
-      if (payload.csrf_token) {
-        setCsrfTokenCache(payload.csrf_token);
+      const headers = new Headers();
+      headers.set(CSRF_HEADER_NAME, csrfToken);
+      const storedToken = getStoredAccessToken();
+      if (storedToken) {
+        headers.set("Authorization", `Bearer ${storedToken}`);
       }
-      return payload.access_token;
-    } catch {
-      return null;
-    } finally {
-      window.clearTimeout(timeoutId);
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(apiUrl("/v1/auth/refresh"), {
+          method: "POST",
+          credentials: "include",
+          headers,
+          signal: controller.signal,
+        });
+        if (response.status === 401 && attempt === 0) {
+          await new Promise((resolve) => window.setTimeout(resolve, 150));
+          continue;
+        }
+        if (!response.ok) return null;
+
+        const payload = (await response.json()) as {
+          access_token?: string;
+          csrf_token?: string;
+        };
+        if (!payload.access_token) return null;
+
+        storeAccessToken(payload.access_token);
+        if (payload.csrf_token) {
+          setCsrfTokenCache(payload.csrf_token);
+        }
+        return payload.access_token;
+      } catch {
+        return null;
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
     }
+    return null;
   })();
 
   try {
