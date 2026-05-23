@@ -133,21 +133,18 @@ export default function AboutPage() {
 
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
-      {/* Обёртка: во flex-колонке внутренний sticky у header иногда не цепляется к viewport */}
-      <div className="sticky top-0 z-60 shrink-0 w-full">
-        <Navbar
-          isScrolled={isScrolled}
-          onSearchSubmit={(query) => {
-            const normalized = query.trim();
-            if (normalized) {
-              router.push(`/?q=${encodeURIComponent(normalized)}`);
-              return;
-            }
-            router.push("/");
-          }}
-          onLogoClick={() => router.push("/")}
-        />
-      </div>
+      <Navbar
+        isScrolled={isScrolled}
+        onSearchSubmit={(query) => {
+          const normalized = query.trim();
+          if (normalized) {
+            router.push(`/?q=${encodeURIComponent(normalized)}`);
+            return;
+          }
+          router.push("/");
+        }}
+        onLogoClick={() => router.push("/")}
+      />
 
       <PullToRefresh
         scrollRef={scrollRef}

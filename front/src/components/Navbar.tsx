@@ -121,9 +121,12 @@ const Navbar = (props: NavbarProps) => {
 
 
   return (
-    <div>
+    <div className="sticky top-0 z-60 w-full shrink-0">
       <header
-        className={`sticky top-0 z-60 transition-all duration-300 bg-[#141414] border-b-2 border-y-hover rounded-b-xl ${props.isScrolled
+        className={`transition-all duration-300 bg-[#141414] ${isBurgerMenuOpen
+          ? "border-b border-y-hover/30"
+          : "border-b-2 border-y-hover rounded-b-xl"
+          } ${props.isScrolled
           ? "backdrop-blur-xs shadow-sm py-2"
           : "py-3"
           }`}
@@ -224,50 +227,50 @@ const Navbar = (props: NavbarProps) => {
             </button>
           </div>
         </div>
-
-        {/* Burger Menu — та же тёмная стилистика, что у шапки */}
-        <AnimatePresence>
-          {isBurgerMenuOpen ? (
-            <motion.div
-              key="burger-menu"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:hidden absolute left-0 right-0 top-full z-50 overflow-hidden rounded-b-xl border-b-2 border-y-hover bg-[#141414]/98 shadow-[0_16px_48px_-12px_rgba(0,0,0,0.75)] backdrop-blur-md"
-            >
-              <div className="container mx-auto flex flex-col gap-1 px-4 py-4">
-                <Link
-                  href="/about"
-                  className="rounded-xl px-4 py-3 text-center text-base font-medium text-w-first transition-colors hover:bg-b-second hover:text-y-hover active:bg-b-second/80"
-                >
-                  Помощь
-                </Link>
-                <div className="mx-1 my-2 h-px bg-y-hover/30" aria-hidden />
-                <div className="flex flex-col gap-2">
-                  {authSession === "signedIn" ? (
-                    <Link
-                      href="/profile"
-                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-y-hover/45 bg-b-second/90 py-3.5 text-w-first transition-colors hover:border-y-hover hover:bg-b-second hover:text-y-first"
-                    >
-                      <UserRoundCheck className="size-6 shrink-0 text-y-first" strokeWidth={2} />
-                      <span className="font-medium">Профиль</span>
-                    </Link>
-                  ) : authSession === "loading" ? (
-                    <div className="h-12 w-full animate-pulse rounded-xl bg-w-second/15" aria-hidden />
-                  ) : (
-                    <Link href="/sign-in" className="w-full">
-                      <Button className="h-12 w-full cursor-pointer rounded-xl bg-y-first text-base font-semibold text-b-first hover:bg-y-hover">
-                        Войти в аккаунт
-                      </Button>
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
       </header>
+
+      {/* Burger Menu — под navbar, в потоке документа */}
+      <AnimatePresence>
+        {isBurgerMenuOpen ? (
+          <motion.div
+            key="burger-menu"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:hidden overflow-hidden rounded-b-xl border-b-2 border-y-hover bg-[#141414]/98 shadow-[0_16px_48px_-12px_rgba(0,0,0,0.75)] backdrop-blur-md"
+          >
+            <div className="container mx-auto flex flex-col gap-1 px-4 py-4">
+              <Link
+                href="/about"
+                className="rounded-xl px-4 py-3 text-center text-base font-medium text-w-first transition-colors hover:bg-b-second hover:text-y-hover active:bg-b-second/80"
+              >
+                Помощь
+              </Link>
+              <div className="mx-1 my-2 h-px bg-y-hover/30" aria-hidden />
+              <div className="flex flex-col gap-2">
+                {authSession === "signedIn" ? (
+                  <Link
+                    href="/profile"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-y-hover/45 bg-b-second/90 py-3.5 text-w-first transition-colors hover:border-y-hover hover:bg-b-second hover:text-y-first"
+                  >
+                    <UserRoundCheck className="size-6 shrink-0 text-y-first" strokeWidth={2} />
+                    <span className="font-medium">Профиль</span>
+                  </Link>
+                ) : authSession === "loading" ? (
+                  <div className="h-12 w-full animate-pulse rounded-xl bg-w-second/15" aria-hidden />
+                ) : (
+                  <Link href="/sign-in" className="w-full">
+                    <Button className="h-12 w-full cursor-pointer rounded-xl bg-y-first text-base font-semibold text-b-first hover:bg-y-hover">
+                      Войти в аккаунт
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 };
