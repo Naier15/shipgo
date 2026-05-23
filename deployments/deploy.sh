@@ -83,11 +83,11 @@ if [[ "$RESTART" == "1" ]]; then
 fi
 
 if [[ -n "$APPS" ]]; then
-  echo "==> make build-d env=prod app=${APPS}"
-  make build-d env=prod app="$APPS"
+  echo "==> make build-no-cache env=prod app=${APPS}"
+  make build-no-cache env=prod app="$APPS"
 else
-  echo "==> make build-d env=prod (all services)"
-  make build-d env=prod
+  echo "==> make build-no-cache env=prod (all services)"
+  make build-no-cache env=prod
 fi
 
 echo "==> disk cleanup"

@@ -15,6 +15,8 @@ build:
 	$(DC) up --build $(app)
 build-d:
 	$(DC) up --build -d $(app)
+build-no-cache:
+	$(DC) up --build -d --force-recreate $(app)
 up:
 	$(DC) up $(app)
 start:
@@ -23,15 +25,6 @@ restart:
 	$(DC) restart $(app)
 stop:
 	$(DC) stop $(app)
-
-# Remote prod: switch branch, rebuild/restart, prune Docker cache
-.PHONY: r
-r:
-	@:
-
-ifeq ($(filter r,$(MAKECMDGOALS)),r)
-deploy_restart := 1
-endif
 
 b ?=
 app ?=
