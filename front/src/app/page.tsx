@@ -101,7 +101,11 @@ export default function Home() {
           isMobile={isMobile}
           onClose={() => setIsCategoriesOpen(false)}
           appliedCategoryIds={appliedCategoryIds}
-          onApply={(categoryIds) => setAppliedCategoryIds(categoryIds)}
+          onApply={(categoryIds) => {
+            setAppliedCategoryIds(
+              categoryIds === null || categoryIds.length === 0 ? null : categoryIds,
+            );
+          }}
         />
 
         {/* ОСНОВНОЙ КОНТЕНТ: скролл только внутри ServiceSection */}

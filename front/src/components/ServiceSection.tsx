@@ -55,7 +55,6 @@ const ServiceSection = (
     isMobile: boolean;
   }
 ) => {
-  const [cards, setCards] = useState<Service[]>([]);
   const [selectedFeature, setSelectedFeature] = useState<Service>();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -72,7 +71,7 @@ const ServiceSection = (
     ? "all"
     : props.appliedCategoryIds.join(",");
 
-  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useInfiniteQuery<Service[]>({
+  const { data, isPending, error, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useInfiniteQuery<Service[]>({
     queryKey: ["services", normalizedSearchQuery, selectedCategoryKey],
     queryFn: async ({ pageParam }) => {
       if (props.appliedCategoryIds !== null && props.appliedCategoryIds.length === 0) {
@@ -107,10 +106,7 @@ const ServiceSection = (
     },
   });
 
-  useEffect(() => {
-    if (!data) return;
-    setCards(data.pages.flat());
-  }, [data]);
+  const cards = data?.pages.flat() ?? [];
 
   const handlePullRefresh = useCallback(async () => {
     await queryClient.resetQueries({
@@ -175,16 +171,16 @@ const ServiceSection = (
           </div>
         </div>
 
-        {isLoading && !isRefreshing && (
+        {isPending && !isRefreshing && (
           <div className="py-8 text-center">Загружаем услуги...</div>
         )}
-        {error && (
+        {!isPending && error && (
           <div className="py-8 text-center">Произошла ошибка. Попробуйте позже</div>
         )}
-        {!isLoading && !error && cards.length === 0 && (
+        {!isPending && !error && cards.length === 0 && (
           <div className="py-8 text-center">По вашему запросу ничего не найдено</div>
         )}
-        {!isLoading && !error && cards.length > 0 && (
+        {!isPending && !error && cards.length > 0 && (
           <div className="container mx-auto px-10 lg:px-30">
             <div className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-3">
               {cards.map((card, index) => (

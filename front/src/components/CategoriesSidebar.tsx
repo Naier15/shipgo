@@ -13,7 +13,7 @@ const CategoriesSidebar = (
     isMobile: boolean;
     onClose: () => void;
     appliedCategoryIds?: number[] | null;
-    onApply?: (categoryIds: number[]) => void;
+    onApply?: (categoryIds: number[] | null) => void;
   }
 ) => {
   const sidebarWidth = props.isMobile ? "80vw" : 280;
@@ -45,8 +45,6 @@ const CategoriesSidebar = (
     const deltaX = touch.clientX - touchStartX.current;
     const deltaY = touch.clientY - touchStartY.current;
 
-    // Если движение больше по вертикали, прекращаем отслеживание,
-    // чтобы не мешать обычному вертикальному скроллу.
     if (Math.abs(deltaY) > Math.abs(deltaX)) {
       isTracking.current = false;
     }
@@ -60,7 +58,6 @@ const CategoriesSidebar = (
     const touch = event.changedTouches[0];
     const deltaX = touch.clientX - touchStartX.current;
 
-    // Свайп влево по открытому левому сайдбару закрывает его
     if (deltaX <= -SWIPE_THRESHOLD && props.onClose) {
       props.onClose();
     }
@@ -70,23 +67,41 @@ const CategoriesSidebar = (
     touchStartY.current = null;
   };
 
-  const { data, isLoading, error } = useCategories();
+  const { data } = useCategories();
   const categories: Category[] = data ?? [];
 
   useEffect(() => {
-    if (!categories.length)
+    if (!categories.length) {
       return;
+    }
 
-    const availableIds = categories.map((category) => category.id);
+    const availableIds = new Set(categories.map((category) => category.id));
     const appliedCategoryIds = props.appliedCategoryIds ?? null;
 
-    setSelectedCategoryIds((previousIds) => {
+    setSelectedCategoryIds(() => {
       if (appliedCategoryIds !== null) {
-        return appliedCategoryIds.filter((id) => availableIds.includes(id));
+        return appliedCategoryIds.filter((id) => availableIds.has(id));
       }
-      return availableIds;
+      return [];
     });
   }, [data, props.appliedCategoryIds]);
+
+  const handleApply = () => {
+    const allCategoryIds = categories.map((category) => category.id);
+    if (
+      selectedCategoryIds.length === 0
+      || selectedCategoryIds.length === allCategoryIds.length
+    ) {
+      props.onApply?.(null);
+      return;
+    }
+    props.onApply?.(selectedCategoryIds);
+  };
+
+  const handleReset = () => {
+    setSelectedCategoryIds([]);
+    props.onApply?.(null);
+  };
 
   const toggleCategory = (categoryId: number) => {
     setSelectedCategoryIds((previousIds) => {
@@ -94,17 +109,6 @@ const CategoriesSidebar = (
         return previousIds.filter((id) => id !== categoryId);
       }
       return [...previousIds, categoryId];
-    });
-  };
-
-  const toggleAllCategories = () => {
-    const allCategoryIds = categories.map((category) => category.id);
-
-    setSelectedCategoryIds((previousIds) => {
-      if (previousIds.length === 0) {
-        return allCategoryIds;
-      }
-      return [];
     });
   };
 
@@ -144,14 +148,14 @@ const CategoriesSidebar = (
               <Button
                 type="button"
                 className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
-                onClick={() => props.onApply?.(selectedCategoryIds)}
+                onClick={handleApply}
               >
                 Применить
               </Button>
               <Button
                 type="button"
                 className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
-                onClick={toggleAllCategories}
+                onClick={handleReset}
               >
                 Сбросить
               </Button>
@@ -164,4 +168,3 @@ const CategoriesSidebar = (
 };
 
 export default CategoriesSidebar;
-
