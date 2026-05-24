@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Menu, X, Search, UserRoundCheck } from "lucide-react";
+import { Menu, X, UserRoundCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Moto from "@/components/Moto";
 import { Button } from "@/ui/button";
@@ -19,7 +19,6 @@ interface NavbarProps {
 }
 
 const Navbar = (props: NavbarProps) => {
-  const [isMobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [isBurgerMenuOpen, setBurgerMenuOpen] = useState(false);
   const [searchInput, setSearchInput] = useState(props.searchQuery ?? "");
   const pathname = usePathname();
@@ -136,7 +135,7 @@ const Navbar = (props: NavbarProps) => {
           <button
             type="button"
             onClick={handleLogoClick}
-            className={`flex items-center justify-start text-left cursor-pointer gap-2 ml-2 ${isMobileSearchOpen && "hidden"}`}
+            className="flex items-center justify-start text-left cursor-pointer gap-2 ml-2"
           >
             <Logo />
             <div className="text-md text-left">
@@ -154,8 +153,8 @@ const Navbar = (props: NavbarProps) => {
             </div>
           </button>
 
-          {/* Центр — поиск и кнопка фильтр (только для больших экранов) */}
-          <div className={`flex items-center flex-1 justify-end gap-2 ${isMobileSearchOpen ? "ml-4" : "hidden lg:flex"}`}>
+          {/* Центр — поиск (только для больших экранов) */}
+          <div className="hidden lg:flex items-center flex-1 justify-end gap-2">
             <div className="relative w-full max-w-90">
               <input
                 type="text"
@@ -213,14 +212,10 @@ const Navbar = (props: NavbarProps) => {
           {/* Мобильное меню (мобилки и планшеты) */}
           <div className="flex mx-2 lg:hidden">
             <button
+              type="button"
               className="text-y-first p-2"
-              onClick={() => setMobileSearchOpen(!isMobileSearchOpen)}
-            >
-              {isMobileSearchOpen ? <X size={24} /> : <Search size={24} />}
-            </button>
-
-            <button
-              className="text-y-first p-2"
+              aria-label={isBurgerMenuOpen ? "Закрыть меню" : "Открыть меню"}
+              aria-expanded={isBurgerMenuOpen}
               onClick={() => setBurgerMenuOpen(!isBurgerMenuOpen)}
             >
               {isBurgerMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -240,14 +235,40 @@ const Navbar = (props: NavbarProps) => {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="lg:hidden overflow-hidden rounded-b-xl border-b-2 border-y-hover bg-[#141414]/98 shadow-[0_16px_48px_-12px_rgba(0,0,0,0.75)] backdrop-blur-md"
           >
-            <div className="container mx-auto flex flex-col gap-1 px-4 py-4">
+            <div className="container mx-auto flex flex-col gap-1 px-6 py-4">
+              <div className="relative w-full">
+                <input
+                  type="text"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  placeholder="Поискать интересное"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleSearchSubmit();
+                    }
+                  }}
+                  className="w-full pl-3 pr-6 py-2 rounded-md text-center border border-gray-300 bg-w-first text-gray-800 focus:outline-none focus:ring-1 focus:ring-y-hover"
+                />
+                {searchInput ? (
+                  <button
+                    type="button"
+                    aria-label="Очистить поиск"
+                    onClick={handleClearSearch}
+                    className="absolute bg-w-first right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
+                  >
+                    <X size={16} />
+                  </button>
+                ) : null}
+              </div>
               <Link
                 href="/about"
                 className="rounded-xl px-4 py-3 text-center text-base font-medium text-w-first transition-colors hover:bg-b-second hover:text-y-hover active:bg-b-second/80"
               >
                 Помощь
               </Link>
-              <div className="mx-1 my-2 h-px bg-y-hover/30" aria-hidden />
               <div className="flex flex-col gap-2">
                 {authSession === "signedIn" ? (
                   <Link
