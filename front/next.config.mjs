@@ -1,6 +1,9 @@
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
+import { withSentryConfig } from "@sentry/nextjs";
+
+const { loadEnvConfig } = nextEnv;
 
 // Всегда configs/ рядом с корнем репозитория (на уровень выше front/), не от cwd —
 // иначе при `cd front && bun dev` путь был бы front/configs и .env не подхватился бы.
@@ -15,6 +18,9 @@ const nextConfig = {
     TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? "",
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? "",
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL ?? "",
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN ?? "",
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT:
+      process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "",
     SITE_URL: process.env.SITE_URL ?? "",
   },
   allowedDevOrigins: [
@@ -26,4 +32,10 @@ const nextConfig = {
   turbopack: {},
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+});

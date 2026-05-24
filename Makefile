@@ -16,6 +16,7 @@ build:
 build-d:
 	$(DC) up --build -d $(app)
 build-no-cache:
+	docker builder prune -af
 	$(DC) up --build -d --force-recreate $(app)
 up:
 	$(DC) up $(app)
