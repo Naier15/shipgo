@@ -77,7 +77,10 @@ services:
         NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-production}
         SENTRY_ORG: ${SENTRY_ORG:-}
         SENTRY_PROJECT: ${SENTRY_PROJECT:-}
-        SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
+      secrets:
+        - sentry_auth_token
+    secrets:
+      - sentry_auth_token
     labels:
       - traefik.enable=true
       - traefik.http.routers.front.rule=Host(`shipgo.ru`) || Host(`www.shipgo.ru`)
@@ -112,3 +115,7 @@ services:
       - traefik.http.routers.minio.tls=true
       - traefik.http.routers.minio.tls.certresolver=letsencrypt
       - traefik.http.services.minio.loadbalancer.server.port=9001
+
+secrets:
+  sentry_auth_token:
+    environment: SENTRY_AUTH_TOKEN
