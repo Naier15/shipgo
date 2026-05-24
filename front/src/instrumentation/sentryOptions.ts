@@ -1,6 +1,7 @@
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
-export const isSentryEnabled = Boolean(dsn);
+export const isSentryEnabled =
+  process.env.SENTRY_ENABLED === "true" && Boolean(dsn);
 
 export function getBaseSentryOptions() {
   const isProduction = process.env.NODE_ENV === "production";
