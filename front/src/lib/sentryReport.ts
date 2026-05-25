@@ -107,18 +107,3 @@ export function reportApiError(
     Sentry.captureException(error);
   });
 }
-
-export type ClientErrorWithTags = Error & {
-  sentryTags?: Record<string, string>;
-};
-
-export function createClientError(
-  message: string,
-  tags?: Record<string, string>,
-): ClientErrorWithTags {
-  const error = new Error(message) as ClientErrorWithTags;
-  if (tags) {
-    error.sentryTags = tags;
-  }
-  return error;
-}
