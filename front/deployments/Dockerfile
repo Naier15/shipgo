@@ -19,6 +19,7 @@ ARG NEXT_PUBLIC_API_URL=https://api.shipgo.ru
 ARG NEXT_PUBLIC_SITE_URL=https://shipgo.ru
 ARG NEXT_PUBLIC_SENTRY_DSN
 ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
+ARG SENTRY_ENABLED=false
 ARG SENTRY_ORG
 ARG SENTRY_PROJECT
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -28,6 +29,7 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
     export NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL" && \
     export NEXT_PUBLIC_SENTRY_DSN="$NEXT_PUBLIC_SENTRY_DSN" && \
     export NEXT_PUBLIC_SENTRY_ENVIRONMENT="$NEXT_PUBLIC_SENTRY_ENVIRONMENT" && \
+    export SENTRY_ENABLED="$SENTRY_ENABLED" && \
     export SENTRY_ORG="$SENTRY_ORG" && \
     export SENTRY_PROJECT="$SENTRY_PROJECT" && \
     if [ -f /run/secrets/sentry_auth_token ]; then \

@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { User, Package, Plus, LogOut, LockKeyhole, X, Bug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiJson, toApiError } from "@/lib/apiClient";
+import * as Sentry from "@sentry/nextjs";
 import { decodeJwtPayload, logoutSession } from "@/lib/authTokens";
 import ServiceCard from "@/app/profile/ServiceCard";
 import { useArchiveServiceMutation, useChangePasswordMutation } from "@/hooks/useProfileMutations";
@@ -291,7 +292,9 @@ const ProfilePage = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      throw new Error("Тестовая ошибка из личного кабинета");
+                      const error = new Error("Тестовая ошибка из личного кабинета");
+                      Sentry.captureException(error);
+                      throw error;
                     }}
                     className="w-full text-left mt-3 text-w-second flex flex-row items-center cursor-pointer hover:underline"
                   >

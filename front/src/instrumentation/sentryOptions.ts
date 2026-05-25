@@ -1,4 +1,4 @@
-const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() || undefined;
 
 export const isSentryEnabled =
   process.env.SENTRY_ENABLED === "true" && Boolean(dsn);

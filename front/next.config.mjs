@@ -21,6 +21,7 @@ const nextConfig = {
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN ?? "",
     NEXT_PUBLIC_SENTRY_ENVIRONMENT:
       process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "",
+    SENTRY_ENABLED: process.env.SENTRY_ENABLED ?? "false",
     SITE_URL: process.env.SITE_URL ?? "",
   },
   allowedDevOrigins: [
