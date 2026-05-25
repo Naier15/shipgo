@@ -5,7 +5,7 @@ import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { User, Package, Plus, LogOut, LockKeyhole, X } from "lucide-react";
+import { User, Package, Plus, LogOut, LockKeyhole, X, Bug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiJson, toApiError } from "@/lib/apiClient";
 import { decodeJwtPayload, logoutSession } from "@/lib/authTokens";
@@ -291,10 +291,20 @@ const ProfilePage = () => {
                   <button
                     type="button"
                     onClick={() => {
+                      throw new Error("Тестовая ошибка из личного кабинета");
+                    }}
+                    className="w-full text-left mt-3 text-w-second flex flex-row items-center cursor-pointer hover:underline"
+                  >
+                    <Bug className="w-4 h-4 mr-2 shrink-0" />
+                    Вызвать ошибку
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       resetPasswordForm();
                       setIsPasswordModalOpen(true);
                     }}
-                    className="w-full text-left mt-3 text-orange-300 flex flex-row items-center cursor-pointer hover:underline"
+                    className="w-full text-left mt-1 text-orange-300 flex flex-row items-center cursor-pointer hover:underline"
                   >
                     <LockKeyhole className="w-4 h-4 mr-2 shrink-0" />
                     Сменить пароль

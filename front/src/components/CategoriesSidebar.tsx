@@ -147,14 +147,14 @@ const CategoriesSidebar = (
             <div className="mt-4 flex items-center gap-2">
               <Button
                 type="button"
-                className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
+                className="flex-1 cursor-pointer text-b-first border border-b-first hover:bg-y-hover"
                 onClick={handleApply}
               >
                 Применить
               </Button>
               <Button
                 type="button"
-                className="flex-1 cursor-pointer text-b-first border border-b-first/40 hover:bg-y-first"
+                className="flex-1 cursor-pointer text-b-first border border-b-first hover:bg-y-hover"
                 onClick={handleReset}
               >
                 Сбросить
