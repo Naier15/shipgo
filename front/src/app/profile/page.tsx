@@ -8,8 +8,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { User, Package, Plus, LogOut, LockKeyhole, X, Bug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiJson, toApiError } from "@/lib/apiClient";
-import * as Sentry from "@sentry/nextjs";
+import { createClientError } from "@/lib/sentryReport";
 import { decodeJwtPayload, logoutSession } from "@/lib/authTokens";
+import { useClientErrorTrigger } from "@/hooks/useClientErrorTrigger";
 import ServiceCard from "@/app/profile/ServiceCard";
 import { useArchiveServiceMutation, useChangePasswordMutation } from "@/hooks/useProfileMutations";
 import type { Service, UserProfile } from "@/dto/document";
@@ -34,6 +35,7 @@ const ProfilePage = () => {
   const [servicePendingDelete, setServicePendingDelete] = useState<Service | null>(null);
   const changePasswordMutation = useChangePasswordMutation();
   const archiveServiceMutation = useArchiveServiceMutation();
+  const triggerClientError = useClientErrorTrigger();
 
   useEffect(() => {
     const element = contentRef.current;
@@ -292,9 +294,11 @@ const ProfilePage = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      const error = new Error("Тестовая ошибка из личного кабинета");
-                      Sentry.captureException(error);
-                      throw error;
+                      triggerClientError(
+                        createClientError("Тестовая ошибка из личного кабинета", {
+                          source: "manual_test",
+                        }),
+                      );
                     }}
                     className="w-full text-left mt-3 text-w-second flex flex-row items-center cursor-pointer hover:underline"
                   >

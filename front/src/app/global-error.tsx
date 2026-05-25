@@ -12,7 +12,19 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    Sentry.withScope((scope) => {
+      scope.setTag("error_boundary", "global");
+      const tags = (error as Error & { sentryTags?: Record<string, string> }).sentryTags;
+      if (tags) {
+        for (const [key, value] of Object.entries(tags)) {
+          scope.setTag(key, value);
+        }
+      }
+      if (error.digest) {
+        scope.setExtra("next_digest", error.digest);
+      }
+      Sentry.captureException(error);
+    });
   }, [error]);
 
   return (

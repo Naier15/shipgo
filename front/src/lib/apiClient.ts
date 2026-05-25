@@ -2,6 +2,7 @@
 
 import { apiUrl } from "@/lib/api";
 import { isAccessTokenValid } from "@/lib/jwtPayload";
+import { reportApiError } from "@/lib/sentryReport";
 
 const DEFAULT_TIMEOUT_MS = 15000;
 const CSRF_COOKIE_NAME = "csrf_token";
@@ -325,7 +326,12 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
 
         if (!retriedResponse.ok) {
           const { detail, payload } = await parseErrorPayload(retriedResponse);
-          throw new ApiError(detail, retriedResponse.status, detail, payload);
+          const apiError = new ApiError(detail, retriedResponse.status, detail, payload);
+          reportApiError(apiError, {
+            method,
+            path,
+          });
+          throw apiError;
         }
         return retriedResponse;
       }
@@ -333,7 +339,12 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
 
     if (!response.ok) {
       const { detail, payload } = await parseErrorPayload(response);
-      throw new ApiError(detail, response.status, detail, payload);
+      const apiError = new ApiError(detail, response.status, detail, payload);
+      reportApiError(apiError, {
+        method,
+        path,
+      });
+      throw apiError;
     }
 
     return response;

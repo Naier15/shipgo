@@ -1,4 +1,5 @@
 import path from "path";
+import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import nextEnv from "@next/env";
 import { withSentryConfig } from "@sentry/nextjs";
@@ -9,6 +10,11 @@ const { loadEnvConfig } = nextEnv;
 // иначе при `cd front && bun dev` путь был бы front/configs и .env не подхватился бы.
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadEnvConfig(path.join(__dirname, "..", "configs"));
+
+const packageJson = JSON.parse(
+  readFileSync(path.join(__dirname, "package.json"), "utf8"),
+);
+const appRelease = `${packageJson.name}@${packageJson.version}`;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -40,7 +46,10 @@ export default sentryEnabled
       org: process.env.SENTRY_ORG,
       project: process.env.SENTRY_PROJECT,
       authToken: process.env.SENTRY_AUTH_TOKEN,
+      release: { name: appRelease },
       silent: !process.env.CI,
       widenClientFileUpload: true,
+      hideSourceMaps: true,
+      disableLogger: true,
     })
   : nextConfig;

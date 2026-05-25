@@ -80,8 +80,6 @@ services:
         SENTRY_PROJECT: ${SENTRY_PROJECT:-}
       secrets:
         - sentry_auth_token
-    secrets:
-      - sentry_auth_token
     labels:
       - traefik.enable=true
       - traefik.http.routers.front.rule=Host(`shipgo.ru`) || Host(`www.shipgo.ru`)
