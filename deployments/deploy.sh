@@ -3,14 +3,23 @@
 # Локально:
 #   make deploy b=<branch> [app=<service>]              # build-d (с кэшем)
 #   make deploy clean b=<branch> [app=<service>]        # build-no-cache
+#   Несколько сервисов: app=front,back  (не app=front back — back станет целью make)
 set -euo pipefail
 
+normalize_apps() {
+  local value="${1//,/ }"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  printf '%s' "$value"
+}
+
 BRANCH="${1:-}"
-APPS="${2:-}"
+APPS="$(normalize_apps "${2:-}")"
 NO_CACHE="${3:-}"
 if [[ -z "$BRANCH" ]]; then
   echo "Usage: make deploy b=<branch> [app=<service>]" >&2
   echo "       make deploy clean b=<branch> [app=<service>]  # rebuild without cache" >&2
+  echo "       Multiple services: app=front,back" >&2
   exit 1
 fi
 
@@ -68,7 +77,7 @@ git pull --ff-only origin "${BRANCH}"
 
 if [[ -n "$APPS" ]]; then
   echo "==> make ${BUILD_TARGET} env=prod app=${APPS}"
-  make "${BUILD_TARGET}" env=prod app="$APPS"
+  make "${BUILD_TARGET}" env=prod "app=${APPS}"
 else
   echo "==> make ${BUILD_TARGET} env=prod (all services)"
   make "${BUILD_TARGET}" env=prod
