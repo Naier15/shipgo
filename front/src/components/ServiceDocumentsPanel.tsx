@@ -109,11 +109,6 @@ const ServiceDocumentsPanel = ({
               </button>
             </li>
           )}
-          {isEdited && visibleDocuments.length === 0 && createdDocumentChanges.length === 0 ? (
-            <li>
-              <Viewer document={selectedDoc} isFullscreen={true} />
-            </li>
-          ) : null}
           {visibleDocuments.map((doc) => {
             const src = getSource(doc);
             const isActive = selectedDoc?.id === doc.id;

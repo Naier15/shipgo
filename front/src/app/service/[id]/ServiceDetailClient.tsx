@@ -8,7 +8,7 @@ import Navbar from "@/components/Navbar";
 import ServiceFullCard from "@/components/ServiceFullCard";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import type { Service } from "@/components/ServiceSection";
-import type { UserProfile } from "@/dto/document";
+import type { Supplier, UserProfile } from "@/dto/document";
 import { apiJson } from "@/lib/apiClient";
 import { decodeJwtPayload } from "@/lib/authTokens";
 import { useCategories } from "@/hooks/useCategories";
@@ -102,6 +102,16 @@ export default function ServiceDetailClient() {
 
   const { data: categories, refetch: refetchCategories } = useCategories();
 
+  const { data: mySupplier } = useQuery({
+    queryKey: ["suppliers", "me", authUserId],
+    queryFn: () =>
+      apiJson<Supplier>("/v1/suppliers/me", {
+        accessToken: localStorage.getItem("access_token") ?? undefined,
+      }),
+    enabled: isNewService && authUserId !== null,
+    retry: 1,
+  });
+
   const handlePullRefresh = useCallback(async () => {
     const tasks: Promise<unknown>[] = [];
     await queryClient.resetQueries({ queryKey: ["categories"] });
@@ -111,6 +121,14 @@ export default function ServiceDetailClient() {
       tasks.push(
         queryClient.fetchQuery({
           queryKey: ["user-profile", authUserId],
+        }),
+      );
+    }
+    if (isNewService && authUserId !== null) {
+      await queryClient.resetQueries({ queryKey: ["suppliers", "me", authUserId] });
+      tasks.push(
+        queryClient.fetchQuery({
+          queryKey: ["suppliers", "me", authUserId],
         }),
       );
     }
@@ -218,6 +236,7 @@ export default function ServiceDetailClient() {
     ? {
       ...NEW_SERVICE_PLACEHOLDER,
       category: categories?.[0] ?? NEW_SERVICE_PLACEHOLDER.category,
+      supplier: mySupplier ?? NEW_SERVICE_PLACEHOLDER.supplier,
     }
     : data;
 

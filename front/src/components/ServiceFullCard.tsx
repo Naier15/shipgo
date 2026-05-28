@@ -363,7 +363,6 @@ const ServiceFullCard = (
           setCategory(option);
           setCategoryModalOpen(false);
         }}
-        onClose={() => setCategoryModalOpen(false)}
       />
       <EditDocumentModal
         open={editDocumentModalOpen}

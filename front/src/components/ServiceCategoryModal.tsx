@@ -1,6 +1,5 @@
 "use client";
 
-import { X } from "lucide-react";
 import type { CategoryOption } from "@/hooks/useCategories";
 
 type ServiceCategoryModalProps = {
@@ -9,7 +8,6 @@ type ServiceCategoryModalProps = {
   categories: CategoryOption[];
   isLoading: boolean;
   onSelect: (option: CategoryOption) => void;
-  onClose: () => void;
 };
 
 const ServiceCategoryModal = ({
@@ -18,7 +16,6 @@ const ServiceCategoryModal = ({
   categories,
   isLoading,
   onSelect,
-  onClose,
 }: ServiceCategoryModalProps) => {
   if (!open) return null;
 
@@ -28,21 +25,8 @@ const ServiceCategoryModal = ({
       role="dialog"
       aria-modal="true"
       aria-label="Выбор категории услуги"
-      onClick={onClose}
     >
-      <div
-        className="relative w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-3 top-3 rounded-full p-1 text-w-second transition-colors hover:bg-b-second hover:text-w-first"
-          aria-label="Закрыть окно выбора категории"
-        >
-          <X className="size-5" />
-        </button>
-
+      <div className="w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl">
         <h3 className="mb-5 text-center text-xl font-semibold text-w-first">Выберите категорию</h3>
 
         {isLoading ? (
