@@ -30,7 +30,6 @@ stop:
 b ?=
 app ?=
 clean ?=
-comma := ,
 .PHONY: deploy clean
 
 # Optional flag goal: make deploy clean b=<branch>
@@ -39,7 +38,7 @@ clean:
 
 deploy:
 	@test -n "$(b)" || (echo "Usage: make deploy b=<branch> [app=<service>]" >&2; echo "       make deploy clean b=<branch> [app=<service>]  # rebuild without cache" >&2; echo "       Multiple services: app=front,back" >&2; exit 1)
-	@bash deployments/deploy.sh "$(b)" "$(subst $(comma), ,$(app))" "$(if $(or $(filter clean,$(MAKECMDGOALS)),$(clean)),1,)"
+	@bash deployments/deploy.sh "$(b)" "$(app)" "$(if $(or $(filter clean,$(MAKECMDGOALS)),$(clean)),1,)"
 
 # Migrations
 migrate:

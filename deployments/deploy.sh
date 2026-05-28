@@ -3,18 +3,25 @@
 # Локально:
 #   make deploy b=<branch> [app=<service>]              # build-d (с кэшем)
 #   make deploy clean b=<branch> [app=<service>]        # build-no-cache
-#   Несколько сервисов: app=front,back  (не app=front back — back станет целью make)
+#   Несколько сервисов: app=front,back
 set -euo pipefail
 
-normalize_apps() {
+# Нормализует front,back / front / "front back" -> front,back (без пробелов для ssh).
+normalize_apps_csv() {
   local value="${1//,/ }"
   value="${value#"${value%%[![:space:]]*}"}"
   value="${value%"${value##*[![:space:]]}"}"
+  value="${value// /,}"
+  printf '%s' "$value"
+}
+
+apps_display() {
+  local value="${1//,/ }"
   printf '%s' "$value"
 }
 
 BRANCH="${1:-}"
-APPS="$(normalize_apps "${2:-}")"
+APPS_CSV="$(normalize_apps_csv "${2:-}")"
 NO_CACHE="${3:-}"
 if [[ -z "$BRANCH" ]]; then
   echo "Usage: make deploy b=<branch> [app=<service>]" >&2
@@ -38,18 +45,18 @@ if [[ -n "$NO_CACHE" && "$NO_CACHE" != "0" ]]; then
   BUILD_TARGET="build-no-cache"
 fi
 
-if [[ -n "$APPS" ]]; then
-  echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), services: ${APPS} (${BUILD_TARGET})"
+if [[ -n "$APPS_CSV" ]]; then
+  echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), services: $(apps_display "$APPS_CSV") (${BUILD_TARGET})"
 else
   echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), all services (${BUILD_TARGET})"
 fi
 
-ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new "$SSH_HOST" bash -s -- "$BRANCH" "$REMOTE_DIR" "$APPS" "$BUILD_TARGET" <<'REMOTE'
+ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new "$SSH_HOST" bash -s -- "$BRANCH" "$REMOTE_DIR" "$APPS_CSV" "$BUILD_TARGET" <<'REMOTE'
 set -euo pipefail
 
 BRANCH="$1"
 REMOTE_DIR="$2"
-APPS="${3:-}"
+APPS_CSV="${3:-}"
 BUILD_TARGET="${4:-build-d}"
 
 cd "$REMOTE_DIR"
@@ -75,9 +82,10 @@ fi
 echo "==> git pull"
 git pull --ff-only origin "${BRANCH}"
 
-if [[ -n "$APPS" ]]; then
-  echo "==> make ${BUILD_TARGET} env=prod app=${APPS}"
-  make "${BUILD_TARGET}" env=prod "app=${APPS}"
+if [[ -n "$APPS_CSV" ]]; then
+  export app="${APPS_CSV//,/ }"
+  echo "==> make ${BUILD_TARGET} env=prod (services: ${app})"
+  make "${BUILD_TARGET}" env=prod
 else
   echo "==> make ${BUILD_TARGET} env=prod (all services)"
   make "${BUILD_TARGET}" env=prod
