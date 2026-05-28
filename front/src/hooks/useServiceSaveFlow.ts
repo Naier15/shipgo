@@ -45,12 +45,19 @@ export function useServiceSaveFlow({
   const queryClient = useQueryClient();
   const [isCreatingService, setIsCreatingService] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [saveNotice, setSaveNotice] = useState("");
 
   useEffect(() => {
     if (!createError) return;
     const timeoutId = window.setTimeout(() => setCreateError(""), 6000);
     return () => window.clearTimeout(timeoutId);
   }, [createError]);
+
+  useEffect(() => {
+    if (!saveNotice) return;
+    const timeoutId = window.setTimeout(() => setSaveNotice(""), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [saveNotice]);
 
   const saveMutation = useMutation<SaveMutationResult, Error, SaveChangesArgs>({
     retry: 1,
@@ -90,7 +97,7 @@ export function useServiceSaveFlow({
           method: "POST",
           accessToken,
           body: {
-            title: title.trim() || "Новая услуга",
+            title: title.trim(),
             description,
             category_id: categoryId,
           },
@@ -141,6 +148,11 @@ export function useServiceSaveFlow({
   const saveChanges = useCallback(async (args: SaveChangesArgs) => {
     if (!args.isEdited || saveMutation.isPending) return;
     setCreateError("");
+    setSaveNotice("");
+    if (args.isNewService && !args.title.trim()) {
+      setSaveNotice("Укажите название услуги");
+      return;
+    }
     setIsCreatingService(args.isNewService);
     try {
       await saveMutation.mutateAsync(args);
@@ -153,6 +165,7 @@ export function useServiceSaveFlow({
     isPersisting: saveMutation.isPending,
     isCreatingService,
     createError,
+    saveNotice,
     saveError: saveMutation.error ? toApiError(saveMutation.error).detail : "",
     isSuccess: saveMutation.isSuccess,
     saveChanges,

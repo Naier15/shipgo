@@ -99,6 +99,7 @@ const ServiceFullCard = (
     isPersisting,
     isCreatingService,
     createError,
+    saveNotice,
     saveChanges,
   } = useServiceSaveFlow({
     onCompleteSave: (result) => {
@@ -393,6 +394,13 @@ const ServiceFullCard = (
         }}
         saveDisabled={!newDocumentFile}
       />
+      {saveNotice ? (
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-250 flex justify-center px-4">
+          <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first/95 px-6 py-4 shadow-xl backdrop-blur-sm">
+            <p className="text-center text-lg font-semibold text-red-400">{saveNotice}</p>
+          </div>
+        </div>
+      ) : null}
       {(isCreatingService || createError) ? (
         <div className="pointer-events-none fixed inset-x-0 top-20 z-250 flex justify-center px-4">
           <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first/95 p-6 shadow-xl backdrop-blur-sm">
