@@ -1,3 +1,5 @@
+import type { Supplier } from "@/dto/document";
+
 export const SUPPLIER_FIELD_DESCRIPTORS = [
   { key: "title", label: "Название" },
   { key: "inn", label: "ИНН" },
@@ -15,6 +17,23 @@ export const SUPPLIER_FIELD_DESCRIPTORS = [
 
 export type SupplierFieldKey = (typeof SUPPLIER_FIELD_DESCRIPTORS)[number]["key"];
 export type SupplierFieldValues = Record<SupplierFieldKey, string>;
+
+export function buildSupplierFieldValues(source: Supplier): SupplierFieldValues {
+  return {
+    title: String(source.title ?? ""),
+    inn: source.inn && String(source.inn) !== "0" ? String(source.inn) : "",
+    kpp: String(source.kpp ?? ""),
+    orgn: String(source.orgn ?? ""),
+    bank_name: String(source.bank_name ?? ""),
+    bank_account: String(source.bank_account ?? ""),
+    bik: String(source.bik ?? ""),
+    corr_account: String(source.corr_account ?? ""),
+    address: String(source.address ?? ""),
+    phone: String(source.phone ?? ""),
+    director: String(source.director ?? ""),
+    comment: String(source.comment ?? ""),
+  };
+}
 
 const VISISIBLE_KEYS_ORDER: SupplierFieldKey[] = SUPPLIER_FIELD_DESCRIPTORS.map((descriptor) => descriptor.key);
 const VISISIBLE_KEYS_SET = new Set<SupplierFieldKey>(VISISIBLE_KEYS_ORDER);

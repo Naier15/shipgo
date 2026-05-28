@@ -1,18 +1,17 @@
 "use client";
 
 import { Eye, Pencil, Trash2 } from "lucide-react";
-import Viewer from "@/components/Viewer";
-import type { Document } from "@/dto/document";
-import type { Service } from "@/dto/document";
+import Viewer from "@/components/document/Viewer";
+import type { Document, Service } from "@/dto/document";
 
-type ServiceCardProps = {
+type ProfileServiceCardProps = {
   service: Pick<Service, "id" | "title" | "category" | "documents">;
   onView: (serviceId: number) => void;
   onEdit: (serviceId: number) => void;
   onDelete: () => void;
 };
 
-const ServiceCard = ({ service, onView, onEdit, onDelete }: ServiceCardProps) => {
+const ProfileServiceCard = ({ service, onView, onEdit, onDelete }: ProfileServiceCardProps) => {
   const primaryDocument = service.documents?.find((doc) => doc.primary) ?? service.documents?.[0];
   const previewDocument: Document | undefined = primaryDocument
     ? {
@@ -27,9 +26,7 @@ const ServiceCard = ({ service, onView, onEdit, onDelete }: ServiceCardProps) =>
     : undefined;
 
   return (
-    <div
-      className="min-h-28 bg-w-first/6 glass-card p-6 hover-scale hover:border border-y-first rounded-2xl transition-all duration-200 hover:scale-105 hover:shadow-[0_0_8px_#FFEA70] hover:bg-b-first"
-    >
+    <div className="glass-card hover-scale min-h-28 rounded-2xl border border-y-first bg-w-first/6 p-6 transition-all duration-200 hover:scale-105 hover:bg-b-first hover:shadow-[0_0_8px_#FFEA70]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium">{service.title}</p>
@@ -55,7 +52,7 @@ const ServiceCard = ({ service, onView, onEdit, onDelete }: ServiceCardProps) =>
             event.stopPropagation();
             onView(service.id);
           }}
-          className="cursor-pointer inline-flex flex-1 items-center justify-center rounded-md border border-y-hover/40 p-1.5 text-w-second hover:bg-b-second hover:text-w-first"
+          className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-md border border-y-hover/40 p-1.5 text-w-second hover:bg-b-second hover:text-w-first"
           aria-label="Открыть услугу"
         >
           <Eye className="size-4" />
@@ -67,7 +64,7 @@ const ServiceCard = ({ service, onView, onEdit, onDelete }: ServiceCardProps) =>
             event.stopPropagation();
             onEdit(service.id);
           }}
-          className="cursor-pointer inline-flex flex-1 items-center justify-center rounded-md border border-y-hover/40 p-1.5 text-w-second hover:bg-b-second hover:text-w-first"
+          className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-md border border-y-hover/40 p-1.5 text-w-second hover:bg-b-second hover:text-w-first"
           aria-label="Редактировать услугу"
         >
           <Pencil className="size-4" />
@@ -79,7 +76,7 @@ const ServiceCard = ({ service, onView, onEdit, onDelete }: ServiceCardProps) =>
             event.stopPropagation();
             onDelete();
           }}
-          className="cursor-pointer inline-flex flex-1 items-center justify-center rounded-md border border-y-hover/40 p-1.5 text-red-400 hover:bg-b-second hover:text-red-300"
+          className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-md border border-y-hover/40 p-1.5 text-red-400 hover:bg-b-second hover:text-red-300"
           aria-label="Удалить услугу"
         >
           <Trash2 className="size-4" />
@@ -89,4 +86,4 @@ const ServiceCard = ({ service, onView, onEdit, onDelete }: ServiceCardProps) =>
   );
 };
 
-export default ServiceCard;
+export default ProfileServiceCard;

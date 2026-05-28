@@ -3,45 +3,16 @@
 import { PanelLeftClose } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import ServiceModal from "@/components/ServiceModal";
-import ServiceCard from "@/components/ServiceCard";
+import ServiceModal from "@/components/catalog/ServiceModal";
+import ServiceCard from "@/components/catalog/ServiceCard";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { apiJson } from "@/lib/apiClient";
 import { Document } from "@/dto/document";
-import { PullToRefresh } from "@/components/PullToRefresh";
+import type { Service } from "@/dto/document";
+import { PullToRefresh } from "@/components/header/PullToRefresh";
 import { cn } from "@/lib/utils";
 
-export type Supplier = {
-  id: number;
-  user_id?: number | null;
-  title: string;
-  inn: string | number;
-  kpp?: string | null;
-  orgn?: string | null;
-  bank_name?: string | null;
-  bank_account?: string | null;
-  bik?: string | null;
-  corr_account?: string | null;
-  address?: string | null;
-  phone: string;
-  director?: string | null;
-  comment?: string | null;
-  visibles?: string[] | null;
-};
-
-export type Category = {
-  id: number;
-  title: string;
-};
-
-export type Service = {
-  id: number;
-  title: string;
-  description: string;
-  supplier: Supplier;
-  category: Category;
-  documents: Document[];
-};
+export type { Service, Supplier, Category } from "@/dto/document";
 
 const ServiceSection = (
   props: {

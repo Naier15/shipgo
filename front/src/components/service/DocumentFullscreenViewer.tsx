@@ -9,7 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
-import { DocumentEmptyState } from "@/components/Viewer";
+import { DocumentEmptyState } from "@/components/document/Viewer";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;

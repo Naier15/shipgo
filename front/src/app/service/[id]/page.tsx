@@ -7,7 +7,7 @@ import {
   noIndexRobots,
   SITE_NAME,
 } from "@/lib/site";
-import ServiceDetailClient from "./ServiceDetailClient";
+import ServiceDetailClient from "@/components/service/ServiceDetailClient";
 
 type ServiceDetailPageProps = {
   params: Promise<{ id: string }>;

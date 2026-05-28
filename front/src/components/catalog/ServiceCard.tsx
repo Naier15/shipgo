@@ -1,8 +1,8 @@
 "use client";
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
-import { Service } from '@/components/ServiceSection';
-import Viewer from '@/components/Viewer';
+import type { Service } from "@/dto/document";
+import Viewer from "@/components/document/Viewer";
 import { CATEGORY_ICON_BY_ID, DEFAULT_CATEGORY_ICON } from "@/lib/categoryIcons";
 import { cn } from '@/lib/utils';
 

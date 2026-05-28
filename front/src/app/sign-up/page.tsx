@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import AuthTurnstile from '@/components/AuthTurnstile';
+import AuthTurnstile from "@/components/auth/AuthTurnstile";
 import { useDebouncedTurnstile } from '@/hooks/useDebouncedTurnstile';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';

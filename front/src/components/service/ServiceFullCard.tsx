@@ -2,28 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Document } from "@/dto/document";
-import type { Service } from "@/components/ServiceSection";
-import Logo from "@/components/Logo";
+import type { Service } from "@/dto/document";
 import { useCategories } from "@/hooks/useCategories";
 import { useDocumentQueueViewModel } from "@/hooks/useDocumentQueueViewModel";
 import { useServiceSaveFlow } from "@/hooks/useServiceSaveFlow";
-import AddDocumentModal from "@/components/AddDocumentModal";
-import EditDocumentModal from "@/components/EditDocumentModal";
-import ServiceHeader from "@/components/ServiceHeader";
-import ServiceDocumentsPanel from "@/components/ServiceDocumentsPanel";
-import ServiceShareModal from "@/components/ServiceShareModal";
-import ServiceCategoryModal from "@/components/ServiceCategoryModal";
-import type { SupplierFieldKey, SupplierFieldValues } from "@/components/supplierFields";
-import { normalizeSupplierVisibles } from "@/components/supplierFields";
+import AddDocumentModal from "@/components/document/AddDocumentModal";
+import EditDocumentModal from "@/components/service/EditDocumentModal";
+import ServiceHeader from "@/components/service/ServiceHeader";
+import ServiceDocumentsPanel from "@/components/service/ServiceDocumentsPanel";
+import ServiceShareModal from "@/components/service/ServiceShareModal";
+import ServiceCategoryModal from "@/components/service/ServiceCategoryModal";
+import { ServiceSaveOverlays } from "@/components/service/ServiceSaveOverlays";
+import type { SupplierFieldKey, SupplierFieldValues } from "@/lib/supplierFields";
+import { buildSupplierFieldValues, normalizeSupplierVisibles } from "@/lib/supplierFields";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
 import { waitForFieldCommit } from "@/lib/flushActiveField";
-
-function createClientId(): string {
-  if (typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID();
-  }
-  return `queued-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
+import { createClientId } from "@/lib/clientId";
 
 const ServiceFullCard = (
   {
@@ -43,20 +37,8 @@ const ServiceFullCard = (
     onSaveStateChange?: (state: { isSaving: boolean; status: string; lastSuccess: boolean }) => void;
   },
 ) => {
-  const buildSupplierFieldValues = (source: Service["supplier"]): SupplierFieldValues => ({
-    title: String(source.title ?? ""),
-    inn: source.inn && String(source.inn) !== "0" ? String(source.inn) : "",
-    kpp: String(source.kpp ?? ""),
-    orgn: String(source.orgn ?? ""),
-    bank_name: String(source.bank_name ?? ""),
-    bank_account: String(source.bank_account ?? ""),
-    bik: String(source.bik ?? ""),
-    corr_account: String(source.corr_account ?? ""),
-    address: String(source.address ?? ""),
-    phone: String(source.phone ?? ""),
-    director: String(source.director ?? ""),
-    comment: String(source.comment ?? ""),
-  });
+  const buildSupplierFieldValuesFromService = (source: Service["supplier"]): SupplierFieldValues =>
+    buildSupplierFieldValues(source);
 
   const mode = useServiceEditorStore((state) => state.mode);
   const isEdited = mode !== "view";
@@ -91,7 +73,7 @@ const ServiceFullCard = (
   const [hasAutoOpenedCategoryModal, setHasAutoOpenedCategoryModal] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
-  const [supplierValues, setSupplierValues] = useState<SupplierFieldValues>(() => buildSupplierFieldValues(service.supplier));
+  const [supplierValues, setSupplierValues] = useState<SupplierFieldValues>(() => buildSupplierFieldValuesFromService(service.supplier));
   const [visibleSupplierFields, setVisibleSupplierFields] = useState<SupplierFieldKey[]>(() =>
     normalizeSupplierVisibles(service.supplier.visibles),
   );
@@ -157,7 +139,7 @@ const ServiceFullCard = (
   }, [service.id, service.title, service.description]);
 
   useEffect(() => {
-    const nextValues = buildSupplierFieldValues(service.supplier);
+    const nextValues = buildSupplierFieldValuesFromService(service.supplier);
     setSupplierValues(nextValues);
     setVisibleSupplierFields(normalizeSupplierVisibles(service.supplier.visibles));
   }, [service.id, service.supplier]);
@@ -394,27 +376,11 @@ const ServiceFullCard = (
         }}
         saveDisabled={!newDocumentFile}
       />
-      {saveNotice ? (
-        <div className="pointer-events-none fixed inset-x-0 top-20 z-250 flex justify-center px-4">
-          <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first/95 px-6 py-4 shadow-xl backdrop-blur-sm">
-            <p className="text-center text-lg font-semibold text-red-400">{saveNotice}</p>
-          </div>
-        </div>
-      ) : null}
-      {(isCreatingService || createError) ? (
-        <div className="pointer-events-none fixed inset-x-0 top-20 z-250 flex justify-center px-4">
-          <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first/95 p-6 shadow-xl backdrop-blur-sm">
-            {createError ? (
-              <p className="text-center text-lg font-semibold text-red-400">Произошла ошибка</p>
-            ) : (
-              <div className="flex flex-col items-center justify-center gap-4">
-                <p className="text-center text-lg font-semibold text-w-first">Услуга создается...</p>
-                <Logo />
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
+      <ServiceSaveOverlays
+        saveNotice={saveNotice}
+        createError={createError}
+        isCreatingService={isCreatingService}
+      />
     </article>
   );
 };

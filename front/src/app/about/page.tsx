@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Navbar from "@/components/Navbar";
-import AddDocumentModal from "@/components/AddDocumentModal";
-import { PullToRefresh } from "@/components/PullToRefresh";
+import AddDocumentModal from "@/components/document/AddDocumentModal";
+import { AppPageShell } from "@/components/header/AppPageShell";
 import { apiRequest, toApiError } from "@/lib/apiClient";
+import { createClientId } from "@/lib/clientId";
+import { navigateToHomeSearch } from "@/lib/navigation";
 import { FileImage, FilePlus2, FileText, Loader2, X } from "lucide-react";
 
 const ADMIN_EMAIL = "shipgo@mail.ru";
@@ -17,17 +18,12 @@ type QueuedAttachment = {
   file: File;
 };
 
-function createClientId(): string {
-  if (typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID();
-  }
-  return `about-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+function createAboutClientId(): string {
+  return createClientId("about");
 }
 
 export default function AboutPage() {
   const router = useRouter();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
   const [message, setMessage] = useState("");
   const [attachments, setAttachments] = useState<QueuedAttachment[]>([]);
   const [previewById, setPreviewById] = useState<Map<string, string>>(() => new Map());
@@ -39,20 +35,6 @@ export default function AboutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState(false);
-
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (!element) return;
-
-    const onScroll = () => setIsScrolled(element.scrollTop > 10);
-    onScroll();
-    element.addEventListener("scroll", onScroll, { passive: true });
-    return () => element.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const handlePullRefresh = useCallback(async () => {
-    router.refresh();
-  }, [router]);
 
   useEffect(() => {
     const created: string[] = [];
@@ -82,7 +64,7 @@ export default function AboutPage() {
     setAttachments((prev) => [
       ...prev,
       {
-        clientId: createClientId(),
+        clientId: createAboutClientId(),
         title: newDocTitle.trim() || fallbackTitle,
         file: newDocFile,
       },
@@ -131,27 +113,18 @@ export default function AboutPage() {
     }
   };
 
-  return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
-      <Navbar
-        isScrolled={isScrolled}
-        onSearchSubmit={(query) => {
-          const normalized = query.trim();
-          if (normalized) {
-            router.push(`/?q=${encodeURIComponent(normalized)}`);
-            return;
-          }
-          router.push("/");
-        }}
-        onLogoClick={() => router.push("/")}
-      />
+  const handlePullRefresh = useCallback(async () => {
+    router.refresh();
+  }, [router]);
 
-      <PullToRefresh
-        scrollRef={scrollRef}
-        onRefresh={handlePullRefresh}
-        enabled={!addModalOpen}
-        className="min-h-0 flex-1"
-      >
+  return (
+    <AppPageShell
+      onSearchSubmit={(query) => navigateToHomeSearch(router, query)}
+      onLogoClick={() => router.push("/")}
+      onRefresh={handlePullRefresh}
+      pullToRefreshEnabled={!addModalOpen}
+      className="h-dvh"
+    >
       <main className="container mx-auto max-w-3xl px-6 pb-16 pt-10">
         <h1 className="text-center text-xl font-semibold leading-snug text-w-first md:text-2xl">
           Мы рады создавать для Вас свободный и прозрачный рынок услуг по обслуживанию
@@ -278,7 +251,6 @@ export default function AboutPage() {
           </div>
         </div>
       </main>
-      </PullToRefresh>
 
       <AddDocumentModal
         open={addModalOpen}
@@ -298,6 +270,6 @@ export default function AboutPage() {
         }}
         saveDisabled={!newDocFile}
       />
-    </div>
+    </AppPageShell>
   );
 }

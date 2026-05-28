@@ -5,12 +5,12 @@ import { Building2, Phone, Tag } from "lucide-react";
 import EditingField from "@/ui/editiingField";
 import { telHref } from "@/lib/utils";
 import type { Category } from "@/dto/document";
-import SupplierEditModal from "@/components/SupplierEditModal";
+import SupplierEditModal from "@/components/service/SupplierEditModal";
 import {
   SUPPLIER_FIELD_DESCRIPTORS,
   type SupplierFieldKey,
   type SupplierFieldValues,
-} from "@/components/supplierFields";
+} from "@/lib/supplierFields";
 
 type ServiceHeaderProps = {
   isEdited: boolean;

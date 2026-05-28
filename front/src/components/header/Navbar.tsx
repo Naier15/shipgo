@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Menu, X, UserRoundCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import Moto from "@/components/Moto";
+import Moto from "@/components/header/Moto";
 import { Button } from "@/ui/button";
 import Logo from "./Logo";
 import { isAccessTokenValid, refreshTokens } from "@/lib/authTokens";

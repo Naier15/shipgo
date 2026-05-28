@@ -2,9 +2,9 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { Service } from '@/components/ServiceSection';
-import Viewer from "@/components/Viewer";
-import { normalizeSupplierVisibles } from "@/components/supplierFields";
+import type { Service } from "@/dto/document";
+import Viewer from "@/components/document/Viewer";
+import { normalizeSupplierVisibles } from "@/lib/supplierFields";
 import { telHref, cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SupplierFieldKey, SupplierFieldValues } from "@/components/supplierFields";
-import { supplierToApiBody } from "@/components/supplierFields";
+import type { SupplierFieldKey, SupplierFieldValues } from "@/lib/supplierFields";
+import { supplierToApiBody } from "@/lib/supplierFields";
 import { apiJson, toApiError } from "@/lib/apiClient";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import type { DocumentChangeQueueItem } from "@/store/serviceEditorStore";

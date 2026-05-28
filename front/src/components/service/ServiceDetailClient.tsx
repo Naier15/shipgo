@@ -2,16 +2,18 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CheckCheck, CircleChevronLeft, Pencil, PencilOff, Save } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import ServiceFullCard from "@/components/ServiceFullCard";
-import { PullToRefresh } from "@/components/PullToRefresh";
-import type { Service } from "@/components/ServiceSection";
-import type { Supplier, UserProfile } from "@/dto/document";
+import Navbar from "@/components/header/Navbar";
+import ServiceFullCard from "@/components/service/ServiceFullCard";
+import { PullToRefresh } from "@/components/header/PullToRefresh";
+import type { Service, Supplier, UserProfile } from "@/dto/document";
 import { apiJson } from "@/lib/apiClient";
-import { decodeJwtPayload } from "@/lib/authTokens";
 import { useCategories } from "@/hooks/useCategories";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { useScrollContainerRef } from "@/hooks/useScrollContainerRef";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { queryKeys } from "@/lib/queryKeys";
 import Link from "next/link";
 import { Button } from "@/ui/button";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
@@ -45,14 +47,14 @@ export default function ServiceDetailClient() {
   const queryClient = useQueryClient();
   const id = params.id as string;
   const isNewService = id === "0";
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const { scrollRef: contentRef, isScrolled } = useScrollContainerRef();
+  useBodyScrollLock();
+  const { userId: authUserId } = useAuthSession();
   const [backHref, setBackHref] = useState("/");
   const [saveAction, setSaveAction] = useState<(() => Promise<void>) | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
-  const [authUserId, setAuthUserId] = useState<number | null>(null);
   const canEdit = useServiceEditorStore((state) => state.editPermission || state.mode === "create");
   const isEditMode = useServiceEditorStore((state) => state.mode !== "view");
   const setEditPermission = useServiceEditorStore((state) => state.setEditPermission);
@@ -63,39 +65,8 @@ export default function ServiceDetailClient() {
     setSaveAction(() => action);
   }, []);
 
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const onScroll = () => setIsScrolled(el.scrollTop > 10);
-    el.addEventListener("scroll", onScroll);
-    return () => el.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    const prev = {
-      htmlOverflow: html.style.overflow,
-      bodyOverflow: body.style.overflow,
-      htmlOverscroll: html.style.overscrollBehavior,
-      bodyOverscroll: body.style.overscrollBehavior,
-    };
-
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    html.style.overscrollBehavior = "none";
-    body.style.overscrollBehavior = "none";
-
-    return () => {
-      html.style.overflow = prev.htmlOverflow;
-      body.style.overflow = prev.bodyOverflow;
-      html.style.overscrollBehavior = prev.htmlOverscroll;
-      body.style.overscrollBehavior = prev.bodyOverscroll;
-    };
-  }, []);
-
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["service", id],
+    queryKey: queryKeys.service(id),
     queryFn: () => apiJson<Service>(`/v1/services/${id}`),
     enabled: Boolean(Number(id)) && !isNewService,
   });
@@ -103,37 +74,34 @@ export default function ServiceDetailClient() {
   const { data: categories, refetch: refetchCategories } = useCategories();
 
   const { data: mySupplier } = useQuery({
-    queryKey: ["suppliers", "me", authUserId],
-    queryFn: () =>
-      apiJson<Supplier>("/v1/suppliers/me", {
-        accessToken: localStorage.getItem("access_token") ?? undefined,
-      }),
+    queryKey: authUserId !== null ? queryKeys.suppliersMe(authUserId) : ["suppliers", "me", "guest"],
+    queryFn: () => apiJson<Supplier>("/v1/suppliers/me"),
     enabled: isNewService && authUserId !== null,
     retry: 1,
   });
 
   const handlePullRefresh = useCallback(async () => {
     const tasks: Promise<unknown>[] = [];
-    await queryClient.resetQueries({ queryKey: ["categories"] });
+    await queryClient.resetQueries({ queryKey: queryKeys.categories() });
     tasks.push(refetchCategories());
     if (authUserId !== null) {
-      await queryClient.resetQueries({ queryKey: ["user-profile", authUserId] });
+      await queryClient.resetQueries({ queryKey: queryKeys.userProfile(authUserId) });
       tasks.push(
         queryClient.fetchQuery({
-          queryKey: ["user-profile", authUserId],
+          queryKey: queryKeys.userProfile(authUserId),
         }),
       );
     }
     if (isNewService && authUserId !== null) {
-      await queryClient.resetQueries({ queryKey: ["suppliers", "me", authUserId] });
+      await queryClient.resetQueries({ queryKey: queryKeys.suppliersMe(authUserId) });
       tasks.push(
         queryClient.fetchQuery({
-          queryKey: ["suppliers", "me", authUserId],
+          queryKey: queryKeys.suppliersMe(authUserId),
         }),
       );
     }
     if (!isNewService) {
-      await queryClient.resetQueries({ queryKey: ["service", id] });
+      await queryClient.resetQueries({ queryKey: queryKeys.service(id) });
       tasks.push(refetch());
     }
     await Promise.all(tasks);
@@ -142,22 +110,17 @@ export default function ServiceDetailClient() {
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token");
     if (!accessToken) {
-      setAuthUserId(null);
       if (!isNewService) {
         setEditPermission(false);
       }
       return;
     }
-    const payload = decodeJwtPayload(accessToken);
-    const tokenUserId = Number(payload?.sub);
-    if (!Number.isInteger(tokenUserId) || tokenUserId <= 0) {
-      setAuthUserId(null);
+    if (authUserId === null) {
       if (!isNewService) {
         setEditPermission(false);
       }
       return;
     }
-    setAuthUserId(tokenUserId);
 
     if (isNewService) {
       setEditPermission(true);
@@ -170,18 +133,14 @@ export default function ServiceDetailClient() {
 
     const ownerUserId = data.supplier.user_id;
     const belongsToCurrentUser = ownerUserId != null
-      ? ownerUserId === tokenUserId
-      : data.supplier.id === tokenUserId;
+      ? ownerUserId === authUserId
+      : data.supplier.id === authUserId;
     setEditPermission(belongsToCurrentUser);
-  }, [data, isNewService, setEditPermission]);
+  }, [authUserId, data, isNewService, setEditPermission]);
 
   const { data: accountProfile } = useQuery({
-    queryKey: ["user-profile", authUserId],
-    queryFn: () =>
-      apiJson<UserProfile>(`/v1/users/${authUserId!}`, {
-        method: "GET",
-        accessToken: localStorage.getItem("access_token") ?? undefined,
-      }),
+    queryKey: authUserId !== null ? queryKeys.userProfile(authUserId) : ["user-profile", "guest"],
+    queryFn: () => apiJson<UserProfile>(`/v1/users/${authUserId!}`, { method: "GET" }),
     enabled: authUserId != null,
     retry: 1,
   });

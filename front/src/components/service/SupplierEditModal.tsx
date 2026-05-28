@@ -7,7 +7,7 @@ import {
   SUPPLIER_FIELD_DESCRIPTORS,
   type SupplierFieldKey,
   type SupplierFieldValues,
-} from "@/components/supplierFields";
+} from "@/lib/supplierFields";
 import { waitForFieldCommit } from "@/lib/flushActiveField";
 
 type SupplierEditModalProps = {

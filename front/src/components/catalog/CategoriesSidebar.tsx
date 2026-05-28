@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCategories, type CategoryOption } from "@/hooks/useCategories";
 import { Button } from "@/ui/button";
 import { CATEGORY_ICON_BY_ID, DEFAULT_CATEGORY_ICON } from "@/lib/categoryIcons";
+import { cn } from "@/lib/utils";
 
 export type Category = CategoryOption;
 
@@ -93,15 +94,25 @@ const CategoriesSidebar = (
       || selectedCategoryIds.length === allCategoryIds.length
     ) {
       props.onApply?.(null);
-      return;
+    } else {
+      props.onApply?.(selectedCategoryIds);
     }
-    props.onApply?.(selectedCategoryIds);
+
+    if (props.isMobile) {
+      props.onClose();
+    }
   };
 
   const handleReset = () => {
     setSelectedCategoryIds([]);
-    props.onApply?.(null);
+    if (!props.isMobile) {
+      props.onApply?.(null);
+    }
   };
+
+  const mobileActionButtonClass = props.isMobile
+    ? "touch-manipulation active:bg-y-hover active:border-y-first"
+    : "hover:bg-y-hover";
 
   const toggleCategory = (categoryId: number) => {
     setSelectedCategoryIds((previousIds) => {
@@ -147,14 +158,20 @@ const CategoriesSidebar = (
             <div className="mt-4 flex items-center gap-2">
               <Button
                 type="button"
-                className="flex-1 cursor-pointer text-b-first border border-b-first hover:bg-y-hover"
+                className={cn(
+                  "flex-1 cursor-pointer text-b-first border border-b-first",
+                  mobileActionButtonClass,
+                )}
                 onClick={handleApply}
               >
                 Применить
               </Button>
               <Button
                 type="button"
-                className="flex-1 cursor-pointer text-b-first border border-b-first hover:bg-y-hover"
+                className={cn(
+                  "flex-1 cursor-pointer text-b-first border border-b-first",
+                  mobileActionButtonClass,
+                )}
                 onClick={handleReset}
               >
                 Сбросить

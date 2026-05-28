@@ -2,8 +2,8 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactNode, Suspense } from "react";
-import ClientErrorRelay from "@/components/ClientErrorRelay";
-import SentryContextSync from "@/components/SentryContextSync";
+import ClientErrorRelay from "@/components/infra/ClientErrorRelay";
+import SentryContextSync from "@/components/infra/SentryContextSync";
 
 const queryClient = new QueryClient();
 

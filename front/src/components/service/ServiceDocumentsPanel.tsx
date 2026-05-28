@@ -8,8 +8,8 @@ import Viewer, {
   StorageImage,
   THUMBNAIL_DOC_ICON_CLASS,
   useStorageResourceAvailable,
-} from "@/components/Viewer";
-import DocumentFullscreenViewer from "@/components/DocumentFullscreenViewer";
+} from "@/components/document/Viewer";
+import DocumentFullscreenViewer from "@/components/service/DocumentFullscreenViewer";
 import { Check, FileImage, FilePlus2, FileText, Pencil, Share2, X } from "lucide-react";
 import type { Document } from "@/dto/document";
 import type { DocumentCreateChange, DocumentUpdateChange } from "@/store/serviceEditorStore";
