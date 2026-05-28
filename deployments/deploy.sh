@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Деплой на prod-сервер: переключение ветки, сборка/restart, очистка диска.
+# Деплой на prod-сервер: переключение ветки, сборка, очистка диска.
 # Локально:
-#   make deploy b=<branch> [app=<service>]
-#   make deploy r b=<branch> [app=<service>]   # без пересборки, только restart
+#   make deploy b=<branch> [app=<service>]              # build-d (с кэшем)
+#   make deploy clean b=<branch> [app=<service>]        # build-no-cache
 set -euo pipefail
 
 BRANCH="${1:-}"
 APPS="${2:-}"
-RESTART="${3:-}"
+NO_CACHE="${3:-}"
 if [[ -z "$BRANCH" ]]; then
   echo "Usage: make deploy b=<branch> [app=<service>]" >&2
-  echo "       make deploy r b=<branch> [app=<service>]" >&2
+  echo "       make deploy clean b=<branch> [app=<service>]  # rebuild without cache" >&2
   exit 1
 fi
 
@@ -24,27 +24,24 @@ if [[ ! -f "$SSH_KEY" ]]; then
   exit 1
 fi
 
-if [[ "$RESTART" == "1" ]]; then
-  if [[ -n "$APPS" ]]; then
-    echo "==> Restart branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), services: ${APPS}"
-  else
-    echo "==> Restart branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), all services"
-  fi
-else
-  if [[ -n "$APPS" ]]; then
-    echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), services: ${APPS}"
-  else
-    echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), all services"
-  fi
+BUILD_TARGET="build-d"
+if [[ -n "$NO_CACHE" && "$NO_CACHE" != "0" ]]; then
+  BUILD_TARGET="build-no-cache"
 fi
 
-ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new "$SSH_HOST" bash -s -- "$BRANCH" "$REMOTE_DIR" "$APPS" "$RESTART" <<'REMOTE'
+if [[ -n "$APPS" ]]; then
+  echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), services: ${APPS} (${BUILD_TARGET})"
+else
+  echo "==> Deploy branch '${BRANCH}' on ${SSH_HOST} (${REMOTE_DIR}), all services (${BUILD_TARGET})"
+fi
+
+ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new "$SSH_HOST" bash -s -- "$BRANCH" "$REMOTE_DIR" "$APPS" "$BUILD_TARGET" <<'REMOTE'
 set -euo pipefail
 
 BRANCH="$1"
 REMOTE_DIR="$2"
 APPS="${3:-}"
-RESTART="${4:-}"
+BUILD_TARGET="${4:-build-d}"
 
 cd "$REMOTE_DIR"
 
@@ -69,25 +66,12 @@ fi
 echo "==> git pull"
 git pull --ff-only origin "${BRANCH}"
 
-if [[ "$RESTART" == "1" ]]; then
-  if [[ -n "$APPS" ]]; then
-    echo "==> make restart env=prod app=${APPS}"
-    make restart env=prod app="$APPS"
-  else
-    echo "==> make restart env=prod (all services)"
-    make restart env=prod
-  fi
-
-  echo "==> done (restart only)"
-  exit 0
-fi
-
 if [[ -n "$APPS" ]]; then
-  echo "==> make build-no-cache env=prod app=${APPS}"
-  make build-no-cache env=prod app="$APPS"
+  echo "==> make ${BUILD_TARGET} env=prod app=${APPS}"
+  make "${BUILD_TARGET}" env=prod app="$APPS"
 else
-  echo "==> make build-no-cache env=prod (all services)"
-  make build-no-cache env=prod
+  echo "==> make ${BUILD_TARGET} env=prod (all services)"
+  make "${BUILD_TARGET}" env=prod
 fi
 
 echo "==> disk cleanup"
