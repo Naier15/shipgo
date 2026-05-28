@@ -182,7 +182,7 @@ const ServiceSection = (
         )}
         {!isPending && !error && cards.length > 0 && (
           <div className="container mx-auto px-10 lg:px-30">
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3 xl:items-stretch">
               {cards.map((card, index) => (
                 <Fragment key={card.id}>
                   {index > 0 ? (
