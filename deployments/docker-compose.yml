@@ -61,10 +61,29 @@ services:
       context: ..
       dockerfile: back/deployments/Dockerfile
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      elastic:
+        condition: service_healthy
     volumes:
       - ../back:/app
       - ../configs:/configs
       - ../logs:/logs
+    environment:
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASS: ${DB_PASS}
+      LOG_FILE: ${LOG_FILE:-/logs/app.log}
+      MINIO_URL: ${MINIO_URL:-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minio}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minio}
+      ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
 
   front:
     build:

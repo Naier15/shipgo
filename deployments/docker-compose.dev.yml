@@ -22,25 +22,6 @@ services:
       args:
         DEV: "true"
     command: dev
-    depends_on:
-      postgres:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
-      elastic:
-        condition: service_healthy
-    environment:
-      DB_HOST: postgres
-      DB_PORT: ${DB_PORT:-5432}
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASS: ${DB_PASS}
-      LOG_FILE: ${LOG_FILE}
-      MINIO_URL: ${MINIO_URL:-minio:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
-      ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
-      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
 
   front:
     container_name: front_dev
@@ -48,12 +29,12 @@ services:
       target: dev
     ports:
       - "3000:3000"
-    environment:
-      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
     volumes:
       - ../front:/app
       - /app/node_modules
       - /app/.next
+    environment:
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
 
   prometheus:
     ports:

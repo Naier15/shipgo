@@ -13,8 +13,8 @@ ENTRYPOINT ["bun", "dev"]
 
 FROM deps AS builder
 COPY /front/ .
-# TURNSTILE_SITE_KEY — публичный ключ виджета (не секрет), нужен только на этапе build.
-ARG TURNSTILE_SITE_KEY
+# Публичный id виджета Turnstile (не секрет). В configs/.env — TURNSTILE_SITE_KEY.
+ARG TURNSTILE_WIDGET_ID
 ARG NEXT_PUBLIC_API_URL=https://api.shipgo.ru
 ARG NEXT_PUBLIC_SITE_URL=https://shipgo.ru
 ARG NEXT_PUBLIC_SENTRY_DSN
@@ -24,7 +24,7 @@ ARG SENTRY_ORG
 ARG SENTRY_PROJECT
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
-    export TURNSTILE_SITE_KEY="$TURNSTILE_SITE_KEY" && \
+    export TURNSTILE_SITE_KEY="$TURNSTILE_WIDGET_ID" && \
     export NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" && \
     export NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL" && \
     export NEXT_PUBLIC_SENTRY_DSN="$NEXT_PUBLIC_SENTRY_DSN" && \

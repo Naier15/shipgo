@@ -31,28 +31,10 @@ services:
       args:
         DEV: "false"
     command: prod
-    depends_on:
-      postgres:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
-      elastic:
-        condition: service_healthy
     volumes:
       - ../configs:/configs:ro
       - ../logs:/logs
     environment:
-      DB_HOST: postgres
-      DB_PORT: ${DB_PORT:-5432}
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASS: ${DB_PASS}
-      LOG_FILE: ${LOG_FILE:-/logs/app.log}
-      MINIO_URL: ${MINIO_URL:-minio:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
-      ELASTIC_HOST: ${ELASTIC_HOST:-elastic}
-      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-https://shipgo.ru,https://www.shipgo.ru}
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-.shipgo.ru}
@@ -70,7 +52,7 @@ services:
     build:
       target: prod
       args:
-        TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
+        TURNSTILE_WIDGET_ID: ${TURNSTILE_SITE_KEY}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.shipgo.ru}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://shipgo.ru}
         NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
