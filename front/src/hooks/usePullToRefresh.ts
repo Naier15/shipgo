@@ -8,9 +8,56 @@ const MAX_PULL_PX = 120;
 const PULL_RESISTANCE = 0.5;
 const ACTIVATION_DELTA_PX = 6;
 const REFRESH_SPIN_DELAY_MS = 1000;
+const SCROLL_TOP_THRESHOLD = 1;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isScrollableY(element: HTMLElement): boolean {
+  if (element.scrollHeight <= element.clientHeight + SCROLL_TOP_THRESHOLD) {
+    return false;
+  }
+  const { overflowY } = getComputedStyle(element);
+  return overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
+}
+
+function isScrollAreaAtTop(element: HTMLElement): boolean {
+  return element.scrollTop <= SCROLL_TOP_THRESHOLD;
+}
+
+function isWindowAtTop(): boolean {
+  return (
+    window.scrollY <= SCROLL_TOP_THRESHOLD
+    && document.documentElement.scrollTop <= SCROLL_TOP_THRESHOLD
+    && document.body.scrollTop <= SCROLL_TOP_THRESHOLD
+  );
+}
+
+/** Pull-to-refresh только если корень и все вложенные скроллы в самом верху. */
+function isPullToRefreshAllowed(
+  scrollRoot: HTMLElement,
+  touchTarget: EventTarget | null,
+): boolean {
+  if (!isWindowAtTop()) return false;
+  if (!isScrollAreaAtTop(scrollRoot)) return false;
+
+  for (const node of scrollRoot.querySelectorAll<HTMLElement>("*")) {
+    if (!isScrollableY(node)) continue;
+    if (!isScrollAreaAtTop(node)) return false;
+  }
+
+  if (touchTarget instanceof HTMLElement) {
+    let node: HTMLElement | null = touchTarget;
+    while (node && node !== scrollRoot) {
+      if (isScrollableY(node) && !isScrollAreaAtTop(node)) {
+        return false;
+      }
+      node = node.parentElement;
+    }
+  }
+
+  return true;
 }
 
 type UsePullToRefreshOptions = {
@@ -31,6 +78,7 @@ export function usePullToRefresh(
   const [isDragging, setIsDragging] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const touchStartY = useRef<number | null>(null);
+  const startedAtTopRef = useRef(false);
   const isPullActive = useRef(false);
   const pullDistanceRef = useRef(0);
   const isRefreshingRef = useRef(false);
@@ -58,6 +106,7 @@ export function usePullToRefresh(
     setPullDistance(0);
     setIsDragging(false);
     isPullActive.current = false;
+    startedAtTopRef.current = false;
     touchStartY.current = null;
   }, [cancelRaf]);
 
@@ -88,16 +137,23 @@ export function usePullToRefresh(
     if (!element) return;
 
     const handleTouchStart = (event: TouchEvent) => {
-      if (isRefreshingRef.current || element.scrollTop > 0) return;
+      startedAtTopRef.current = false;
+      if (isRefreshingRef.current) return;
+      if (!isPullToRefreshAllowed(element, event.target)) {
+        touchStartY.current = null;
+        return;
+      }
+      startedAtTopRef.current = true;
       touchStartY.current = event.touches[0]?.clientY ?? null;
       isPullActive.current = false;
     };
 
     const handleTouchMove = (event: TouchEvent) => {
-      if (touchStartY.current === null || isRefreshingRef.current) return;
+      if (!startedAtTopRef.current || touchStartY.current === null || isRefreshingRef.current) return;
 
-      if (element.scrollTop > 0) {
+      if (!isPullToRefreshAllowed(element, event.target)) {
         if (isPullActive.current) resetPull();
+        startedAtTopRef.current = false;
         return;
       }
 
