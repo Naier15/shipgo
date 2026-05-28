@@ -53,21 +53,25 @@ export function DocumentEmptyState({
   isFullscreen = false,
   className,
   variant = "preview",
+  iconClassName,
 }: {
   isFullscreen?: boolean;
   className?: string;
   variant?: "preview" | "thumbnail";
+  iconClassName?: string;
 }) {
   const emptyStateClassName = className ?? (
     variant === "thumbnail"
       ? THUMBNAIL_EMPTY_CLASS
       : previewEmptyClass(isFullscreen)
   );
-  const iconClassName = variant === "thumbnail" ? THUMBNAIL_DOC_ICON_CLASS : PREVIEW_DOC_ICON_CLASS;
+  const resolvedIconClassName = iconClassName ?? (
+    variant === "thumbnail" ? THUMBNAIL_DOC_ICON_CLASS : PREVIEW_DOC_ICON_CLASS
+  );
 
   return (
-    <div className={`${emptyStateClassName} my-8`}>
-      <CameraOff className={iconClassName} />
+    <div className={emptyStateClassName}>
+      <CameraOff className={resolvedIconClassName} />
     </div>
   );
 }
@@ -133,6 +137,7 @@ export function StorageImage({
   alt,
   imageClassName,
   emptyClassName,
+  emptyIconClassName,
   isFullscreen = false,
   variant = "preview",
 }: {
@@ -140,6 +145,7 @@ export function StorageImage({
   alt: string;
   imageClassName?: string;
   emptyClassName?: string;
+  emptyIconClassName?: string;
   isFullscreen?: boolean;
   variant?: "preview" | "thumbnail";
 }) {
@@ -188,6 +194,7 @@ export function StorageImage({
         isFullscreen={isFullscreen}
         variant={variant}
         className={emptyClassName}
+        iconClassName={emptyIconClassName}
       />
     </div>
   );
@@ -199,15 +206,26 @@ const Viewer = (
     document?: Document;
     imageClassName?: string;
     emptyClassName?: string;
+    emptyIconClassName?: string;
+    variant?: "preview" | "thumbnail";
   }
 ) => {
-  const { document, isFullscreen = false, imageClassName, emptyClassName } = props;
+  const {
+    document,
+    isFullscreen = false,
+    imageClassName,
+    emptyClassName,
+    emptyIconClassName,
+    variant = "preview",
+  } = props;
 
   if (!document) {
     return (
       <DocumentEmptyState
         isFullscreen={isFullscreen}
         className={emptyClassName}
+        iconClassName={emptyIconClassName}
+        variant={variant}
       />
     );
   }
@@ -225,6 +243,8 @@ const Viewer = (
         isFullscreen={isFullscreen}
         imageClassName={imageClassName}
         emptyClassName={emptyClassName}
+        emptyIconClassName={emptyIconClassName}
+        variant={variant}
       />
     );
   }
@@ -233,6 +253,8 @@ const Viewer = (
     <DocumentEmptyState
       isFullscreen={isFullscreen}
       className={emptyClassName}
+      iconClassName={emptyIconClassName}
+      variant={variant}
     />
   );
 };

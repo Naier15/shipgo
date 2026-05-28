@@ -38,7 +38,13 @@ const ServiceCard = ({ service, onView, onEdit, onDelete }: ServiceCardProps) =>
           </p>
         </div>
         <div className="h-15 w-15 shrink-0 overflow-hidden rounded-md">
-          <Viewer document={previewDocument} isFullscreen={true} />
+          <Viewer
+            document={previewDocument}
+            isFullscreen
+            emptyClassName="h-full w-full items-center justify-center text-y-first"
+            emptyIconClassName="size-full p-2"
+            imageClassName="h-full w-full object-cover"
+          />
         </div>
       </div>
       <div className="mt-2 flex w-full items-center gap-2">
