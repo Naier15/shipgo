@@ -9,7 +9,7 @@ export const SUPPLIER_FIELD_DESCRIPTORS = [
   { key: "corr_account", label: "Корреспондентский счет" },
   { key: "address", label: "Адрес" },
   { key: "phone", label: "Телефон" },
-  { key: "director", label: "Директор" },
+  { key: "director", label: "Должность" },
   { key: "comment", label: "Комментарий" },
 ] as const;
 
