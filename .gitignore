@@ -24,6 +24,7 @@ dmypy.json
 # next.js
 /front/.next/
 /front/out/
+next-env.d.ts
 
 # front
 /front/build

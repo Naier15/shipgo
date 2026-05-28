@@ -18,6 +18,7 @@ const appRelease = `${packageJson.name}@${packageJson.version}`;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: "standalone",
   reactCompiler: true,
   cacheComponents: true,
   env: {

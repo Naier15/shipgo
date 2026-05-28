@@ -14,10 +14,10 @@ init-data:
 build:
 	$(DC) up --build $(app)
 build-d:
-	$(DC) up --build -d $(app)
+	$(DC) up --build -d --remove-orphans $(app)
 build-no-cache:
 	docker builder prune -af
-	$(DC) up --build -d --force-recreate $(app)
+	$(DC) up --build -d --force-recreate --remove-orphans $(app)
 up:
 	$(DC) up $(app)
 start:

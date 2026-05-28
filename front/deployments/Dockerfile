@@ -37,17 +37,14 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
     fi && \
     bun run build
 
-FROM oven/bun:1 AS prod
+FROM oven/bun:1-alpine AS prod
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-ENV PATH="/app/node_modules/.bin:${PATH}"
-COPY /front/package.json /front/bun.lock ./
-RUN bun install --frozen-lockfile --production
-COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/next.config.mjs ./next.config.mjs
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/.next/standalone ./
 EXPOSE 3000
-ENTRYPOINT ["bun", "start"]
+CMD ["bun", "server.js"]

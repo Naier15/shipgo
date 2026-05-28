@@ -45,6 +45,5 @@ services:
       - "3100:3100"
 
   grafana:
-    container_name: graf
     ports:
       - "4000:3000"
