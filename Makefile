@@ -1,7 +1,7 @@
 env ?= dev
 DC = docker compose --env-file=configs/.env \
-	-f deployments/docker-compose.yml \
-	-f deployments/docker-compose.$(env).yml
+	-f infra/docker-compose.yml \
+	-f infra/docker-compose.$(env).yml
 
 # Docker
 init-data:
@@ -38,7 +38,7 @@ clean:
 
 deploy:
 	@test -n "$(b)" || (echo "Usage: make deploy b=<branch> [app=<service>]" >&2; echo "       make deploy clean b=<branch> [app=<service>]  # rebuild without cache" >&2; echo "       Multiple services: app=front,back" >&2; exit 1)
-	@bash deployments/deploy.sh "$(b)" "$(app)" "$(if $(or $(filter clean,$(MAKECMDGOALS)),$(clean)),1,)"
+	@bash infra/deploy.sh "$(b)" "$(app)" "$(if $(or $(filter clean,$(MAKECMDGOALS)),$(clean)),1,)"
 
 # Migrations
 migrate:

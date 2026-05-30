@@ -9,7 +9,7 @@
 ├── back/          # backend (FastAPI)
 ├── front/         # frontend (Next.js)
 ├── configs/       # конфиги
-├── deployments/   # docker-compose файлы
+├── infra/         # docker-compose, deploy
 ├── docs/          # документация
 └── Makefile       # управление проектом
 ```
@@ -75,4 +75,4 @@ front/src
 - Бизнес-логика backend находится в `usecases`, а не в `routers`.
 - Роуты и UI-слой работают через DTO/контракты, без прямого доступа к инфраструктуре.
 - Внешние зависимости (БД, object storage, поиск) инкапсулируются в `adapters`/`pkg`.
-- Точки входа (`back/cmd`) и инфраструктура (`deployments`, `configs`) отделены от доменной логики.
+- Точки входа (`back/cmd`) и инфраструктура (`infra`, `configs`) отделены от доменной логики.
