@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 import type { Service } from "@/dto/document";
@@ -12,11 +12,11 @@ const CARD_IMAGE_EMPTY_CLASS = "flex min-h-20 w-full items-center justify-center
 
 function CardDescription({
   text,
-  className,
+  fillHeight = false,
   lineClampClass,
 }: {
   text?: string | null;
-  className?: string;
+  fillHeight?: boolean;
   lineClampClass?: string;
 }) {
   const paragraphs = useMemo(
@@ -29,16 +29,30 @@ function CardDescription({
   }
 
   return (
-    <p className={cn(className, lineClampClass, "overflow-hidden")}>
+    <div
+      className={cn(
+        "mt-1 min-w-0 overflow-hidden text-left text-sm text-w-second leading-relaxed",
+        lineClampClass,
+        fillHeight && "min-h-0 flex-1",
+      )}
+    >
       {paragraphs.map((paragraph, index) => (
-        <span
-          key={index}
-          className={cn("block whitespace-pre-line", index > 0 && "mt-2")}
-        >
-          {paragraph}
-        </span>
+        <Fragment key={index}>
+          {index > 0 ? (
+            <>
+              <br />
+              <br />
+            </>
+          ) : null}
+          {paragraph.split("\n").map((line, lineIndex) => (
+            <Fragment key={lineIndex}>
+              {lineIndex > 0 ? <br /> : null}
+              {line}
+            </Fragment>
+          ))}
+        </Fragment>
       ))}
-    </p>
+    </div>
   );
 }
 
@@ -92,8 +106,8 @@ const ServiceCard = (
 
       <div
         className={cn(
-          "mt-2 flex min-h-0 min-w-0 flex-1 flex-col",
-          isWelcomeVariant && "xl:mt-0 xl:min-h-0",
+          "mt-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
+          isWelcomeVariant && "xl:mt-0",
         )}
       >
         <div className="flex shrink-0 flex-row items-center justify-start gap-2">
@@ -104,11 +118,10 @@ const ServiceCard = (
         </div>
         <CardDescription
           text={props.service.description}
-          className="mt-1 min-w-0 text-justify text-sm text-w-second leading-relaxed"
-          lineClampClass={cn(
-            "line-clamp-6",
-            isWelcomeVariant && "xl:line-clamp-5",
-          )}
+          fillHeight={!isWelcomeVariant}
+          lineClampClass={isWelcomeVariant
+            ? "line-clamp-6"
+            : "line-clamp-[10]"}
         />
       </div>
     </motion.div>
