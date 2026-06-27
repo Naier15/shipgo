@@ -11,6 +11,7 @@ import { Document } from "@/dto/document";
 import type { Service } from "@/dto/document";
 import { PullToRefresh } from "@/components/header/PullToRefresh";
 import { cn } from "@/lib/utils";
+import { createWelcomeService, isDefaultCatalogView, isWelcomeService } from "@/lib/welcomeService";
 
 export type { Service, Supplier, Category } from "@/dto/document";
 
@@ -38,6 +39,7 @@ const ServiceSection = (
 
   const PAGE_SIZE = 10;
   const normalizedSearchQuery = props.searchQuery.trim();
+  const showWelcomeCard = isDefaultCatalogView(normalizedSearchQuery, props.appliedCategoryIds);
   const selectedCategoryKey = props.appliedCategoryIds === null
     ? "all"
     : props.appliedCategoryIds.join(",");
@@ -78,6 +80,9 @@ const ServiceSection = (
   });
 
   const cards = data?.pages.flat() ?? [];
+  const displayCards = showWelcomeCard
+    ? [createWelcomeService(), ...cards]
+    : cards;
 
   const handlePullRefresh = useCallback(async () => {
     await queryClient.resetQueries({
@@ -103,7 +108,7 @@ const ServiceSection = (
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, props.scrollRef, cards.length]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, props.scrollRef, displayCards.length]);
 
   return (
     <section className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-t-xl border-t border-y-hover/80 bg-b-second">
@@ -118,10 +123,15 @@ const ServiceSection = (
       >
         {({ isRefreshing }) => (
         <>
-        <div className="pointer-events-none sticky top-0 z-40 flex shrink-0 justify-between">
-          <div className="pointer-events-auto">
+        <div className="pointer-events-none sticky top-0 z-40 h-0 overflow-visible">
+          <div
+            className={cn(
+              "pointer-events-auto absolute top-0 left-0",
+              props.isCategoriesOpen ? "top-5 left-5" : "top-1.5 left-1.5",
+            )}
+          >
             {props.isCategoriesOpen ? (
-              <div className="m-5 flex h-8 w-8 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
+              <div className="flex h-8 w-8 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
                 <PanelLeftClose
                   strokeWidth="2px"
                   onClick={props.onCategoriesClick}
@@ -133,7 +143,7 @@ const ServiceSection = (
                 <Button
                   size="sm"
                   onClick={props.onCategoriesClick}
-                  className="relative m-1.5 cursor-pointer rounded-br-3xl border border-y-hover bg-b-second px-3 text-y-first hover:bg-y-first hover:text-b-first"
+                  className="relative cursor-pointer rounded-br-3xl border border-y-hover bg-b-second px-3 text-y-first hover:bg-y-first hover:text-b-first"
                 >
                   Категории
                 </Button>
@@ -148,28 +158,34 @@ const ServiceSection = (
         {!isPending && error && (
           <div className="py-8 text-center">Произошла ошибка. Попробуйте позже</div>
         )}
-        {!isPending && !error && cards.length === 0 && (
+        {!isPending && !error && displayCards.length === 0 && (
           <div className="py-8 text-center">По вашему запросу ничего не найдено</div>
         )}
-        {!isPending && !error && cards.length > 0 && (
+        {!isPending && !error && displayCards.length > 0 && (
           <div className="container mx-auto px-10 lg:px-30">
             <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3 xl:items-stretch">
-              {cards.map((card, index) => (
-                <Fragment key={card.id}>
-                  {index > 0 ? (
-                    <div
-                      className="col-span-1 h-px w-full shrink-0 rounded-full bg-y-first shadow-[0_0_10px_#FFD400,0_0_15px_#FFEA70,0_0_28px_rgba(255,212,0,0.35)] xl:hidden"
-                      role="separator"
-                      aria-hidden
+              {displayCards.map((card, index) => {
+                const isWelcomeCard = isWelcomeService(card.id);
+
+                return (
+                  <Fragment key={card.id}>
+                    {index > 0 ? (
+                      <div
+                        className="col-span-1 h-px w-full shrink-0 rounded-full bg-y-first shadow-[0_0_10px_#FFD400,0_0_15px_#FFEA70,0_0_28px_rgba(255,212,0,0.35)] xl:hidden"
+                        role="separator"
+                        aria-hidden
+                      />
+                    ) : null}
+                    <ServiceCard
+                      service={card}
+                      index={index}
+                      variant={isWelcomeCard ? "welcome" : "default"}
+                      className={isWelcomeCard ? "xl:col-span-3 my-6" : undefined}
+                      onClick={() => handleCardClick(card)}
                     />
-                  ) : null}
-                  <ServiceCard
-                    service={card}
-                    index={index}
-                    onClick={() => handleCardClick(card)}
-                  />
-                </Fragment>
-              ))}
+                  </Fragment>
+                );
+              })}
             </div>
             <div ref={loadMoreRef} className="h-10" />
             {isFetchingNextPage && <div className="py-4 text-center">Loading...</div>}

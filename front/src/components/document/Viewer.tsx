@@ -14,6 +14,9 @@ function getStoragePath(doc: Document | undefined): string | undefined {
 export function getSource(doc: Document | undefined): string | undefined {
   const path = getStoragePath(doc);
   if (!path) return undefined;
+  if (path.startsWith("static:")) {
+    return path.slice("static:".length);
+  }
   return apiUrl(`/v1/documents/files?storage_path=${encodeURIComponent(path)}`);
 }
 
@@ -230,10 +233,7 @@ const Viewer = (
     );
   }
 
-  const storagePath = getStoragePath(document);
-  const imageSrc = storagePath !== undefined
-    ? apiUrl(`/v1/documents/files?storage_path=${encodeURIComponent(storagePath)}`)
-    : undefined;
+  const imageSrc = getSource(document);
 
   if (imageSrc) {
     return (

@@ -14,6 +14,7 @@ import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useScrollContainerRef } from "@/hooks/useScrollContainerRef";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { queryKeys } from "@/lib/queryKeys";
+import { createWelcomeService, isWelcomeService, WELCOME_SERVICE_SLUG } from "@/lib/welcomeService";
 import Link from "next/link";
 import { Button } from "@/ui/button";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
@@ -46,6 +47,7 @@ export default function ServiceDetailClient() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const id = params.id as string;
+  const isWelcomeServicePage = id === WELCOME_SERVICE_SLUG;
   const isNewService = id === "0";
   const { scrollRef: contentRef, isScrolled } = useScrollContainerRef();
   useBodyScrollLock();
@@ -68,7 +70,7 @@ export default function ServiceDetailClient() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.service(id),
     queryFn: () => apiJson<Service>(`/v1/services/${id}`),
-    enabled: Boolean(Number(id)) && !isNewService,
+    enabled: Boolean(Number(id)) && !isNewService && !isWelcomeServicePage,
   });
 
   const { data: categories, refetch: refetchCategories } = useCategories();
@@ -100,14 +102,17 @@ export default function ServiceDetailClient() {
         }),
       );
     }
-    if (!isNewService) {
-      await queryClient.resetQueries({ queryKey: queryKeys.service(id) });
+    if (!isNewService && !isWelcomeServicePage) {
       tasks.push(refetch());
     }
     await Promise.all(tasks);
-  }, [authUserId, id, isNewService, queryClient, refetch, refetchCategories]);
+  }, [authUserId, id, isNewService, isWelcomeServicePage, queryClient, refetch, refetchCategories]);
 
   useEffect(() => {
+    if (isWelcomeServicePage) {
+      setEditPermission(false);
+      return;
+    }
     const accessToken = localStorage.getItem("access_token");
     if (!accessToken) {
       if (!isNewService) {
@@ -136,7 +141,7 @@ export default function ServiceDetailClient() {
       ? ownerUserId === authUserId
       : data.supplier.id === authUserId;
     setEditPermission(belongsToCurrentUser);
-  }, [authUserId, data, isNewService, setEditPermission]);
+  }, [authUserId, data, isNewService, isWelcomeServicePage, setEditPermission]);
 
   const { data: accountProfile } = useQuery({
     queryKey: authUserId !== null ? queryKeys.userProfile(authUserId) : ["user-profile", "guest"],
@@ -146,6 +151,10 @@ export default function ServiceDetailClient() {
   });
 
   useEffect(() => {
+    if (isWelcomeServicePage) {
+      setBackHref("/");
+      return;
+    }
     if (isNewService) {
       setBackHref("/profile");
       return;
@@ -156,9 +165,13 @@ export default function ServiceDetailClient() {
       return;
     }
     setBackHref(canEdit ? "/profile" : "/");
-  }, [canEdit, isNewService]);
+  }, [canEdit, isNewService, isWelcomeServicePage]);
 
   useEffect(() => {
+    if (isWelcomeServicePage) {
+      setMode("view");
+      return;
+    }
     if (isNewService) {
       setMode("create");
       return;
@@ -168,7 +181,7 @@ export default function ServiceDetailClient() {
       return;
     }
     setMode("view");
-  }, [canEdit, searchParams, setMode, isNewService]);
+  }, [canEdit, searchParams, setMode, isNewService, isWelcomeServicePage]);
 
   useEffect(() => {
     if (saveStatus !== "Сохранено") {
@@ -191,7 +204,9 @@ export default function ServiceDetailClient() {
     resetServiceEditorState();
   }, [resetServiceEditorState]);
 
-  const serviceToRender = isNewService
+  const serviceToRender = isWelcomeServicePage
+    ? createWelcomeService()
+    : isNewService
     ? {
       ...NEW_SERVICE_PLACEHOLDER,
       category: categories?.[0] ?? NEW_SERVICE_PLACEHOLDER.category,
@@ -295,8 +310,8 @@ export default function ServiceDetailClient() {
             className="container mx-auto max-w-3xl px-4"
             data-is-edited={isEditMode ? "true" : "false"}
           >
-            {!isNewService && isLoading && <p className="text-w-second">Загрузка…</p>}
-            {!isNewService && error && (
+            {!isNewService && !isWelcomeServicePage && isLoading && <p className="text-w-second">Загрузка…</p>}
+            {!isNewService && !isWelcomeServicePage && error && (
               <p className="text-red-400">
                 {error instanceof Error ? error.message : "Ошибка загрузки"}
               </p>

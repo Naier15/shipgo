@@ -8,6 +8,7 @@ import {
   SITE_NAME,
 } from "@/lib/site";
 import ServiceDetailClient from "@/components/service/ServiceDetailClient";
+import { WELCOME_DESCRIPTION, WELCOME_SERVICE_SLUG, WELCOME_TITLE } from "@/lib/welcomeService";
 
 type ServiceDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -38,6 +39,25 @@ export async function generateMetadata({
       title: "Новая услуга",
       description: `Создание новой услуги в ${SITE_NAME}.`,
       robots: noIndexRobots,
+    };
+  }
+
+  if (id === WELCOME_SERVICE_SLUG) {
+    return {
+      title: WELCOME_TITLE,
+      description: WELCOME_DESCRIPTION.split("\n\n")[0],
+      alternates: {
+        canonical: `/service/${WELCOME_SERVICE_SLUG}`,
+      },
+      openGraph: buildOpenGraph(
+        `${WELCOME_TITLE} | ${SITE_NAME}`,
+        WELCOME_DESCRIPTION.split("\n\n")[0],
+        `/service/${WELCOME_SERVICE_SLUG}`,
+      ),
+      twitter: buildTwitter(
+        `${WELCOME_TITLE} | ${SITE_NAME}`,
+        WELCOME_DESCRIPTION.split("\n\n")[0],
+      ),
     };
   }
 

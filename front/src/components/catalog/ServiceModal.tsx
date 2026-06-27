@@ -6,6 +6,7 @@ import type { Service } from "@/dto/document";
 import Viewer from "@/components/document/Viewer";
 import { normalizeSupplierVisibles } from "@/lib/supplierFields";
 import { telHref, cn } from "@/lib/utils";
+import { getServicePagePath } from "@/lib/welcomeService";
 import { Button } from "@/ui/button";
 
 const MODAL_IMAGE_CLASS = "max-h-[38vh] w-full max-w-full rounded-xl object-contain";
@@ -83,7 +84,7 @@ const ServiceModal = (
 
               <div className="mt-3 shrink-0 border-t border-y-hover/30 pt-3">
                 <Button asChild className="w-full cursor-pointer bg-y-first hover:bg-y-hover text-b-first">
-                  <Link href={`/service/${props.service.id}`} onClick={props.onClose}>
+                  <Link href={getServicePagePath(props.service)} onClick={props.onClose}>
                     Полная информация
                   </Link>
                 </Button>
