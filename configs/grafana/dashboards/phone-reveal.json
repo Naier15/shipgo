@@ -42,8 +42,8 @@
     {
       "id": 15,
       "type": "stat",
-      "title": "Количество неархивных услуг",
-      "description": "Неархивные услуги: archive IS NULL.",
+      "title": "Количество активных услуг",
+      "description": "Активные услуги",
       "gridPos": { "x": 12, "y": 0, "w": 12, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
