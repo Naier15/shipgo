@@ -154,6 +154,32 @@ _cli_job_processed = Counter(
     ("job_name", "kind"),
 )
 
+_phone_reveal = Counter(
+    "shipgo_phone_reveal_total",
+    "Показов номера телефона",
+    ("service_id",),
+)
+
+_service_full_info = Counter(
+    "shipgo_service_full_info_total",
+    "Переход к услуге",
+    ("service_id",),
+)
+
+_services_total = Gauge(
+    "shipgo_services_total",
+    "Количество всех услуг",
+)
+_services_active_total = Gauge(
+    "shipgo_services_active_total",
+    "Количество активных услуг",
+)
+_service_registry = Gauge(
+    "shipgo_service_registry",
+    "Реестр услуг для дашбордов",
+    ("service_id",),
+)
+
 _build_info = Info("shipgo_build", "Версия и сборка приложения")
 
 
@@ -249,6 +275,26 @@ def record_turnstile_verify(*, result: Literal["ok", "fail", "error"], duration_
 
 def record_application_error(error_type: str) -> None:
     _application_errors.labels(error_type=error_type).inc()
+
+
+def record_phone_reveal(*, service_id: int) -> None:
+    _phone_reveal.labels(service_id=str(service_id)).inc()
+
+
+def record_service_full_info(*, service_id: int) -> None:
+    _service_full_info.labels(service_id=str(service_id)).inc()
+
+
+def set_service_stats(*, total: int, active: int, service_ids: list[int]) -> None:
+    _services_total.set(total)
+    _services_active_total.set(active)
+    _service_registry._metrics.clear()
+    for service_id in service_ids:
+        sid = str(service_id)
+        _service_registry.labels(service_id=sid).set(1)
+        # inc(0) регистрирует серию в Prometheus, чтобы increase/rate не возвращали пустой ответ
+        _phone_reveal.labels(service_id=sid).inc(0)
+        _service_full_info.labels(service_id=sid).inc(0)
 
 
 def observe_cli_job(

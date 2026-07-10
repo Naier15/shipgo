@@ -4,8 +4,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import type { Service } from "@/dto/document";
 import Viewer from "@/components/document/Viewer";
+import { apiJson } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
-import { getServicePagePath } from "@/lib/welcomeService";
+import { getServicePagePath, isWelcomeService } from "@/lib/welcomeService";
 import { Button } from "@/ui/button";
 
 const MODAL_IMAGE_CLASS = "max-h-[38vh] w-full max-w-full rounded-xl object-contain";
@@ -18,6 +19,17 @@ const ServiceModal = (
   }
 ) => {
   const primaryDocument = props.service?.documents.find((doc) => doc.primary);
+
+  const handleFullInfoClick = () => {
+    props.onClose();
+    const service = props.service;
+    if (!service || isWelcomeService(service.id) || Number(service.id) <= 0) {
+      return;
+    }
+    void apiJson(`/v1/services/${service.id}/full-info`, { method: "POST" }).catch(() => {
+      // Метрика не должна мешать переходу на страницу услуги
+    });
+  };
 
   if (!props.service) return null;
 
@@ -67,7 +79,7 @@ const ServiceModal = (
 
               <div className="mt-3 shrink-0 border-t border-y-hover/30 pt-3">
                 <Button asChild className="w-full cursor-pointer bg-y-first hover:bg-y-hover text-b-first">
-                  <Link href={getServicePagePath(props.service)} onClick={props.onClose}>
+                  <Link href={getServicePagePath(props.service)} onClick={handleFullInfoClick}>
                     Полная информация
                   </Link>
                 </Button>

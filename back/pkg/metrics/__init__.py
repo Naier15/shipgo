@@ -17,8 +17,11 @@ from .core import (
     record_auth_signup,
     record_feedback_submission,
     record_minio_error,
+    record_phone_reveal,
+    record_service_full_info,
     record_turnstile_verify,
     set_http_inflight,
+    set_service_stats,
 )
 
 __all__ = [
@@ -40,6 +43,9 @@ __all__ = [
     "record_elastic_error",
     "record_feedback_submission",
     "record_minio_error",
+    "record_phone_reveal",
+    "record_service_full_info",
     "record_turnstile_verify",
     "set_http_inflight",
+    "set_service_stats",
 ]

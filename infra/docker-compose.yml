@@ -125,8 +125,10 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --web.enable-lifecycle
+      - --storage.tsdb.retention.time=90d
     volumes:
       - ../configs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../configs/data/prometheus_data:/prometheus
     depends_on:
       - blackbox
       - cadvisor

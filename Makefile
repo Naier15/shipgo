@@ -5,10 +5,11 @@ DC = docker compose --env-file=configs/.env \
 
 # Docker
 init-data:
-	mkdir -p configs/data/{elastic_data,grafana_data,loki_data,minio_data,pgadmin,prod_data,traefik}
+	mkdir -p configs/data/{elastic_data,grafana_data,loki_data,minio_data,pgadmin,prod_data,prometheus_data,traefik}
 	chown -R 1000:1000 configs/data/elastic_data
 	chown -R 472:472 configs/data/grafana_data
 	chown -R 10001:10001 configs/data/loki_data
+	chown -R 65534:65534 configs/data/prometheus_data
 	chown -R 5050:5050 configs/data/pgadmin
 
 build:

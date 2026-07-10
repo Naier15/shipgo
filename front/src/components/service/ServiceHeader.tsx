@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Building2, Phone, Tag } from "lucide-react";
 import EditingField from "@/ui/editiingField";
+import { Button } from "@/ui/button";
+import { apiJson } from "@/lib/apiClient";
 import { telHref } from "@/lib/utils";
 import type { Category } from "@/dto/document";
 import SupplierEditModal from "@/components/service/SupplierEditModal";
@@ -13,6 +15,7 @@ import {
 } from "@/lib/supplierFields";
 
 type ServiceHeaderProps = {
+  serviceId: number;
   isEdited: boolean;
   category: Category;
   title: string;
@@ -30,6 +33,7 @@ type ServiceHeaderProps = {
 };
 
 const ServiceHeader = ({
+  serviceId,
   isEdited,
   category,
   title,
@@ -43,6 +47,21 @@ const ServiceHeader = ({
   onSupplierApply,
 }: ServiceHeaderProps) => {
   const [supplierModalOpen, setSupplierModalOpen] = useState(false);
+  const [isPhoneRevealed, setIsPhoneRevealed] = useState(false);
+
+  useEffect(() => {
+    setIsPhoneRevealed(false);
+  }, [supplierValues.phone, serviceId]);
+
+  const handleRevealPhone = () => {
+    setIsPhoneRevealed(true);
+    if (serviceId <= 0) {
+      return;
+    }
+    void apiJson(`/v1/services/${serviceId}/phone-reveal`, { method: "POST" }).catch(() => {
+      // Метрика не должна мешать показу номера
+    });
+  };
 
   const supplierCards = useMemo(() => {
     return SUPPLIER_FIELD_DESCRIPTORS.filter((descriptor) => visibleSupplierFields.includes(descriptor.key)).map(
@@ -126,13 +145,25 @@ const ServiceHeader = ({
                   {card.label}
                 </p>
                 {card.isPhone && card.value ? (
-                  <a
-                    href={`tel:${telHref(card.value)}`}
-                    className="mt-2 inline-flex text-lg font-semibold text-y-first underline-offset-2 hover:underline"
-                    aria-label={`Позвонить: ${card.value}`}
-                  >
-                    {card.value}
-                  </a>
+                  !isEdited && !isPhoneRevealed ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRevealPhone}
+                      className="mt-2 w-full cursor-pointer border-y-hover/40 text-y-first hover:bg-b-second hover:text-y-hover"
+                    >
+                      Показать номер
+                    </Button>
+                  ) : (
+                    <a
+                      href={`tel:${telHref(card.value)}`}
+                      className="mt-2 inline-flex text-lg font-semibold text-y-first underline-offset-2 hover:underline"
+                      aria-label={`Позвонить: ${card.value}`}
+                    >
+                      {card.value}
+                    </a>
+                  )
                 ) : (
                   <p
                     className={`mt-1 text-sm font-semibold wrap-break-word text-justify whitespace-pre-wrap ${card.value ? "text-w-first" : "text-w-second/70"}`}

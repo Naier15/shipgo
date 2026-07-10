@@ -1,0 +1,181 @@
+{
+  "title": "ShipGo — Показ услуг",
+  "uid": "shipgo-phone-reveal",
+  "schemaVersion": 39,
+  "version": 13,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "links": [],
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Количество всех услуг",
+      "description": "Всего записей в таблице service.",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shipgo_services_total",
+          "legendFormat": "услуг"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "blue", "value": null }]
+          }
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Количество неархивных услуг",
+      "description": "Неархивные услуги: archive IS NULL.",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shipgo_services_active_total",
+          "legendFormat": "активных"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": null }]
+          }
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "table",
+      "title": "Услуги — переходы и показы телефона",
+      "description": "Переходы и показы телефона за выбранный период (см. время вверху справа). Если период короче, чем время последних кликов — будут нули.",
+      "gridPos": { "x": 0, "y": 4, "w": 24, "h": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (service_id) (increase(shipgo_service_full_info_total[$__range]))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "Кол-во переходов к услуге"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (service_id) (increase(shipgo_phone_reveal_total[$__range]))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "Кол-во показов телефона"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "service_id",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true },
+            "renameByName": {
+              "service_id": "ID услуги",
+              "Value #A": "Кол-во переходов к услуге",
+              "Value #B": "Кол-во показов телефона",
+              "Value": "Кол-во переходов к услуге",
+              "Value 1": "Кол-во показов телефона"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "ID услуги", "desc": false }]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "nullValueMode": "null as zero"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "ID услуги" },
+            "properties": [{ "id": "custom.width", "value": 120 }]
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "График активности",
+      "description": "Суммарные клики по всем услугам за каждую минуту: «Полная информация» + «Показать номер».",
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 10 },
+      "interval": "1m",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "editorMode": "code",
+          "expr": "round(sum(increase(shipgo_phone_reveal_total[1m])) + sum(increase(shipgo_service_full_info_total[1m])))",
+          "legendFormat": "кликов за 1 мин",
+          "interval": "1m",
+          "stepMode": "exact",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0,
+          "noValue": "0",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "showPoints": "always",
+            "pointSize": 8,
+            "spanNulls": false,
+            "stacking": { "mode": "none" },
+            "axisPlacement": "auto"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import asyncio
 from time import perf_counter
 from uuid import uuid4
 from urllib.parse import quote_plus
@@ -13,6 +14,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from internal.adapters.error_mapping import to_http_exception
 from internal.core.config import configure, get_config
 from internal.core.errors import ApplicationError
+from internal.usecases.service_stats import fetch_service_stats
 from internal.routers import add_routes
 from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
 from pkg.logger import Logger
@@ -22,6 +24,7 @@ from pkg.metrics import (
     observe_http_feedback_response_bytes,
     record_application_error,
     set_http_inflight,
+    set_service_stats,
 )
 from pkg.minio import Minio, get_minio
 from pkg.postgres import Postgres
@@ -115,6 +118,25 @@ ELASTIC_INDEX = {
 
 logger = Logger.get(__name__)
 
+_SERVICE_STATS_REFRESH_SECONDS = 30
+
+
+async def _refresh_service_stats_metrics() -> None:
+    if Postgres.session_factory is None:
+        return
+    async with Postgres.session_factory() as session:
+        total, active, service_ids = await fetch_service_stats(session)
+    set_service_stats(total=total, active=active, service_ids=service_ids)
+
+
+async def _service_stats_metrics_loop() -> None:
+    while True:
+        try:
+            await _refresh_service_stats_metrics()
+        except Exception:
+            logger.exception("failed to refresh service stats metrics")
+        await asyncio.sleep(_SERVICE_STATS_REFRESH_SECONDS)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -171,7 +193,17 @@ async def lifespan(app: FastAPI):
             raise
         logger.info("elasticsearch index %s already exists", SERVICES_INDEX)
 
-    yield
+    await _refresh_service_stats_metrics()
+    service_stats_task = asyncio.create_task(_service_stats_metrics_loop())
+
+    try:
+        yield
+    finally:
+        service_stats_task.cancel()
+        try:
+            await service_stats_task
+        except asyncio.CancelledError:
+            pass
 
     logger.info("application shutdown started")
     await Postgres.close()

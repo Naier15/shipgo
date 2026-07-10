@@ -15,6 +15,7 @@ from internal.usecases.services import (
     get_services,
     update_service,
 )
+from pkg.metrics import record_phone_reveal, record_service_full_info
 from pkg.postgres import get_session
 from internal.dto.service import ServiceC, ServiceR, ServiceU
 
@@ -64,6 +65,26 @@ async def get_service_(
     repo: ServiceRepoInterface = Depends(get_service_repo),
 ) -> ServiceR:
     return await get_service(service_id, repo)
+
+
+@router_v1.post("/{service_id}/phone-reveal", status_code=status.HTTP_204_NO_CONTENT)
+async def record_phone_reveal_(
+    service_id: int,
+    repo: ServiceRepoInterface = Depends(get_service_repo),
+) -> None:
+    """Публичная фиксация нажатия «Показать номер» (метрика Prometheus)."""
+    await get_service(service_id, repo)
+    record_phone_reveal(service_id=service_id)
+
+
+@router_v1.post("/{service_id}/full-info", status_code=status.HTTP_204_NO_CONTENT)
+async def record_service_full_info_(
+    service_id: int,
+    repo: ServiceRepoInterface = Depends(get_service_repo),
+) -> None:
+    """Публичная фиксация нажатия «Полная информация» в модалке (метрика Prometheus)."""
+    await get_service(service_id, repo)
+    record_service_full_info(service_id=service_id)
 
 
 @router_v1.post("", response_model=int, status_code=status.HTTP_201_CREATED)

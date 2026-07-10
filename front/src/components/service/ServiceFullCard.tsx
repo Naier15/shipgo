@@ -291,6 +291,7 @@ const ServiceFullCard = (
       <div className="h-1.5 bg-linear-to-r from-y-first/10 via-y-first to-y-first/10" aria-hidden />
 
       <ServiceHeader
+        serviceId={service.id}
         isEdited={isEdited}
         category={category}
         title={title}
