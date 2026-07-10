@@ -27,6 +27,7 @@ class Supplier(Base):
     address = Column(String(512), nullable=True)
     phone = Column(String(50), nullable=True)
     director = Column(String(255), nullable=True)
+    license = Column(String(255), nullable=True)
     comment = Column(Text, nullable=True)
     visibles = Column(JSON, nullable=True)
 

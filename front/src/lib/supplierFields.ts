@@ -12,6 +12,7 @@ export const SUPPLIER_FIELD_DESCRIPTORS = [
   { key: "address", label: "Адрес" },
   { key: "phone", label: "Телефон" },
   { key: "director", label: "Должность" },
+  { key: "license", label: "Лицензия" },
   { key: "comment", label: "Комментарий" },
 ] as const;
 
@@ -31,6 +32,7 @@ export function buildSupplierFieldValues(source: Supplier): SupplierFieldValues 
     address: String(source.address ?? ""),
     phone: String(source.phone ?? ""),
     director: String(source.director ?? ""),
+    license: String(source.license ?? ""),
     comment: String(source.comment ?? ""),
   };
 }
@@ -79,6 +81,7 @@ export function supplierValuesToUpdateBody(values: SupplierFieldValues): Record<
     address: emptyToNull(values.address),
     phone: emptyToNull(values.phone),
     director: emptyToNull(values.director),
+    license: emptyToNull(values.license),
     comment: emptyToNull(values.comment),
   };
 }

@@ -27,6 +27,7 @@ export type Document = {
     address?: string | null;
     phone: string;
     director?: string | null;
+    license?: string | null;
     comment?: string | null;
     visibles?: string[] | null;
   };

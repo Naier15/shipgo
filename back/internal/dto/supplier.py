@@ -22,6 +22,7 @@ class SupplierR(BaseTable):
     address: str | None = None
     phone: str | None = None
     director: str | None = None
+    license: str | None = None
     comment: str | None = None
     visibles: list[str] | None = None
 
@@ -43,6 +44,7 @@ class SupplierC(BaseTable):
     address: str | None = None
     phone: str | None = None
     director: str | None = None
+    license: str | None = None
     comment: str | None = None
     visibles: list[str] | None = None
 
@@ -64,6 +66,7 @@ class SupplierU(BaseTable):
     address: str | None = None
     phone: str | None = None
     director: str | None = None
+    license: str | None = None
     comment: str | None = None
     visibles: list[str] | None = None
 

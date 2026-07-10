@@ -11,6 +11,7 @@ SUPPLIER_VISIBLE_FIELD_KEYS = frozenset(
         "address",
         "phone",
         "director",
+        "license",
         "comment",
     }
 )
