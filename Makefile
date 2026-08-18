@@ -29,7 +29,7 @@ stop:
 	$(DC) stop $(app)
 
 run-test:
-	make up app='postgres pgadmin minio elastic back front'
+	$(DC) up app='postgres pgadmin minio elastic back front'
 
 b ?=
 app ?=
