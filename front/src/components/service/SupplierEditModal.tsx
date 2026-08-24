@@ -5,10 +5,12 @@ import { Eye, EyeOff } from "lucide-react";
 import {
   SUPPLIER_DEFAULT_LABELS,
   SUPPLIER_FIELD_DESCRIPTORS,
+  supplierToApiBody,
   type SupplierFieldKey,
   type SupplierFieldValues,
 } from "@/lib/supplierFields";
 import { waitForFieldCommit } from "@/lib/flushActiveField";
+import { apiJson, toApiError } from "@/lib/apiClient";
 
 type SupplierEditModalProps = {
   open: boolean;
@@ -16,10 +18,13 @@ type SupplierEditModalProps = {
   initialVisibleFields: SupplierFieldKey[];
   /** Телефон из профиля пользователя (таблица user): подставляется, если в исполнителе телефон пустой. */
   userAccountPhone?: string | null;
+  /** Admin: создать новую запись supplier при нажатии «Сохранить». */
+  createNewSupplier?: boolean;
   onClose: () => void;
   onSave: (payload: {
     values: SupplierFieldValues;
     visibleFields: SupplierFieldKey[];
+    createdSupplierId?: number;
   }) => void;
 };
 
@@ -28,12 +33,15 @@ const SupplierEditModal = ({
   initialValues,
   initialVisibleFields,
   userAccountPhone,
+  createNewSupplier = false,
   onClose,
   onSave,
 }: SupplierEditModalProps) => {
   const [draftSupplierValues, setDraftSupplierValues] = useState<SupplierFieldValues>(initialValues);
   const [draftVisibleFields, setDraftVisibleFields] = useState<SupplierFieldKey[]>(initialVisibleFields);
   const [draggedFieldKey, setDraggedFieldKey] = useState<SupplierFieldKey | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const formRef = useRef<HTMLDivElement>(null);
 
   const readDraftFromInputs = (): SupplierFieldValues => {
@@ -57,6 +65,8 @@ const SupplierEditModal = ({
     }
     setDraftSupplierValues(nextValues);
     setDraftVisibleFields(initialVisibleFields);
+    setSaveError("");
+    setIsSaving(false);
   }, [open, initialValues, initialVisibleFields, userAccountPhone]);
 
   const syncFieldMembership = (field: SupplierFieldKey, shouldBeVisible: boolean) => {
@@ -221,23 +231,53 @@ const SupplierEditModal = ({
             </div>
           </section>
         </div>
+        {saveError ? (
+          <p className="mt-4 text-center text-sm text-red-400">{saveError}</p>
+        ) : null}
         <div className="mt-6 flex justify-center">
           <button
             type="button"
+            disabled={isSaving}
             onClick={() => {
               void (async () => {
                 await waitForFieldCommit();
                 const values = readDraftFromInputs();
-                onSave({
-                  values,
-                  visibleFields: draftVisibleFields,
-                });
-                onClose();
+                if (createNewSupplier && !values.title.trim()) {
+                  setSaveError("Укажите название исполнителя");
+                  return;
+                }
+
+                setIsSaving(true);
+                setSaveError("");
+                try {
+                  let createdSupplierId: number | undefined;
+                  if (createNewSupplier) {
+                    const accessToken = localStorage.getItem("access_token");
+                    if (!accessToken) {
+                      throw new Error("Произошла ошибка");
+                    }
+                    createdSupplierId = await apiJson<number>("/v1/suppliers", {
+                      method: "POST",
+                      accessToken,
+                      body: supplierToApiBody(values, draftVisibleFields),
+                    });
+                  }
+                  onSave({
+                    values,
+                    visibleFields: draftVisibleFields,
+                    createdSupplierId,
+                  });
+                  onClose();
+                } catch (error) {
+                  setSaveError(toApiError(error, "Произошла ошибка").detail || "Произошла ошибка");
+                } finally {
+                  setIsSaving(false);
+                }
               })();
             }}
-            className="rounded-md border border-y-hover/40 px-5 py-2 text-sm font-medium text-w-first hover:bg-b-second"
+            className="rounded-md border border-y-hover/40 px-5 py-2 text-sm font-medium text-w-first hover:bg-b-second disabled:opacity-60"
           >
-            Сохранить
+            {isSaving ? "Сохранение…" : "Сохранить"}
           </button>
         </div>
       </div>

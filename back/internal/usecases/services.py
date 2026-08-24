@@ -62,11 +62,22 @@ async def create_service(
     *,
     user_id: int,
     suppliers: SupplierRepoInterface,
+    is_admin: bool = False,
 ) -> int:
-    supplier = await ensure_supplier_for_user(repo=suppliers, user_id=user_id)
+    data = payload.model_dump()
+    requested_supplier_id = data.pop("supplier_id", None)
+
+    if requested_supplier_id is not None:
+        if not is_admin:
+            raise ForbiddenError("Only admin can attach service to another supplier")
+        supplier = await suppliers.get(requested_supplier_id)
+        if supplier is None:
+            raise NotFoundError("Supplier not found")
+    else:
+        supplier = await ensure_supplier_for_user(repo=suppliers, user_id=user_id)
 
     service = await repo.create(
-        **payload.model_dump(),
+        **data,
         supplier_id=supplier.id,
     )
     await search.index_service(service.id, service.title, service.description)

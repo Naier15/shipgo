@@ -100,3 +100,35 @@ def require_current_user_id(
             detail="Invalid user id in token",
             headers={"WWW-Authenticate": "Bearer"},
         ) from e
+
+
+def require_admin_user_id(
+    payload: dict = Depends(require_access_token),
+) -> int:
+    """Текущий user id, только если в access-токене admin=true."""
+    if not payload.get("admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required",
+        )
+    sub = payload.get("sub")
+    if sub is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return int(sub)
+    except (TypeError, ValueError) as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user id in token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from e
+
+
+def is_admin_from_token(
+    payload: dict = Depends(require_access_token),
+) -> bool:
+    return bool(payload.get("admin"))

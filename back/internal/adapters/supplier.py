@@ -23,3 +23,11 @@ class Supplier(BaseCRUD[SupplierModel]):
             .limit(1)
         )
         return result.scalar_one_or_none()
+
+    async def list_titles(self) -> list[SupplierModel]:
+        result = await self.session.execute(
+            select(SupplierModel)
+            .where(SupplierModel.title != "")
+            .order_by(SupplierModel.title.asc(), SupplierModel.id.asc())
+        )
+        return list(result.scalars().all())

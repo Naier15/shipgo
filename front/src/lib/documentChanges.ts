@@ -8,6 +8,7 @@ type SaveServiceDocumentChangesArgs = {
   categoryId: number;
   documentChanges: DocumentChangeQueueItem[];
   accessToken: string | null;
+  supplierId?: number;
 };
 
 export async function saveServiceDocumentChanges({
@@ -17,6 +18,7 @@ export async function saveServiceDocumentChanges({
   categoryId,
   documentChanges,
   accessToken,
+  supplierId,
 }: SaveServiceDocumentChangesArgs): Promise<void> {
   await apiRequest(`/v1/services?service_id=${serviceId}`, {
     method: "PUT",
@@ -25,6 +27,7 @@ export async function saveServiceDocumentChanges({
       title: title.trim(),
       description,
       category_id: categoryId,
+      ...(supplierId != null && supplierId > 0 ? { supplier_id: supplierId } : {}),
     },
   });
 

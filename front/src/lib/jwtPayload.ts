@@ -2,6 +2,8 @@ type JwtPayload = {
   exp?: number;
   sub?: string | number;
   type?: string;
+  admin?: boolean;
+  email?: string;
 };
 
 /** Декодирует payload JWT (без проверки подписи — только для чтения exp). */

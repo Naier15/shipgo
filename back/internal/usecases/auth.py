@@ -75,6 +75,7 @@ async def signin(
     access_token = tokens.create_access_token(
         subject=user.id,
         email=user.email,
+        admin=bool(getattr(user, "admin", False)),
     )
     refresh_token = tokens.create_refresh_token(
         subject=user.id,
@@ -164,6 +165,7 @@ async def refresh_tokens(
     access_token = tokens.create_access_token(
         subject=user.id,
         email=user.email,
+        admin=bool(getattr(user, "admin", False)),
     )
     new_refresh_token = tokens.create_refresh_token(
         subject=user.id,
@@ -211,6 +213,7 @@ async def refresh_tokens_by_user_id(
     access_token = tokens.create_access_token(
         subject=user.id,
         email=user.email,
+        admin=bool(getattr(user, "admin", False)),
     )
     new_refresh_token = tokens.create_refresh_token(
         subject=user.id,

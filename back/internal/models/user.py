@@ -1,5 +1,5 @@
 import datetime
-from sqlalchemy import Column, DateTime, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Integer, String
 from sqlalchemy.orm import relationship
 
 from .base import Base
@@ -16,6 +16,7 @@ class User(Base):
     phone = Column(String(50), nullable=True)
     email = Column(String(255), nullable=True)
     password = Column(String(255), nullable=True)
+    admin = Column(Boolean, nullable=False, default=False, server_default="false")
 
     sessions = relationship("Session", back_populates="user")
     supplier = relationship("Supplier", back_populates="user")

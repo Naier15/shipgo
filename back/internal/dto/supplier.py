@@ -7,6 +7,11 @@ from internal.domain.supplier_visibles import sanitize_visibles_list
 from .base import BaseTable
 
 
+class SupplierTitleR(BaseTable):
+    id: int
+    title: str
+
+
 class SupplierR(BaseTable):
     id: int
     created_at: datetime

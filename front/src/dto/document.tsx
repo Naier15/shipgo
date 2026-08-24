@@ -48,5 +48,6 @@ export type Document = {
     middle_name: string | null;
     email: string | null;
     phone: string | null;
+    admin?: boolean;
   };
   

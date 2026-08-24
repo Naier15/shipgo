@@ -5,6 +5,7 @@ class UserEntityInterface(Protocol):
     id: int
     email: str | None
     password: str | None
+    admin: bool
 
 
 class SessionEntityInterface(Protocol):
@@ -34,7 +35,7 @@ class SessionRepoInterface(Protocol):
 
 
 class TokenServiceInterface(Protocol):
-    def create_access_token(self, *, subject: int, email: str | None) -> str: ...
+    def create_access_token(self, *, subject: int, email: str | None, admin: bool = False) -> str: ...
     def create_refresh_token(self, *, subject: int) -> str: ...
     def decode_token(self, token: str) -> dict[str, Any]: ...
     def get_refresh_expire_at_ts(self) -> int: ...

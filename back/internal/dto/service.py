@@ -22,6 +22,7 @@ class ServiceC(BaseTable):
     title: str
     description: str | None = None
     category_id: int
+    supplier_id: int | None = None
 
 
 class ServiceU(BaseTable):

@@ -72,12 +72,12 @@ async def test_update_supplier_happy_path(session):
     session.commit.assert_awaited_once()
 
 
-async def test_update_supplier_formats_phone_on_update(session):
+async def test_update_supplier_admin_can_update_others(session):
     repo = AsyncMock()
-    repo.get = AsyncMock(return_value=make_supplier(id=1, user_id=5))
-    repo.update = AsyncMock(return_value=make_supplier(id=1))
-    with patch("internal.usecases.suppliers.normalize_phone", return_value="+71112223333") as mock_fmt:
-        await update_supplier(1, SupplierU(phone="81112223333"), repo, session, user_id=5)
-
-    mock_fmt.assert_called_once_with("81112223333")
-    assert repo.update.call_args.kwargs["phone"] == "+71112223333"
+    repo.get = AsyncMock(return_value=make_supplier(id=1, user_id=10))
+    repo.update = AsyncMock(return_value=make_supplier(id=1, user_id=10))
+    with patch("internal.usecases.suppliers.normalize_phone", return_value=None):
+        result = await update_supplier(
+            1, SupplierU(title="By Admin"), repo, session, user_id=99, is_admin=True,
+        )
+    assert result == 1

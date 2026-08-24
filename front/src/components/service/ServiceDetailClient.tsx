@@ -51,7 +51,7 @@ export default function ServiceDetailClient() {
   const isNewService = id === "0";
   const { scrollRef: contentRef, isScrolled } = useScrollContainerRef();
   useBodyScrollLock();
-  const { userId: authUserId } = useAuthSession();
+  const { userId: authUserId, isAdmin } = useAuthSession();
   const [backHref, setBackHref] = useState("/");
   const [saveAction, setSaveAction] = useState<(() => Promise<void>) | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -140,8 +140,8 @@ export default function ServiceDetailClient() {
     const belongsToCurrentUser = ownerUserId != null
       ? ownerUserId === authUserId
       : data.supplier.id === authUserId;
-    setEditPermission(belongsToCurrentUser);
-  }, [authUserId, data, isNewService, isWelcomeServicePage, setEditPermission]);
+    setEditPermission(isAdmin || belongsToCurrentUser);
+  }, [authUserId, data, isAdmin, isNewService, isWelcomeServicePage, setEditPermission]);
 
   const { data: accountProfile } = useQuery({
     queryKey: authUserId !== null ? queryKeys.userProfile(authUserId) : ["user-profile", "guest"],

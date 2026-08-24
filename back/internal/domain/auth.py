@@ -104,13 +104,16 @@ class JwtTokenService(TokenServiceInterface):
     def __init__(self, config: Config):
         self._config = config
 
-    def create_access_token(self, *, subject: int, email: str | None) -> str:
+    def create_access_token(self, *, subject: int, email: str | None, admin: bool = False) -> str:
+        extra: dict[str, Any] = {"admin": bool(admin)}
+        if email:
+            extra["email"] = email
         return create_access_token(
             subject=subject,
             secret=self._config.JWT_SECRET,
             algorithm=self._config.JWT_ALGORITHM,
             expires_min=self._config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
-            extra={"email": email} if email else None,
+            extra=extra,
         )
 
     def create_refresh_token(self, *, subject: int) -> str:

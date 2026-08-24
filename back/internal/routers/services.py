@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from internal.core.di import get_search_service, get_service_repo, get_supplier_repo
 from internal.interfaces.services import SearchInterface, ServiceRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
-from internal.middleware.auth import require_access_token, require_current_user_id
+from internal.middleware.auth import is_admin_from_token, require_access_token, require_current_user_id
 from internal.usecases.services import (
     archive_service,
     create_service,
@@ -95,6 +95,7 @@ async def create_services_(
     suppliers: SupplierRepoInterface = Depends(get_supplier_repo),
     session: AsyncSession = Depends(get_session),
     current_user_id: int = Depends(require_current_user_id),
+    is_admin: bool = Depends(is_admin_from_token),
 ) -> int:
     return await create_service(
         service,
@@ -103,6 +104,7 @@ async def create_services_(
         session,
         user_id=current_user_id,
         suppliers=suppliers,
+        is_admin=is_admin,
     )
 
 

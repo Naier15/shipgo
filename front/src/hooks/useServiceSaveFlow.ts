@@ -7,6 +7,7 @@ import { supplierToApiBody } from "@/lib/supplierFields";
 import { apiJson, toApiError } from "@/lib/apiClient";
 import { saveServiceDocumentChanges } from "@/lib/documentChanges";
 import type { DocumentChangeQueueItem } from "@/store/serviceEditorStore";
+import { queryKeys } from "@/lib/queryKeys";
 
 type SaveResult = {
   success: boolean;
@@ -16,12 +17,13 @@ type SaveResult = {
 type SaveChangesArgs = {
   isEdited: boolean;
   isNewService: boolean;
+  isAdmin?: boolean;
   serviceId: number;
   title: string;
   description: string;
   categoryId: number;
   documentChanges: DocumentChangeQueueItem[];
-  /** id строки supplier; 0 — взять из GET /v1/suppliers/me */
+  /** id строки supplier; 0 — взять из GET /v1/suppliers/me (или ошибка для admin «Новый исполнитель») */
   supplierRecordId: number;
   supplierSnapshot: SupplierFieldValues;
   supplierVisibleKeys: SupplierFieldKey[];
@@ -63,6 +65,7 @@ export function useServiceSaveFlow({
     retry: 1,
     mutationFn: async ({
       isNewService,
+      isAdmin = false,
       serviceId,
       title,
       description,
@@ -75,6 +78,10 @@ export function useServiceSaveFlow({
       const accessToken = localStorage.getItem("access_token");
       if (!accessToken) {
         throw new Error("Произошла ошибка");
+      }
+
+      if (isAdmin && supplierRecordId <= 0) {
+        throw new Error("Сначала сохраните исполнителя в окне «Редактировать»");
       }
 
       const supplierId =
@@ -100,6 +107,7 @@ export function useServiceSaveFlow({
             title: title.trim(),
             description,
             category_id: categoryId,
+            ...(isAdmin ? { supplier_id: supplierId } : {}),
           },
         });
         await saveServiceDocumentChanges({
@@ -120,6 +128,7 @@ export function useServiceSaveFlow({
         categoryId,
         documentChanges,
         accessToken,
+        supplierId: isAdmin ? supplierId : undefined,
       });
       return {};
     },
@@ -130,6 +139,7 @@ export function useServiceSaveFlow({
       }
       onCompleteSave({ success: true, message: "Сохранено" });
       await queryClient.invalidateQueries({ queryKey: ["services"] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.suppliersTitles() });
       if (!variables.isNewService) {
         await queryClient.invalidateQueries({ queryKey: ["service", String(variables.serviceId)] });
       }
@@ -151,6 +161,10 @@ export function useServiceSaveFlow({
     setSaveNotice("");
     if (args.isNewService && !args.title.trim()) {
       setSaveNotice("Укажите название услуги");
+      return;
+    }
+    if (args.isAdmin && args.supplierRecordId <= 0) {
+      setSaveNotice("Сначала сохраните исполнителя в окне «Редактировать»");
       return;
     }
     setIsCreatingService(args.isNewService);

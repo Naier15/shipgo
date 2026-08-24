@@ -6,6 +6,7 @@ import type { Service } from "@/dto/document";
 import { useCategories } from "@/hooks/useCategories";
 import { useDocumentQueueViewModel } from "@/hooks/useDocumentQueueViewModel";
 import { useServiceSaveFlow } from "@/hooks/useServiceSaveFlow";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import AddDocumentModal from "@/components/document/AddDocumentModal";
 import EditDocumentModal from "@/components/service/EditDocumentModal";
 import ServiceHeader from "@/components/service/ServiceHeader";
@@ -13,6 +14,7 @@ import ServiceDocumentsPanel from "@/components/service/ServiceDocumentsPanel";
 import ServiceShareModal from "@/components/service/ServiceShareModal";
 import ServiceCategoryModal from "@/components/service/ServiceCategoryModal";
 import { ServiceSaveOverlays } from "@/components/service/ServiceSaveOverlays";
+import { NEW_SUPPLIER_OPTION_ID } from "@/components/service/SupplierPicker";
 import type { SupplierFieldKey, SupplierFieldValues } from "@/lib/supplierFields";
 import { buildSupplierFieldValues, normalizeSupplierVisibles } from "@/lib/supplierFields";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
@@ -40,6 +42,7 @@ const ServiceFullCard = (
   const buildSupplierFieldValuesFromService = (source: Service["supplier"]): SupplierFieldValues =>
     buildSupplierFieldValues(source);
 
+  const { isAdmin } = useAuthSession();
   const mode = useServiceEditorStore((state) => state.mode);
   const isEdited = mode !== "view";
   const canEdit = useServiceEditorStore((state) => state.editPermission);
@@ -73,7 +76,12 @@ const ServiceFullCard = (
   const [hasAutoOpenedCategoryModal, setHasAutoOpenedCategoryModal] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
   const [lastSaveSuccess, setLastSaveSuccess] = useState(false);
-  const [supplierValues, setSupplierValues] = useState<SupplierFieldValues>(() => buildSupplierFieldValuesFromService(service.supplier));
+  const [supplierRecordId, setSupplierRecordId] = useState(() =>
+    isNewService ? NEW_SUPPLIER_OPTION_ID : service.supplier.id,
+  );
+  const [supplierValues, setSupplierValues] = useState<SupplierFieldValues>(() =>
+    buildSupplierFieldValuesFromService(service.supplier),
+  );
   const [visibleSupplierFields, setVisibleSupplierFields] = useState<SupplierFieldKey[]>(() =>
     normalizeSupplierVisibles(service.supplier.visibles),
   );
@@ -139,10 +147,30 @@ const ServiceFullCard = (
   }, [service.id, service.title, service.description]);
 
   useEffect(() => {
-    const nextValues = buildSupplierFieldValuesFromService(service.supplier);
-    setSupplierValues(nextValues);
+    if (isNewService && isAdmin) {
+      setSupplierRecordId(NEW_SUPPLIER_OPTION_ID);
+      setSupplierValues({
+        title: "",
+        inn: "",
+        kpp: "",
+        orgn: "",
+        bank_name: "",
+        bank_account: "",
+        bik: "",
+        corr_account: "",
+        address: "",
+        phone: "",
+        director: "",
+        license: "",
+        comment: "",
+      });
+      setVisibleSupplierFields([]);
+      return;
+    }
+    setSupplierRecordId(service.supplier.id);
+    setSupplierValues(buildSupplierFieldValuesFromService(service.supplier));
     setVisibleSupplierFields(normalizeSupplierVisibles(service.supplier.visibles));
-  }, [service.id, service.supplier]);
+  }, [isAdmin, isNewService, service.id, service.supplier]);
 
   useEffect(() => {
     if (!shareModalOpen) return;
@@ -249,12 +277,13 @@ const ServiceFullCard = (
     await saveChanges({
       isEdited,
       isNewService,
+      isAdmin,
       serviceId: service.id,
       title,
       description,
       categoryId: category.id,
       documentChanges,
-      supplierRecordId: service.supplier.id,
+      supplierRecordId,
       supplierSnapshot: supplierValues,
       supplierVisibleKeys: visibleSupplierFields,
     });
@@ -262,12 +291,12 @@ const ServiceFullCard = (
     category.id,
     description,
     documentChanges,
+    isAdmin,
     isEdited,
     isNewService,
-    onSaveStateChange,
     saveChanges,
     service.id,
-    service.supplier.id,
+    supplierRecordId,
     supplierValues,
     title,
     visibleSupplierFields,
@@ -293,9 +322,12 @@ const ServiceFullCard = (
       <ServiceHeader
         serviceId={service.id}
         isEdited={isEdited}
+        isAdmin={isAdmin}
+        isNewService={isNewService}
         category={category}
         title={title}
         description={description}
+        supplierRecordId={supplierRecordId}
         supplierValues={supplierValues}
         visibleSupplierFields={visibleSupplierFields}
         userAccountPhone={userAccountPhone}
@@ -304,7 +336,15 @@ const ServiceFullCard = (
           setTitle((previous) => nextValue.trim() || previous);
         }}
         onDescriptionApply={setDescription}
-        onSupplierApply={({ values, visibleFields }) => {
+        onSupplierApply={({ values, visibleFields, createdSupplierId }) => {
+          setSupplierValues(values);
+          setVisibleSupplierFields(visibleFields);
+          if (createdSupplierId) {
+            setSupplierRecordId(createdSupplierId);
+          }
+        }}
+        onSupplierRecordChange={({ supplierRecordId: nextId, values, visibleFields }) => {
+          setSupplierRecordId(nextId);
           setSupplierValues(values);
           setVisibleSupplierFields(visibleFields);
         }}

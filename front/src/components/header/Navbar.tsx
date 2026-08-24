@@ -158,7 +158,7 @@ const Navbar = (props: NavbarProps) => {
             <div className="relative w-full max-w-90">
               <input
                 type="text"
-                placeholder="Поискать интересное"
+                placeholder="Поиск"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
                 onKeyDown={(event) => {
@@ -241,7 +241,7 @@ const Navbar = (props: NavbarProps) => {
                   type="text"
                   inputMode="search"
                   enterKeyHint="search"
-                  placeholder="Поискать интересное"
+                  placeholder="Поиск"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
                   onKeyDown={(event) => {

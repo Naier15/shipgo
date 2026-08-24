@@ -1,8 +1,8 @@
 import logging
 
 from internal.core.errors import ForbiddenError, NotFoundError
-from internal.domain.suppliers import is_owner, normalize_phone
-from internal.dto.supplier import SupplierC, SupplierR, SupplierU
+from internal.domain.suppliers import can_manage_supplier, normalize_phone
+from internal.dto.supplier import SupplierC, SupplierR, SupplierTitleR, SupplierU
 from internal.interfaces.common import UnitOfWorkInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 
@@ -26,6 +26,33 @@ async def get_my_supplier(
     repo: SupplierRepoInterface,
 ) -> SupplierR:
     row = await ensure_supplier_for_user(repo=repo, user_id=user_id)
+    return SupplierR.model_validate(row)
+
+
+async def list_supplier_titles(
+    *,
+    repo: SupplierRepoInterface,
+) -> list[SupplierTitleR]:
+    rows = await repo.list_titles()
+    return [SupplierTitleR.model_validate(row) for row in rows]
+
+
+async def get_supplier(
+    *,
+    supplier_id: int,
+    repo: SupplierRepoInterface,
+    user_id: int,
+    is_admin: bool = False,
+) -> SupplierR:
+    row = await repo.get(supplier_id)
+    if row is None:
+        raise NotFoundError("Supplier not found")
+    if not can_manage_supplier(
+        supplier_user_id=row.user_id,
+        user_id=user_id,
+        is_admin=is_admin,
+    ):
+        raise ForbiddenError("You can only view supplier you own")
     return SupplierR.model_validate(row)
 
 
@@ -61,11 +88,16 @@ async def update_supplier(
     uow: UnitOfWorkInterface,
     *,
     user_id: int,
+    is_admin: bool = False,
 ) -> int:
     supplier = await repo.get(supplier_id)
     if supplier is None:
         raise NotFoundError("Supplier not found")
-    if not is_owner(supplier_user_id=supplier.user_id, user_id=user_id):
+    if not can_manage_supplier(
+        supplier_user_id=supplier.user_id,
+        user_id=user_id,
+        is_admin=is_admin,
+    ):
         raise ForbiddenError("You can only update supplier you created")
     payload.phone = normalize_phone(payload.phone)
     updated = await repo.update(
