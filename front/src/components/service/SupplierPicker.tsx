@@ -99,7 +99,7 @@ const SupplierPicker = ({
           setOpen((previous) => !previous);
           window.setTimeout(() => inputRef.current?.focus(), 0);
         }}
-        className="flex w-full min-w-0 items-center gap-2 rounded-md border border-y-hover/40 bg-b-first px-3 py-1.5 text-left text-xs text-w-first hover:bg-b-second disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full min-w-0 items-center gap-2 rounded-full border border-y-hover/40 bg-b-first px-3 py-1 text-left text-xs text-w-first hover:bg-b-second disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className="min-w-0 flex-1 truncate">
           {isLoading ? "Загрузка…" : selectedLabel}
@@ -108,14 +108,14 @@ const SupplierPicker = ({
       </button>
 
       {open ? (
-        <div className="absolute top-full right-0 left-0 z-40 mt-1 overflow-hidden rounded-md border border-y-hover/40 bg-b-first shadow-xl">
+        <div className="absolute top-full right-0 left-0 z-40 mt-1 overflow-hidden rounded-xl border border-y-hover/40 bg-b-first shadow-xl">
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Поиск…"
-            className="w-full border-b border-y-hover/25 bg-transparent px-3 py-2 text-xs text-w-first outline-none placeholder:text-w-second"
+            className="w-full border-b rounded-xl border-y-hover/25 bg-transparent px-3 py-2 text-xs text-w-first outline-none placeholder:text-w-second"
             aria-label="Поиск исполнителя"
           />
           <ul
