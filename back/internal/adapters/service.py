@@ -4,6 +4,7 @@ from sqlalchemy.orm import selectinload
 
 from internal.adapters.base import BaseCRUD
 from internal.models.service import Service as ServiceModel
+from internal.models.supplier import Supplier as SupplierModel
 
 
 class Service(BaseCRUD[ServiceModel]):
@@ -31,6 +32,7 @@ class Service(BaseCRUD[ServiceModel]):
         limit: int = 10, 
         category_ids: list[int] | None = None,
         supplier_id: int | None = None,
+        user_id: int | None = None,
     ) -> list[ServiceModel]:
         query = (
             select(ServiceModel)
@@ -46,6 +48,8 @@ class Service(BaseCRUD[ServiceModel]):
             query = query.where(ServiceModel.category_id.in_(category_ids))
         if supplier_id is not None:
             query = query.where(ServiceModel.supplier_id == supplier_id)
+        if user_id is not None:
+            query = query.join(ServiceModel.supplier).where(SupplierModel.user_id == user_id)
         query = query.where(ServiceModel.archive.is_(None))
 
         query = (

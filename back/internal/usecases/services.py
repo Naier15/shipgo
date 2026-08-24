@@ -33,6 +33,7 @@ async def get_services(
     category_id: int | None = None,
     category_ids: list[int] | None = None,
     supplier_id: int | None = None,
+    user_id: int | None = None,
 ) -> list[ServiceR]:
     filter_category_ids = resolve_filter_category_ids(
         category_id=category_id,
@@ -43,8 +44,25 @@ async def get_services(
         limit=limit,
         category_ids=filter_category_ids,
         supplier_id=supplier_id,
+        user_id=user_id,
     )
     return [ServiceR.model_validate(s) for s in services]
+
+
+ADMIN_OWNED_SERVICES_LIMIT = 500
+
+
+async def get_admin_owned_services(
+    repo: ServiceRepoInterface,
+    *,
+    user_id: int,
+) -> list[ServiceR]:
+    return await get_services(
+        repo,
+        skip=0,
+        limit=ADMIN_OWNED_SERVICES_LIMIT,
+        user_id=user_id,
+    )
 
 
 async def get_service(service_id: int, repo: ServiceRepoInterface) -> ServiceR:

@@ -6,10 +6,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from internal.core.di import get_search_service, get_service_repo, get_supplier_repo
 from internal.interfaces.services import SearchInterface, ServiceRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
-from internal.middleware.auth import is_admin_from_token, require_access_token, require_current_user_id
+from internal.middleware.auth import (
+    is_admin_from_token,
+    require_access_token,
+    require_admin_user_id,
+    require_current_user_id,
+)
 from internal.usecases.services import (
     archive_service,
     create_service,
+    get_admin_owned_services,
     get_cached_search_services,
     get_service,
     get_services,
@@ -45,6 +51,15 @@ async def list_services_(
         category_ids=category_ids,
         supplier_id=supplier_id,
     )
+
+
+@router_v1.get("/mine", response_model=list[ServiceR], status_code=status.HTTP_200_OK)
+async def list_admin_owned_services_(
+    repo: ServiceRepoInterface = Depends(get_service_repo),
+    admin_id: int = Depends(require_admin_user_id),
+) -> list[ServiceR]:
+    """Все неархивные услуги по всем supplier, привязанным к admin-аккаунту."""
+    return await get_admin_owned_services(repo, user_id=admin_id)
 
 
 @router_v1.get("/search", response_model=list[ServiceR])

@@ -6,9 +6,11 @@ from internal.dto.service import ServiceC, ServiceU
 from pkg.cache.lru import AsyncLruCache
 from internal.usecases.services import (
     SEARCH_CACHE_SIZE,
+    ADMIN_OWNED_SERVICES_LIMIT,
     _search_cache_key,
     clear_search_services_cache,
     create_service,
+    get_admin_owned_services,
     get_cached_search_services,
     get_service,
     get_services,
@@ -196,6 +198,7 @@ async def test_search_services_es_connection_error_falls_back_to_list(session, e
         limit=20,
         category_ids=[1, 2],
         supplier_id=None,
+        user_id=None,
     )
     repo.get_with_relations.assert_not_called()
 
@@ -314,5 +317,23 @@ async def test_get_services_delegates_to_adapter(session):
         limit=3,
         category_ids=None,
         supplier_id=None,
+        user_id=None,
     )
     assert len(results) == 3
+
+
+async def test_get_admin_owned_services_filters_by_supplier_user_id(session):
+    svcs = [make_service(id=1)]
+    repo = AsyncMock()
+    repo.get_some = AsyncMock(return_value=svcs)
+    with patch("internal.usecases.services.ServiceR.model_validate", side_effect=lambda s: MagicMock(id=s.id)):
+        results = await get_admin_owned_services(repo, user_id=7)
+
+    repo.get_some.assert_awaited_once_with(
+        skip=0,
+        limit=ADMIN_OWNED_SERVICES_LIMIT,
+        category_ids=None,
+        supplier_id=None,
+        user_id=7,
+    )
+    assert len(results) == 1

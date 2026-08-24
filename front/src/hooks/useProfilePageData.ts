@@ -12,7 +12,7 @@ import type { Service, UserProfile } from "@/dto/document";
 export function useProfilePageData() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { userId, isAuthenticated } = useAuthSession({ requireAuth: true });
+  const { userId, isAdmin, isAuthenticated } = useAuthSession({ requireAuth: true });
 
   const profileQuery = useQuery({
     queryKey: userId !== null ? queryKeys.userProfile(userId) : ["user-profile", "guest"],
@@ -28,9 +28,15 @@ export function useProfilePageData() {
   });
 
   const servicesQuery = useQuery({
-    queryKey: userId !== null ? queryKeys.servicesMine(userId) : ["services", "mine", "guest"],
+    queryKey:
+      userId !== null
+        ? [...queryKeys.servicesMine(userId), isAdmin ? "admin" : "user"]
+        : ["services", "mine", "guest"],
     queryFn: async () => {
       try {
+        if (isAdmin) {
+          return await apiJson<Service[]>("/v1/services/mine", { method: "GET" });
+        }
         const supplier = await apiJson<{ id: number }>("/v1/suppliers/me", { method: "GET" });
         return await apiJson<Service[]>(`/v1/services?supplier_id=${supplier.id}`);
       } catch (error) {
