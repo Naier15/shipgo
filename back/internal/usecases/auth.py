@@ -72,6 +72,10 @@ async def signin(
     if user is None or not user.password or not hasher.verify_password(payload.password, user.password):
         raise UnauthorizedError("Incorrect credentials")
 
+    for s in await sessions.get_active_by_user_id_for_update(user.id):
+        if not s.revoked:
+            await sessions.update(s.id, revoked=True)
+
     access_token = tokens.create_access_token(
         subject=user.id,
         email=user.email,
