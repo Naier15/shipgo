@@ -12,7 +12,9 @@ import type { Service, UserProfile } from "@/dto/document";
 export function useProfilePageData() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { userId, isAdmin, isAuthenticated } = useAuthSession({ requireAuth: true });
+  const { userId, isAdmin, isAuthenticated, isLoading: isAuthLoading } = useAuthSession({
+    requireAuth: true,
+  });
 
   const profileQuery = useQuery({
     queryKey: userId !== null ? queryKeys.userProfile(userId) : ["user-profile", "guest"],
@@ -59,7 +61,9 @@ export function useProfilePageData() {
     isAuthenticated,
     profile: profileQuery.data,
     services: servicesQuery.data ?? [],
-    isServicesLoading: servicesQuery.isLoading,
+    // Auth starts as "loading" on SSR and first client paint; keep showing the loader
+    // until the services query has actually resolved for an authenticated user.
+    isServicesLoading: isAuthLoading || (userId !== null && servicesQuery.isPending),
     handlePullRefresh,
   };
 }

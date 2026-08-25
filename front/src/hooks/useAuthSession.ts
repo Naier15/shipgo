@@ -25,14 +25,10 @@ function readSessionFromStorage(): { userId: number | null; isAdmin: boolean; ha
 export function useAuthSession(options?: { requireAuth?: boolean }) {
   const router = useRouter();
   const requireAuth = options?.requireAuth ?? false;
-  const initial = readSessionFromStorage();
-  const [userId, setUserId] = useState<number | null>(initial.userId);
-  const [isAdmin, setIsAdmin] = useState(initial.isAdmin);
-  const [status, setStatus] = useState<AuthSessionStatus>(() => {
-    if (initial.userId != null) return "authenticated";
-    if (typeof window === "undefined") return "loading";
-    return "guest";
-  });
+  // Keep SSR and the client's first paint identical: localStorage is only read in useEffect.
+  const [userId, setUserId] = useState<number | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [status, setStatus] = useState<AuthSessionStatus>("loading");
 
   useEffect(() => {
     const session = readSessionFromStorage();
