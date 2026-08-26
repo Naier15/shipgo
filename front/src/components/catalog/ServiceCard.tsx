@@ -31,7 +31,7 @@ function CardDescription({
   return (
     <div
       className={cn(
-        "mt-1 min-w-0 overflow-hidden text-left text-sm text-w-second leading-relaxed",
+        "mt-1 min-w-0 overflow-hidden text-justify text-sm text-w-second leading-relaxed",
         lineClampClass,
         fillHeight && "min-h-0 flex-1",
       )}
