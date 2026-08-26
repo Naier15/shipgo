@@ -1,6 +1,7 @@
 import {
   Anchor,
   Barrel,
+  Boxes,
   BrickWall,
   CircleHelp,
   Handshake,
@@ -24,6 +25,7 @@ export const CATEGORY_ICON_BY_ID: Record<number, LucideIcon> = {
   8: Package, // Запчасти
   9: Ship, // Рейдовые катера
   10: BrickWall, // Причальные стенки
+  11: Boxes, // Судовое снабжение
 };
 
 export const DEFAULT_CATEGORY_ICON = CircleHelp;
