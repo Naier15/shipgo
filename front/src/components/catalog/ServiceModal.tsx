@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { getServicePagePath, isWelcomeService } from "@/lib/welcomeService";
 import { Button } from "@/ui/button";
 
-const MODAL_IMAGE_CLASS = "max-h-[38vh] w-full max-w-full rounded-xl object-contain";
+const MODAL_IMAGE_CLASS = "h-full w-full max-w-full rounded-xl object-contain";
 
 const ServiceModal = (
   props: {
@@ -46,7 +46,7 @@ const ServiceModal = (
         >
           <div
             className={cn(
-              "relative grid h-auto max-h-[70vh] grid-rows-[auto_0fr_minmax(0,1fr)] min-w-0 w-full max-w-md overflow-hidden rounded-2xl bg-b-first p-4 shadow-lg"
+              "relative grid h-[70vh] max-h-[70vh] grid-rows-[30%_minmax(0,1fr)] min-w-0 w-full max-w-md overflow-hidden rounded-2xl bg-b-first p-4 shadow-lg"
             )}
             onClick={(e) => e.stopPropagation()}
           >
@@ -66,8 +66,6 @@ const ServiceModal = (
                 imageClassName={MODAL_IMAGE_CLASS}
               />
             </div>
-
-            <div aria-hidden />
 
             <div className="flex min-h-0 min-w-0 flex-col overflow-hidden mt-3">
               <h2 className="line-clamp-2 shrink-0 text-xl font-bold leading-snug text-center">
