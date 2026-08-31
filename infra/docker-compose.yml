@@ -89,6 +89,7 @@ services:
     build:
       context: ..
       dockerfile: front/deployments/Dockerfile
+    restart: unless-stopped
 
   blackbox:
     image: prom/blackbox-exporter:latest
