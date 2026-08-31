@@ -1,6 +1,7 @@
 __pycache__/
 .vscode/
 configs/data/
+configs/dump/
 .env*
 back/pkg/alembic/versions/*
 

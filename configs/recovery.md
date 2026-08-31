@@ -1,0 +1,1 @@
+docker exec -i postgres_prod psql -U postgres -d shipgo < configs/dump/dump_31_08_26.sql
