@@ -30,3 +30,4 @@ next-env.d.ts
 # front
 /front/build
 /front/node_modules
+/card/output
