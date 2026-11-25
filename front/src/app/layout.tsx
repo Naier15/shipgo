@@ -26,8 +26,8 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   ...rootPageMetadata,
   icons: {
-    icon: "/logo/ShipGo2.png",
-    apple: "/logo/ShipGo2.png",
+    icon: "/logo/ShipGo-icon.png",
+    apple: "/logo/ShipGo-icon.png",
   },
   robots: {
     index: true,

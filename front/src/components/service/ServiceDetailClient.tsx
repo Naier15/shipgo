@@ -15,7 +15,6 @@ import { useScrollContainerRef } from "@/hooks/useScrollContainerRef";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { queryKeys } from "@/lib/queryKeys";
 import { createWelcomeService, isWelcomeService, WELCOME_SERVICE_SLUG } from "@/lib/welcomeService";
-import Link from "next/link";
 import { Button } from "@/ui/button";
 import { useServiceEditorStore } from "@/store/serviceEditorStore";
 import { waitForFieldCommit } from "@/lib/flushActiveField";
@@ -53,6 +52,7 @@ export default function ServiceDetailClient() {
   useBodyScrollLock();
   const { userId: authUserId, isAdmin } = useAuthSession();
   const [backHref, setBackHref] = useState("/");
+  const [useHistoryBack, setUseHistoryBack] = useState(false);
   const [saveAction, setSaveAction] = useState<(() => Promise<void>) | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState("");
@@ -153,18 +153,27 @@ export default function ServiceDetailClient() {
   useEffect(() => {
     if (isWelcomeServicePage) {
       setBackHref("/");
+      setUseHistoryBack(false);
       return;
     }
     if (isNewService) {
       setBackHref("/profile");
+      setUseHistoryBack(false);
       return;
     }
     const previousPath = sessionStorage.getItem("previousPath");
-    if (previousPath === "/" || previousPath === "/profile") {
-      setBackHref(previousPath);
+    if (previousPath === "/") {
+      setBackHref("/");
+      setUseHistoryBack(true);
+      return;
+    }
+    if (previousPath === "/profile") {
+      setBackHref("/profile");
+      setUseHistoryBack(false);
       return;
     }
     setBackHref(canEdit ? "/profile" : "/");
+    setUseHistoryBack(false);
   }, [canEdit, isNewService, isWelcomeServicePage]);
 
   useEffect(() => {
@@ -233,12 +242,22 @@ export default function ServiceDetailClient() {
             )}
           >
             <div className="relative flex items-center justify-between">
-              <Link href={backHref}>
-                <Button variant="ghost" size="lg" className="text-y-first hover:text-y-hover">
-                  <CircleChevronLeft className="" />
-                  <span>{backHref === "/profile" ? "Назад" : "Все услуги"}</span>
-                </Button>
-              </Link>
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                className="text-y-first hover:text-y-hover"
+                onClick={() => {
+                  if (useHistoryBack && window.history.length > 1) {
+                    router.back();
+                    return;
+                  }
+                  router.push(backHref);
+                }}
+              >
+                <CircleChevronLeft className="" />
+                <span>{backHref === "/profile" ? "Назад" : "Все услуги"}</span>
+              </Button>
               {canEdit ? (
                 <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2">
                   <span
