@@ -1,0 +1,109 @@
+name: front
+
+on:
+  push:
+    paths:
+      - "front/**"
+      - ".github/workflows/front.yml"
+  pull_request:
+    paths:
+      - "front/**"
+      - ".github/workflows/front.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build front image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: front/deployments/Dockerfile
+          target: prod
+          push: false
+          load: true
+          build-args: |
+            TURNSTILE_WIDGET_ID=${{ vars.TURNSTILE_SITE_KEY }}
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'https://api.shipgo.ru' }}
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://shipgo.ru' }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=${{ vars.NEXT_PUBLIC_SENTRY_ENVIRONMENT || 'production' }}
+            SENTRY_ENABLED=${{ vars.SENTRY_ENABLED || 'false' }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          tags: shipgo-front:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy front to server
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SHIPGO_SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SHIPGO_SSH_HOST }}
+          REMOTE_DIR: ${{ secrets.SHIPGO_REMOTE_DIR }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SSH_PRIVATE_KEY:-}" ] || [ -z "${SSH_HOST:-}" ]; then
+            echo "Missing secrets: SHIPGO_SSH_PRIVATE_KEY and/or SHIPGO_SSH_HOST" >&2
+            exit 1
+          fi
+
+          REMOTE_DIR="${REMOTE_DIR:-/home}"
+          BRANCH="${GITHUB_REF_NAME}"
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/shipgo
+          chmod 600 ~/.ssh/shipgo
+
+          ssh -i ~/.ssh/shipgo \
+            -o StrictHostKeyChecking=accept-new \
+            -o IdentitiesOnly=yes \
+            "$SSH_HOST" bash -s -- "$BRANCH" "$REMOTE_DIR" <<'REMOTE'
+          set -euo pipefail
+
+          BRANCH="$1"
+          REMOTE_DIR="$2"
+
+          cd "$REMOTE_DIR"
+
+          if [[ ! -d .git ]]; then
+            echo "Not a git repository: $REMOTE_DIR" >&2
+            exit 1
+          fi
+
+          echo "==> git fetch"
+          git fetch origin --prune
+
+          echo "==> git switch ${BRANCH}"
+          if git show-ref --verify --quiet "refs/heads/${BRANCH}"; then
+            git switch "${BRANCH}"
+          elif git show-ref --verify --quiet "refs/remotes/origin/${BRANCH}"; then
+            git switch -c "${BRANCH}" --track "origin/${BRANCH}"
+          else
+            echo "Branch not found locally or on origin: ${BRANCH}" >&2
+            exit 1
+          fi
+
+          echo "==> git pull"
+          git pull --ff-only origin "${BRANCH}"
+
+          echo "==> rebuild front"
+          make build-d env=prod app=front
+
+          echo "==> disk cleanup"
+          docker builder prune -af
+          docker image prune -f
+
+          echo "==> done"
+          REMOTE
