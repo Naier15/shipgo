@@ -163,7 +163,7 @@ const ServiceSection = (
         )}
         {!isPending && !error && displayCards.length > 0 && (
           <div className="container mx-auto px-10 lg:px-30">
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3 xl:items-stretch">
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3 xl:items-stretch mt-10">
               {displayCards.map((card, index) => {
                 const isWelcomeCard = isWelcomeService(card.id);
 
@@ -180,7 +180,7 @@ const ServiceSection = (
                       service={card}
                       index={index}
                       variant={isWelcomeCard ? "welcome" : "default"}
-                      className={isWelcomeCard ? "xl:col-span-3 my-6" : undefined}
+                      className={isWelcomeCard ? "xl:col-span-3" : undefined}
                       onClick={() => handleCardClick(card)}
                     />
                   </Fragment>
