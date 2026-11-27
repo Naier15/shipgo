@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Menu, X, UserRoundCheck } from "lucide-react";
+import { MapPin, Menu, X, UserRoundCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Moto from "@/components/header/Moto";
 import { Button } from "@/ui/button";
@@ -21,6 +21,7 @@ interface NavbarProps {
 const Navbar = (props: NavbarProps) => {
   const [isBurgerMenuOpen, setBurgerMenuOpen] = useState(false);
   const [searchInput, setSearchInput] = useState(props.searchQuery ?? "");
+  const [city, setCity] = useState("vladivostok");
   const pathname = usePathname();
   const router = useRouter();
   const [authSession, setAuthSession] = useState<"loading" | "guest" | "signedIn">("loading");
@@ -130,12 +131,12 @@ const Navbar = (props: NavbarProps) => {
           : "py-3"
           }`}
       >
-        <div className="container mx-auto flex items-center justify-between gap-4">
+        <div className="container mx-auto flex items-center justify-between gap-4 px-6 lg:px-0">
           {/* Левый край — логотип */}
           <button
             type="button"
             onClick={handleLogoClick}
-            className="flex items-center justify-start text-left cursor-pointer gap-2 ml-2"
+            className="flex items-center justify-start text-left cursor-pointer gap-2"
           >
             <Logo />
             <div className="text-md text-left">
@@ -155,7 +156,7 @@ const Navbar = (props: NavbarProps) => {
 
           {/* Центр — поиск (только для больших экранов) */}
           <div className="hidden lg:flex items-center flex-1 justify-end gap-2">
-            <div className="relative w-full max-w-90">
+            <div className="relative w-full max-w-84">
               <input
                 type="text"
                 placeholder="Поиск"
@@ -184,6 +185,26 @@ const Navbar = (props: NavbarProps) => {
 
           {/* Правый край — контакты и вход (только для больших экранов) */}
           <div className="hidden lg:flex items-center justify-end gap-4">
+            <div className="group relative shrink-0">
+              <MapPin
+                className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-w-first transition-colors group-hover:text-y-hover"
+                aria-hidden
+              />
+              <select
+                aria-label="Город"
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                className="cursor-pointer appearance-none bg-transparent py-1 pl-5 pr-0 text-sm font-medium text-w-first transition-colors hover:text-y-hover focus:outline-none"
+              >
+                <option value="vladivostok" className="bg-b-second text-w-first">
+                  Владивосток
+                </option>
+              </select>
+              {/* <ChevronDown
+                className="pointer-events-none absolute right-0 top-1/2 size-4 -translate-y-1/2 text-w-first transition-colors group-hover:text-y-hover"
+                aria-hidden
+              /> */}
+            </div>
             <Link
               href="/about"
               className="text-sm font-medium text-w-first hover:text-y-hover"
@@ -263,6 +284,22 @@ const Navbar = (props: NavbarProps) => {
                   </button>
                 ) : null}
               </div>
+              <label className="group flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl px-4 py-3 transition-colors hover:bg-b-second active:bg-b-second/80">
+                <MapPin
+                  className="size-4 shrink-0 text-w-first transition-colors group-hover:text-y-hover"
+                  aria-hidden
+                />
+                <select
+                  aria-label="Город"
+                  value={city}
+                  onChange={(event) => setCity(event.target.value)}
+                  className="cursor-pointer appearance-none bg-transparent text-base font-medium text-w-first transition-colors group-hover:text-y-hover focus:outline-none"
+                >
+                  <option value="vladivostok" className="bg-b-second text-w-first">
+                    Владивосток
+                  </option>
+                </select>
+              </label>
               <Link
                 href="/about"
                 className="rounded-xl px-4 py-3 text-center text-base font-medium text-w-first transition-colors hover:bg-b-second hover:text-y-hover active:bg-b-second/80"
