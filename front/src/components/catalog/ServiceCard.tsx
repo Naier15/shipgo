@@ -151,7 +151,7 @@ const ServiceCard = (
           <div className="flex items-center justify-center rounded-xl text-y-first">
             <CategoryIcon className="m-1 h-7 w-7" />
           </div>
-          <h3 className="min-w-0 flex-1 line-clamp-2 text-lg font-semibold leading-snug">{props.service.title}</h3>
+          <h3 className="min-w-0 flex-1 line-clamp-2 text-lg font-semibold leading-snug">{props.service.title} hello</h3>
         </div>
         <CardDescription
           text={props.service.description}
