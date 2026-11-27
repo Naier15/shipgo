@@ -34,7 +34,8 @@ run-test:
 b ?=
 app ?=
 clean ?=
-.PHONY: deploy clean
+m ?=
+.PHONY: deploy clean migrate-if-needed ensure-alembic-versions
 
 # Optional flag goal: make deploy clean b=<branch>
 clean:
@@ -46,11 +47,41 @@ deploy:
 
 # Migrations
 migrate:
-	$(DC) exec back pipenv run alembic revision --autogenerate -m "$(m)"
+	@test -n "$(m)" || (echo "Usage: make migrate m=<message>" >&2; exit 1)
+	$(DC) exec -T back pipenv run alembic revision --autogenerate -m "$(m)"
+
 upgrade:
-	$(DC) exec back pipenv run alembic upgrade head
+	$(DC) exec -T back pipenv run alembic upgrade head
+
 downgrade:
-	$(DC) exec back pipenv run alembic downgrade -1
+	$(DC) exec -T back pipenv run alembic downgrade -1
+
+# Если на хосте ещё нет versions — взять baseline из собранного образа (один раз).
+ensure-alembic-versions:
+	@mkdir -p back/pkg/alembic/versions
+	@if ! ls back/pkg/alembic/versions/*.py >/dev/null 2>&1; then \
+		echo "==> host alembic versions empty, seeding from back image"; \
+		img=$$($(DC) images -q back | head -n1); \
+		test -n "$$img" || (echo "back image not found; run build first" >&2; exit 1); \
+		cid=$$(docker create "$$img"); \
+		docker cp "$$cid:/app/pkg/alembic/versions/." ./back/pkg/alembic/versions/; \
+		docker rm "$$cid" >/dev/null; \
+	fi
+
+# Каждое окружение само: upgrade → check → при drift autogenerate + upgrade.
+# m по умолчанию = текущая дата. Без копирования в git и без лишней пересборки.
+migrate-if-needed: ensure-alembic-versions
+	@msg="$(if $(strip $(m)),$(m),$(shell date +%Y-%m-%d))"; \
+	echo "==> apply pending migrations"; \
+	$(DC) exec -T back pipenv run alembic upgrade head; \
+	echo "==> check models vs database"; \
+	if $(DC) exec -T back pipenv run alembic check; then \
+		echo "==> no schema changes, skip migrate"; \
+	else \
+		echo "==> schema changes detected, creating migration '$$msg'"; \
+		$(DC) exec -T back pipenv run alembic revision --autogenerate -m "$$msg"; \
+		$(DC) exec -T back pipenv run alembic upgrade head; \
+	fi
 
 # Elasticsearch
 reindex:

@@ -91,6 +91,12 @@ else
   make "${BUILD_TARGET}" env=prod
 fi
 
+# Автомиграция только если в деплое есть back (или деплой всех сервисов).
+if [[ -z "$APPS_CSV" || ",${APPS_CSV}," == *",back,"* ]]; then
+  echo "==> migrate if models changed, else skip"
+  make migrate-if-needed env=prod
+fi
+
 echo "==> disk cleanup"
 docker builder prune -af
 docker image prune -f
