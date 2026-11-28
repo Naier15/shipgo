@@ -131,7 +131,7 @@ const Navbar = (props: NavbarProps) => {
           : "py-3"
           }`}
       >
-        <div className="container mx-auto flex items-center justify-between gap-4 px-6 lg:px-0">
+        <div className="container mx-auto flex items-center justify-between gap-4 px-4 lg:px-0">
           {/* Левый край — логотип */}
           <button
             type="button"
