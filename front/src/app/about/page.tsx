@@ -10,7 +10,7 @@ import { createClientId } from "@/lib/clientId";
 import { navigateToHomeSearch } from "@/lib/navigation";
 import { FileImage, FilePlus2, FileText, Loader2, X } from "lucide-react";
 
-const ADMIN_EMAIL = "shipgo@mail.ru";
+const ADMIN_EMAIL = "info@shipgo.ru";
 
 type QueuedAttachment = {
   clientId: string;

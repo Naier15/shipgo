@@ -29,8 +29,11 @@ DPI = (300, 300)
 
 NAME = "SHIPGO"
 TAGLINE = "Обслуживание и ремонт судов"
-EMAIL = "shipgo@mail.ru"
+EMAIL = "info@shipgo.ru"
 PHONE = "+7 (914) 716-61-83"
+PHONE_ALT = "+7 (914) 662-90-08"
+PERSON = "Роман"
+PERSON_ALT = "Алексей"
 WEB = "shipgo.ru"
 QR_URL = "https://shipgo.ru"
 
@@ -44,7 +47,7 @@ LOGO_PLATE_CORNER_FRAC = 0.2
 LOGO_PLATE_BORDER_WIDTH = 2
 LOGO_PLATE_BORDER_COLOR = WHITE
 CONTENT_SCALE = 0.9
-QR_SIZE_SCALE = 0.92
+QR_SIZE_SCALE = 1.0
 # Стиль модулей QR: square | rounded | dots | soft
 QR_STYLE = "square"
 QR_COMPARE_STYLES = ("rounded", "dots", "soft")
@@ -372,7 +375,7 @@ def paste_qr_logo_velvet_plate(
 
 ICON_SIZE = 30
 ICON_GAP = 12
-LUCIDE_CONTACT = {"mail": "mail", "phone": "phone", "globe": "globe"}
+LUCIDE_CONTACT = {"mail": "mail", "phone": "phone", "globe": "globe", "user": "user"}
 
 
 def _lucide_scale(v: float, pad: float, scale: float) -> float:
@@ -694,7 +697,12 @@ class CardLayout:
     contact_row_gap: int
 
 
-def compute_card_layout(fonts: dict) -> CardLayout:
+def compute_card_layout(
+    fonts: dict,
+    *,
+    phone: str | None = None,
+    person: str | None = None,
+) -> CardLayout:
     velvet = create_velvet_background(W, H)
     draw = ImageDraw.Draw(velvet)
     faces: FontFaces = fonts["faces"]  # type: ignore[assignment]
@@ -703,7 +711,10 @@ def compute_card_layout(fonts: dict) -> CardLayout:
     name_tag_gap = NAME_TAG_GAP
     qr_text_gap = 44
     content_top = 28
-    contact_items = [(WEB, "globe"), (EMAIL, "mail"), (PHONE, "phone")]
+    phone_text = phone or PHONE
+    if person:
+        phone_text = f"{phone_text}  |  {person}"
+    contact_items = [(WEB, "globe"), (EMAIL, "mail"), (phone_text, "phone")]
     contact_font = open_font(faces.contact, 28)
     contact_icon_size = 30
     contact_row_gap = 16
@@ -960,10 +971,16 @@ def pick_unified_text_block_fonts(
     return best_title, best_tag
 
 
-def generate_shipgo_card(fonts: dict, *, qr_style: str | None = None) -> Image.Image:
+def generate_shipgo_card(
+    fonts: dict,
+    *,
+    qr_style: str | None = None,
+    phone: str | None = None,
+    person: str | None = None,
+) -> Image.Image:
     """Канонический макет визитки (не менять раскладку без явного запроса)."""
     style = qr_style or QR_STYLE
-    layout = compute_card_layout(fonts)
+    layout = compute_card_layout(fonts, phone=phone, person=person)
     img = layout.velvet.copy()
     draw = ImageDraw.Draw(img)
     draw.rectangle((0, 0, 6, H), fill=YELLOW)
@@ -1004,10 +1021,12 @@ def export_card(
     write_svg: bool,
     qr_style: str | None = None,
     output_name: str | None = None,
+    phone: str | None = None,
+    person: str | None = None,
 ) -> Path:
     fonts = load_fonts(preset)
-    layout = compute_card_layout(fonts)
-    card = generate_shipgo_card(fonts, qr_style=qr_style)
+    layout = compute_card_layout(fonts, phone=phone, person=person)
+    card = generate_shipgo_card(fonts, qr_style=qr_style, phone=phone, person=person)
     if output_name:
         path = OUT_DIR / output_name
     elif preset == FONT_PRESET and (qr_style or QR_STYLE) == QR_STYLE:
