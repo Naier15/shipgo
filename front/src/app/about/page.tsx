@@ -132,7 +132,7 @@ export default function AboutPage() {
         </h1>
 
         <p className="mt-8 text-left text-w-second">
-          Прямая связь с администрацией сайта:{" "}
+          Прямая связь с командой сайта:{" "}
           <Link
             href={`mailto:${ADMIN_EMAIL}`}
             className="font-medium text-y-first underline-offset-2 hover:text-y-hover hover:underline"
@@ -142,7 +142,7 @@ export default function AboutPage() {
         </p>
 
         <p className="mt-4 text-left text-w-second">
-          Напишите нам, если у вас возникли вопросы, предложения или вы столкнулись с проблемами на сайте
+          Напишите нам, если у вас возникли вопросы, предложения или вы столкнулись с проблемами в работе сервиса
         </p>
 
         <div className="mt-5 space-y-6">
