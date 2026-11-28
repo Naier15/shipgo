@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Navbar from "@/components/header/Navbar";
 import ServiceSection from "@/components/catalog/ServiceSection";
 import CategoriesSidebar from "@/components/catalog/CategoriesSidebar";
+import FiltersSidebar from "@/components/catalog/FiltersSidebar";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useScrollContainerRef } from "@/hooks/useScrollContainerRef";
 
@@ -75,6 +76,12 @@ export default function Home() {
             isMobile={isMobile}
           />
         </div>
+
+        <FiltersSidebar
+          isMobile={isMobile}
+          isOpen={isFiltersOpen}
+          onClose={() => setIsFiltersOpen(false)}
+        />
       </div>
     </div>
   );

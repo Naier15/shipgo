@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose } from "lucide-react";
+import { PanelLeftClose, PanelRightClose } from "lucide-react";
 import { Button } from "@/ui/button";
 import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import ServiceModal from "@/components/catalog/ServiceModal";
@@ -146,6 +146,32 @@ const ServiceSection = (
                   className="relative cursor-pointer rounded-br-3xl border border-y-hover bg-b-second px-3 text-y-first hover:bg-y-first hover:text-b-first"
                 >
                   Категории
+                </Button>
+              )
+            )}
+          </div>
+          <div
+            className={cn(
+              "pointer-events-auto absolute top-0 right-0",
+              props.isFiltersOpen ? "top-5 right-5" : "top-1.5 right-1.5",
+            )}
+          >
+            {props.isFiltersOpen ? (
+              <div className="flex h-8 w-8 rounded-full hover:shadow-[0_0_40px_#FFD400]/40 transition-shadow duration-100">
+                <PanelRightClose
+                  strokeWidth="2px"
+                  onClick={props.onFiltersClick}
+                  className="m-auto h-full w-full cursor-pointer text-y-first hover:text-y-hover"
+                />
+              </div>
+            ) : (
+              (!props.isMobile || !props.isCategoriesOpen) && (
+                <Button
+                  size="sm"
+                  onClick={props.onFiltersClick}
+                  className="relative cursor-pointer rounded-bl-3xl border border-y-hover bg-b-second px-3 text-y-first hover:bg-y-first hover:text-b-first"
+                >
+                  Фильтры
                 </Button>
               )
             )}
