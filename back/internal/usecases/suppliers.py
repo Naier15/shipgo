@@ -1,8 +1,9 @@
 import logging
 
-from internal.core.errors import ForbiddenError, NotFoundError
+from internal.core.errors import ApplicationError, ForbiddenError, NotFoundError, ValidationError
 from internal.domain.suppliers import can_manage_supplier, normalize_phone
-from internal.dto.supplier import SupplierC, SupplierR, SupplierTitleR, SupplierU
+from internal.dto.supplier import OrganisationR, SupplierC, SupplierR, SupplierTitleR, SupplierU
+from pkg.dadata import get_dadata
 from internal.interfaces.common import UnitOfWorkInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 
@@ -35,6 +36,29 @@ async def list_supplier_titles(
 ) -> list[SupplierTitleR]:
     rows = await repo.list_titles()
     return [SupplierTitleR.model_validate(row) for row in rows]
+
+
+async def search_organisations(
+    *,
+    inn: str | None,
+    org: str | None,
+) -> list[OrganisationR]:
+    inn_query = (inn or "").strip()
+    org_query = (org or "").strip()
+    if not inn_query and not org_query:
+        raise ValidationError("Укажите ИНН или название организации")
+    try:
+        client = get_dadata()
+        if inn_query:
+            rows = await client.get_organisation_by_inn(inn_query)
+        else:
+            rows = await client.get_organisation_by_name(org_query)
+    except ValidationError:
+        raise
+    except Exception:
+        logger.exception("dadata organisation search failed")
+        raise ApplicationError("Не удалось проверить организацию") from None
+    return [OrganisationR.model_validate(row) for row in rows]
 
 
 async def get_supplier(

@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.core.di import get_supplier_repo
@@ -15,10 +15,11 @@ from internal.usecases.suppliers import (
     get_my_supplier,
     get_supplier,
     list_supplier_titles,
+    search_organisations,
     update_supplier,
 )
 from pkg.postgres import get_session
-from internal.dto.supplier import SupplierC, SupplierR, SupplierTitleR, SupplierU
+from internal.dto.supplier import OrganisationR, SupplierC, SupplierR, SupplierTitleR, SupplierU
 
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,15 @@ async def list_suppliers_(
     _: int = Depends(require_admin_user_id),
 ) -> list[SupplierTitleR]:
     return await list_supplier_titles(repo=repo)
+
+
+@router_v1.get("/search", response_model=list[OrganisationR], status_code=status.HTTP_200_OK)
+async def search_organisations_(
+    inn: str | None = Query(default=None),
+    org: str | None = Query(default=None),
+    _: int = Depends(require_current_user_id),
+) -> list[OrganisationR]:
+    return await search_organisations(inn=inn, org=org)
 
 
 @router_v1.get("/{supplier_id}", response_model=SupplierR, status_code=status.HTTP_200_OK)

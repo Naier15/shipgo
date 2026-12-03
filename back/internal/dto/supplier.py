@@ -7,6 +7,15 @@ from internal.domain.supplier_visibles import sanitize_visibles_list
 from .base import BaseTable
 
 
+class OrganisationR(BaseTable):
+    title: str | None = None
+    inn: str | None = None
+    kpp: str | None = None
+    orgn: str | None = None
+    address: str | None = None
+    phone: str | None = None
+
+
 class SupplierTitleR(BaseTable):
     id: int
     title: str

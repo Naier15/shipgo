@@ -62,6 +62,9 @@ class Settings(BaseSettings):
 
     TURNSTILE_SECRET_KEY: str = ""
 
+    DADATA_TOKEN: str = ""
+    DADATA_SECRET: str = ""
+
     @field_validator("ELASTIC_URL", mode="before")
     @classmethod
     def empty_elastic_url(cls, value: object) -> str | None:

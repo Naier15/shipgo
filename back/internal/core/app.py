@@ -28,6 +28,7 @@ from pkg.metrics import (
 )
 from pkg.minio import Minio, get_minio
 from pkg.postgres import Postgres
+from pkg.dadata import DadataClient, get_dadata
 
 
 ENV_PATH = "/configs/.env"
@@ -177,6 +178,9 @@ async def lifespan(app: FastAPI):
     await minio.check_bucket("feedback")
     logger.info("minio buckets verified")
 
+    DadataClient.configure(token=config.DADATA_TOKEN, secret=config.DADATA_SECRET)
+    logger.info("dadata configured")
+
     # Поиск
     Elastic.configure(config.elastic_url)
     es = get_elastic()
@@ -208,6 +212,7 @@ async def lifespan(app: FastAPI):
     logger.info("application shutdown started")
     await Postgres.close()
     await Elastic.close()
+    await DadataClient.close_instance()
     logger.info("application shutdown completed")
 
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { MapPin, Menu, X, UserRoundCheck } from "lucide-react";
+import { CircleHelp, MapPin, Menu, Search, X, UserRoundCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Moto from "@/components/header/Moto";
 import { Button } from "@/ui/button";
@@ -257,22 +257,26 @@ const Navbar = (props: NavbarProps) => {
             className="lg:hidden overflow-hidden rounded-b-xl border-b-2 border-y-hover bg-[#141414]/98 shadow-[0_16px_48px_-12px_rgba(0,0,0,0.75)] backdrop-blur-md"
           >
             <div className="container mx-auto flex flex-col gap-1 px-6 py-4">
-              <div className="relative w-full">
-                <input
-                  type="text"
-                  inputMode="search"
-                  enterKeyHint="search"
-                  placeholder="Поиск"
-                  value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      handleSearchSubmit();
-                    }
-                  }}
-                  className="w-full pl-3 pr-6 py-2 rounded-md text-center border border-gray-300 bg-w-first text-gray-800 focus:outline-none focus:ring-1 focus:ring-y-hover"
-                />
+              <div className="relative flex w-full items-center justify-center rounded-md border border-gray-300 bg-w-first px-8 py-2 focus-within:ring-1 focus-within:ring-y-hover">
+                <div className="flex max-w-full items-center gap-1.5">
+                  <Search className="size-4 shrink-0 text-slate-500" aria-hidden />
+                  <input
+                    type="text"
+                    inputMode="search"
+                    enterKeyHint="search"
+                    placeholder="Поиск"
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        handleSearchSubmit();
+                      }
+                    }}
+                    style={{ width: `${Math.max(searchInput.length, 5)}ch` }}
+                    className="max-w-full bg-transparent text-gray-800 outline-none placeholder:text-gray-500"
+                  />
+                </div>
                 {searchInput ? (
                   <button
                     type="button"
@@ -302,8 +306,9 @@ const Navbar = (props: NavbarProps) => {
               </label>
               <Link
                 href="/about"
-                className="rounded-xl px-4 py-3 text-center text-base font-medium text-w-first transition-colors hover:bg-b-second hover:text-y-hover active:bg-b-second/80"
+                className="flex items-center justify-center gap-1 rounded-xl px-4 py-3 text-base font-medium text-w-first transition-colors hover:bg-b-second hover:text-y-hover active:bg-b-second/80"
               >
+                <CircleHelp className="size-4 shrink-0" aria-hidden />
                 Помощь
               </Link>
               <div className="flex flex-col gap-2">
