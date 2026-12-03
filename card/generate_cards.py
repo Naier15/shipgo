@@ -1041,6 +1041,343 @@ def export_card(
     return path
 
 
+def _logo_ink_image(image: Image.Image, *, white: bool) -> Image.Image:
+    rgba = image.convert("RGBA")
+    mask = Image.new("L", rgba.size, 0)
+    src = rgba.load()
+    dst = mask.load()
+    width, height = rgba.size
+    for y in range(height):
+        for x in range(width):
+            red, green, blue, alpha = src[x, y]
+            if alpha < 128:
+                continue
+            is_white = red + green + blue >= 380
+            if is_white == white:
+                dst[x, y] = 255
+    return mask
+
+
+def _draw_potrace_mask(canvas, image: Image.Image, map_point) -> None:
+    import potrace
+
+    # Bitmap внутри инвертирует картинку и обводит «чёрное», поэтому краска заранее белая.
+    ink = Image.eval(image, lambda value: 255 - value)
+    traced = potrace.Bitmap(ink, blacklevel=0.5).trace(turdsize=2, alphamax=1.0, opttolerance=0.2)
+    path = canvas.beginPath()
+    drew = False
+    for curve in traced:
+        if curve.start_point is None:
+            continue
+        path.moveTo(*map_point(curve.start_point.x, curve.start_point.y))
+        for seg in curve:
+            if seg.is_corner:
+                path.lineTo(*map_point(seg.c.x, seg.c.y))
+                path.lineTo(*map_point(seg.end_point.x, seg.end_point.y))
+            else:
+                path.curveTo(
+                    *map_point(seg.c1.x, seg.c1.y),
+                    *map_point(seg.c2.x, seg.c2.y),
+                    *map_point(seg.end_point.x, seg.end_point.y),
+                )
+        path.close()
+        drew = True
+    if drew:
+        canvas.drawPath(path, stroke=0, fill=1, fillMode=1)
+
+
+def _draw_lucide_pdf(canvas, name: str, origin_x: float, origin_y: float, size: int, to_pdf) -> None:
+    from lucide import _load_icon
+    from svgpathtools import Arc, CubicBezier, Line, QuadraticBezier, parse_path
+
+    pad = max(2, size // 10)
+    scale = (size - 2 * pad) / 24.0
+    stroke = max(2, round(size * 2.0 / 24))
+    canvas.saveState()
+    canvas.setLineWidth(stroke)
+    canvas.setLineCap(1)
+    canvas.setLineJoin(1)
+
+    def point(vx: float, vy: float) -> tuple[float, float]:
+        return to_pdf(origin_x + pad + vx * scale, origin_y + pad + vy * scale)
+
+    svg = _load_icon(name)
+    for el in svg.iter():
+        tag = str(el.tag).split("}")[-1]
+        if tag == "path" and el.get("d"):
+            path = canvas.beginPath()
+            last = None
+            for seg in parse_path(el.get("d")):
+                start = (seg.start.real, seg.start.imag)
+                if last != start:
+                    path.moveTo(*point(*start))
+                if isinstance(seg, Line):
+                    path.lineTo(*point(seg.end.real, seg.end.imag))
+                elif isinstance(seg, CubicBezier):
+                    path.curveTo(
+                        *point(seg.control1.real, seg.control1.imag),
+                        *point(seg.control2.real, seg.control2.imag),
+                        *point(seg.end.real, seg.end.imag),
+                    )
+                elif isinstance(seg, QuadraticBezier):
+                    c1 = seg.start + 2 / 3 * (seg.control - seg.start)
+                    c2 = seg.end + 2 / 3 * (seg.control - seg.end)
+                    path.curveTo(
+                        *point(c1.real, c1.imag),
+                        *point(c2.real, c2.imag),
+                        *point(seg.end.real, seg.end.imag),
+                    )
+                elif isinstance(seg, Arc):
+                    for step in range(1, 17):
+                        pt = seg.point(step / 16)
+                        path.lineTo(*point(pt.real, pt.imag))
+                else:
+                    path.lineTo(*point(seg.end.real, seg.end.imag))
+                last = (seg.end.real, seg.end.imag)
+            canvas.drawPath(path, stroke=1, fill=0)
+        elif tag == "circle":
+            cx = float(el.get("cx", 0))
+            cy = float(el.get("cy", 0))
+            radius = float(el.get("r", 0)) * scale
+            px, py = point(cx, cy)
+            canvas.circle(px, py, radius, stroke=1, fill=0)
+        elif tag == "line":
+            canvas.line(
+                *point(float(el.get("x1", 0)), float(el.get("y1", 0))),
+                *point(float(el.get("x2", 0)), float(el.get("y2", 0))),
+            )
+        elif tag == "rect":
+            rx = float(el.get("x", 0))
+            ry = float(el.get("y", 0))
+            rw = float(el.get("width", 0))
+            rh = float(el.get("height", 0))
+            x0, y0 = point(rx, ry + rh)
+            x1, y1 = point(rx + rw, ry)
+            radius = float(el.get("rx", 0) or 0) * scale
+            canvas.roundRect(x0, y0, x1 - x0, y1 - y0, radius, stroke=1, fill=0)
+    canvas.restoreState()
+
+
+def _register_card_fonts(faces: FontFaces) -> dict[str, str]:
+    from fontTools.ttLib import TTFont
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont as ReportlabTTFont
+
+    cache = ROOT / "output" / ".vector-fonts"
+    cache.mkdir(parents=True, exist_ok=True)
+    names: dict[str, str] = {}
+    for key, face in (("title", faces.title), ("tagline", faces.tagline), ("contact", faces.contact)):
+        dest = cache / f"{key}-{Path(face.path).stem}-{face.index}.ttf"
+        if not dest.exists():
+            TTFont(face.path, fontNumber=face.index).save(str(dest))
+        font_name = f"Shipgo{key}"
+        if font_name not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(ReportlabTTFont(font_name, str(dest)))
+        names[key] = font_name
+    return names
+
+
+def export_vector_pdf(
+    output_name: str,
+    *,
+    phone: str,
+    person: str,
+    qr_style: str = "dots",
+) -> Path:
+    """Векторный PDF того же макета, что PNG: кривые, текст и шрифты, без растра страницы."""
+    from reportlab.lib.colors import Color
+    from reportlab.pdfgen import canvas as pdf_canvas
+
+    fonts = load_fonts(FONT_PRESET)
+    faces: FontFaces = fonts["faces"]  # type: ignore[assignment]
+    layout = compute_card_layout(fonts, phone=phone, person=person)
+    font_names = _register_card_fonts(faces)
+
+    page_w = W * 72 / 300
+    page_h = H * 72 / 300
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUT_DIR / output_name
+    pdf = pdf_canvas.Canvas(str(path), pagesize=(page_w, page_h))
+    pdf.scale(72 / 300, 72 / 300)
+
+    def to_pdf(x: float, y: float) -> tuple[float, float]:
+        return x, H - y
+
+    def rl_color(rgb: tuple[int, int, int], alpha: float = 1) -> Color:
+        return Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, alpha=alpha)
+
+    pdf.setFillColor(rl_color(VELVET_LO))
+    pdf.rect(0, 0, W, H, stroke=0, fill=1)
+    pdf.linearGradient(0, H, 0, 0, (rl_color(VELVET_HI), rl_color(VELVET_LO)), extend=False)
+
+    pdf.setFillColor(rl_color(YELLOW))
+    pdf.rect(0, 0, 6, H, stroke=0, fill=1)
+    pdf.rect(W - 6, 0, 6, H, stroke=0, fill=1)
+
+    matrix, _border = qr_module_matrix()
+    rows = len(matrix)
+    module = layout.qr_size / rows
+    pdf.setFillColor(rl_color(WHITE))
+    for row_index, row in enumerate(matrix):
+        for col_index, on in enumerate(row):
+            if not on:
+                continue
+            if qr_style == "dots":
+                inset = module * 0.13
+                radius = (module - 2 * inset) / 2
+                cx = layout.qr_x + col_index * module + module / 2
+                cy = layout.side_top + row_index * module + module / 2
+                px, py = to_pdf(cx, cy)
+                pdf.circle(px, py, radius, stroke=0, fill=1)
+            else:
+                x0, y0 = to_pdf(layout.qr_x + col_index * module, layout.side_top + (row_index + 1) * module)
+                pdf.rect(x0, y0, module, module, stroke=0, fill=1)
+
+    logo = Image.open(LOGO_PATH).convert("RGBA")
+    crop_box = logo.getbbox() or (0, 0, logo.width, logo.height)
+    cropped = logo.crop(crop_box)
+    fitted = load_logo_fit_box(max(8, int(layout.qr_size * 0.27)), max(8, int(layout.qr_size * 0.27)))
+    logo_x = layout.plate_x + (layout.plate_side - fitted.width) / 2
+    logo_y = layout.plate_y + (layout.plate_side - fitted.height) / 2
+    scale_x = fitted.width / cropped.width
+    scale_y = fitted.height / cropped.height
+    def map_logo(px: float, py: float) -> tuple[float, float]:
+        return to_pdf(logo_x + px * scale_x, logo_y + py * scale_y)
+
+    plate_radius = logo_plate_corner_radius(layout.plate_side)
+    plate_bottom = to_pdf(layout.plate_x, layout.plate_y + layout.plate_side)[1]
+    pdf.saveState()
+    clip = pdf.beginPath()
+    clip.roundRect(layout.plate_x, plate_bottom, layout.plate_side, layout.plate_side, plate_radius)
+    pdf.clipPath(clip, stroke=0, fill=0)
+    pdf.setFillColor(rl_color((6, 5, 8)))
+    pdf.rect(layout.plate_x, plate_bottom, layout.plate_side, layout.plate_side, stroke=0, fill=1)
+    pdf.setFillColor(rl_color(WHITE))
+    _draw_potrace_mask(pdf, _logo_ink_image(cropped, white=True), map_logo)
+    pdf.setFillColor(rl_color((0, 0, 0)))
+    _draw_potrace_mask(pdf, _logo_ink_image(cropped, white=False), map_logo)
+    pdf.restoreState()
+    pdf.setStrokeColor(rl_color(LOGO_PLATE_BORDER_COLOR))
+    pdf.setLineWidth(LOGO_PLATE_BORDER_WIDTH)
+    pdf.roundRect(layout.plate_x, plate_bottom, layout.plate_side, layout.plate_side, plate_radius, stroke=1, fill=0)
+
+    pdf.setFillColor(rl_color(WHITE))
+    title_ascent, _title_descent = layout.title_font.getmetrics()
+    pdf.setFont(font_names["title"], layout.title_font.size)
+    pdf.drawString(layout.name_x, H - (layout.name_y + title_ascent), NAME)
+
+    pdf.setFillColor(rl_color(TAGLINE_VELVET))
+    tag_ascent, _tag_descent = layout.sub_font.getmetrics()
+    pdf.setFont(font_names["tagline"], layout.sub_font.size)
+    pdf.drawString(layout.tag_x, H - (layout.tag_y + tag_ascent), TAGLINE)
+
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    contact_ascent, _contact_descent = layout.contact_font.getmetrics()
+    pdf.setFillColor(rl_color(WHITE))
+    pdf.setStrokeColor(rl_color(WHITE))
+    pdf.setFont(font_names["contact"], layout.contact_font.size)
+    row_y = layout.contact_y
+    for text, icon in layout.contact_items:
+        text_width = probe.textlength(text, font=layout.contact_font)
+        row_w = layout.contact_icon_size + ICON_GAP + text_width
+        row_x = W / 2 - row_w / 2
+        bbox = probe.textbbox((0, 0), text, font=layout.contact_font)
+        text_h = bbox[3] - bbox[1]
+        icon_y = row_y + max(0, (text_h - layout.contact_icon_size) / 2)
+        _draw_lucide_pdf(pdf, LUCIDE_CONTACT[icon], row_x, icon_y, layout.contact_icon_size, to_pdf)
+        pdf.setFillColor(rl_color(WHITE))
+        pdf.drawString(row_x + layout.contact_icon_size + ICON_GAP, H - (row_y + contact_ascent), text)
+        row_y += max(layout.contact_icon_size, text_h) + layout.contact_row_gap
+
+    pdf.save()
+    return path
+
+
+def export_vector_qr_pdf(output_name: str = "shipgo-qr.pdf", *, qr_style: str = "dots") -> Path:
+    """QR с визитки отдельной страницей: тот же размер в миллиметрах, вектор."""
+    from reportlab.lib.colors import Color
+    from reportlab.pdfgen import canvas as pdf_canvas
+
+    fonts = load_fonts(FONT_PRESET)
+    layout = compute_card_layout(fonts)
+    side = layout.qr_size
+    page = side * 72 / 300
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUT_DIR / output_name
+    pdf = pdf_canvas.Canvas(str(path), pagesize=(page, page))
+    pdf.scale(72 / 300, 72 / 300)
+
+    def to_pdf(x: float, y: float) -> tuple[float, float]:
+        return x - layout.qr_x, side - (y - layout.side_top)
+
+    def rl_color(rgb: tuple[int, int, int]) -> Color:
+        return Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255)
+
+    mid = (layout.side_top + side / 2) / H
+    backdrop = tuple(int(VELVET_HI[i] * (1 - mid) + VELVET_LO[i] * mid) for i in range(3))
+    pdf.setFillColor(rl_color(backdrop))
+    pdf.rect(0, 0, side, side, stroke=0, fill=1)
+
+    matrix, _border = qr_module_matrix()
+    rows = len(matrix)
+    module = side / rows
+    pdf.setFillColor(rl_color(WHITE))
+    for row_index, row in enumerate(matrix):
+        for col_index, on in enumerate(row):
+            if not on:
+                continue
+            if qr_style == "dots":
+                inset = module * 0.13
+                radius = (module - 2 * inset) / 2
+                cx = layout.qr_x + col_index * module + module / 2
+                cy = layout.side_top + row_index * module + module / 2
+                px, py = to_pdf(cx, cy)
+                pdf.circle(px, py, radius, stroke=0, fill=1)
+            else:
+                x0, y0 = to_pdf(layout.qr_x + col_index * module, layout.side_top + (row_index + 1) * module)
+                pdf.rect(x0, y0, module, module, stroke=0, fill=1)
+
+    logo = Image.open(LOGO_PATH).convert("RGBA")
+    crop_box = logo.getbbox() or (0, 0, logo.width, logo.height)
+    cropped = logo.crop(crop_box)
+    fitted = load_logo_fit_box(max(8, int(side * 0.27)), max(8, int(side * 0.27)))
+    logo_x = layout.plate_x + (layout.plate_side - fitted.width) / 2
+    logo_y = layout.plate_y + (layout.plate_side - fitted.height) / 2
+    scale_x = fitted.width / cropped.width
+    scale_y = fitted.height / cropped.height
+
+    def map_logo(px: float, py: float) -> tuple[float, float]:
+        return to_pdf(logo_x + px * scale_x, logo_y + py * scale_y)
+
+    plate_radius = logo_plate_corner_radius(layout.plate_side)
+    plate_bottom = to_pdf(layout.plate_x, layout.plate_y + layout.plate_side)[1]
+    pdf.saveState()
+    clip = pdf.beginPath()
+    clip.roundRect(layout.plate_x - layout.qr_x, plate_bottom, layout.plate_side, layout.plate_side, plate_radius)
+    pdf.clipPath(clip, stroke=0, fill=0)
+    pdf.setFillColor(rl_color((6, 5, 8)))
+    pdf.rect(layout.plate_x - layout.qr_x, plate_bottom, layout.plate_side, layout.plate_side, stroke=0, fill=1)
+    pdf.setFillColor(rl_color(WHITE))
+    _draw_potrace_mask(pdf, _logo_ink_image(cropped, white=True), map_logo)
+    pdf.setFillColor(rl_color((0, 0, 0)))
+    _draw_potrace_mask(pdf, _logo_ink_image(cropped, white=False), map_logo)
+    pdf.restoreState()
+    pdf.setStrokeColor(rl_color(LOGO_PLATE_BORDER_COLOR))
+    pdf.setLineWidth(LOGO_PLATE_BORDER_WIDTH)
+    pdf.roundRect(
+        layout.plate_x - layout.qr_x,
+        plate_bottom,
+        layout.plate_side,
+        layout.plate_side,
+        plate_radius,
+        stroke=1,
+        fill=0,
+    )
+
+    pdf.save()
+    return path
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     print(export_card(FONT_PRESET, write_svg=True, qr_style=QR_STYLE))

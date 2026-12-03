@@ -28,6 +28,24 @@ type SupplierEditModalProps = {
   }) => void;
 };
 
+type OrganisationLookup = {
+  title: string | null;
+  inn: string | null;
+  kpp: string | null;
+  orgn: string | null;
+  address: string | null;
+  phone: string | null;
+};
+
+const LOOKUP_COLUMNS: { key: keyof OrganisationLookup; label: string }[] = [
+  { key: "title", label: "Название" },
+  { key: "inn", label: "ИНН" },
+  { key: "kpp", label: "КПП" },
+  { key: "orgn", label: "ОГРН" },
+  { key: "address", label: "Адрес" },
+  { key: "phone", label: "Телефон" },
+];
+
 const SupplierEditModal = ({
   open,
   initialValues,
@@ -42,6 +60,9 @@ const SupplierEditModal = ({
   const [draggedFieldKey, setDraggedFieldKey] = useState<SupplierFieldKey | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [lookupNotice, setLookupNotice] = useState("");
+  const [lookupOptions, setLookupOptions] = useState<OrganisationLookup[] | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
   const readDraftFromInputs = (): SupplierFieldValues => {
@@ -67,6 +88,9 @@ const SupplierEditModal = ({
     setDraftVisibleFields(initialVisibleFields);
     setSaveError("");
     setIsSaving(false);
+    setIsLookingUp(false);
+    setLookupNotice("");
+    setLookupOptions(null);
   }, [open, initialValues, initialVisibleFields, userAccountPhone]);
 
   const syncFieldMembership = (field: SupplierFieldKey, shouldBeVisible: boolean) => {
@@ -100,6 +124,68 @@ const SupplierEditModal = ({
   /** Из «Видимых» можно убрать даже пустое поле (кнопка − и перетаскивание влево). */
   const moveToAvailable = (field: SupplierFieldKey) => {
     syncFieldMembership(field, false);
+  };
+
+  const applyOrganisation = (organisation: OrganisationLookup) => {
+    setDraftSupplierValues((prev) => ({
+      ...prev,
+      title: organisation.title ?? prev.title,
+      inn: organisation.inn ?? prev.inn,
+      kpp: organisation.kpp ?? prev.kpp,
+      orgn: organisation.orgn ?? prev.orgn,
+      address: organisation.address ?? prev.address,
+      phone: organisation.phone ?? prev.phone,
+    }));
+    setLookupOptions(null);
+    setLookupNotice("");
+  };
+
+  const checkOrganisation = () => {
+    void (async () => {
+      await waitForFieldCommit();
+      const values = readDraftFromInputs();
+      const inn = values.inn.trim();
+      const title = values.title.trim();
+      if (!inn && !title) {
+        setLookupNotice("Укажите ИНН или название организации");
+        return;
+      }
+
+      const accessToken = localStorage.getItem("access_token");
+      if (!accessToken) {
+        setLookupNotice("Произошла ошибка");
+        return;
+      }
+
+      const params = new URLSearchParams();
+      if (inn) {
+        params.set("inn", inn);
+      } else {
+        params.set("org", title);
+      }
+
+      setIsLookingUp(true);
+      setSaveError("");
+      try {
+        const organisations = await apiJson<OrganisationLookup[]>(
+          `/v1/suppliers/search?${params.toString()}`,
+          { accessToken },
+        );
+        if (organisations.length === 0) {
+          setLookupNotice("Организация не найдена");
+          return;
+        }
+        if (organisations.length === 1) {
+          applyOrganisation(organisations[0]);
+          return;
+        }
+        setLookupOptions(organisations);
+      } catch (error) {
+        setLookupNotice(toApiError(error, "Не удалось проверить организацию").detail || "Не удалось проверить организацию");
+      } finally {
+        setIsLookingUp(false);
+      }
+    })();
   };
 
   const moveField = (field: SupplierFieldKey, destination: "left" | "right") => {
@@ -234,7 +320,15 @@ const SupplierEditModal = ({
         {saveError ? (
           <p className="mt-4 text-center text-sm text-red-400">{saveError}</p>
         ) : null}
-        <div className="mt-6 flex justify-center">
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <button
+            type="button"
+            disabled={isSaving || isLookingUp}
+            onClick={checkOrganisation}
+            className="rounded-md border border-y-hover/40 px-5 py-2 text-sm font-medium text-w-first hover:bg-b-second disabled:opacity-60"
+          >
+            {isLookingUp ? "Проверяем…" : "Проверить организацию"}
+          </button>
           <button
             type="button"
             disabled={isSaving}
@@ -280,6 +374,69 @@ const SupplierEditModal = ({
             {isSaving ? "Сохранение…" : "Сохранить"}
           </button>
         </div>
+        {lookupNotice ? (
+          <div
+            className="fixed inset-0 z-[400] flex items-center justify-center bg-black/85 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Проверка организации"
+            onClick={() => setLookupNotice("")}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <p className="text-center text-sm text-w-first">{lookupNotice}</p>
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setLookupNotice("")}
+                  className="rounded-md border border-y-hover/40 px-5 py-2 text-sm font-medium text-w-first hover:bg-b-second"
+                >
+                  Закрыть
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+        {lookupOptions ? (
+          <div
+            className="fixed inset-0 z-[400] flex items-center justify-center bg-black/85 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Выбор организации"
+            onClick={() => setLookupOptions(null)}
+          >
+            <div
+              className="max-h-[80vh] w-full max-w-4xl overflow-auto rounded-2xl border border-y-hover/40 bg-b-first p-6 shadow-xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <h3 className="text-center text-xl font-semibold text-w-first">Выберите организацию</h3>
+              <table className="mt-4 w-full border-collapse text-left text-sm text-w-first">
+                <thead>
+                  <tr className="border-b border-y-hover/30 text-w-second">
+                    {LOOKUP_COLUMNS.map((column) => (
+                      <th key={column.key} className="px-2 py-2 font-medium">{column.label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {lookupOptions.map((organisation, index) => (
+                    <tr
+                      key={`${organisation.inn ?? "org"}-${index}`}
+                      className="cursor-pointer border-b border-y-hover/15 hover:bg-b-second"
+                      onClick={() => applyOrganisation(organisation)}
+                    >
+                      {LOOKUP_COLUMNS.map((column) => (
+                        <td key={column.key} className="px-2 py-2 align-top">{organisation[column.key] || "—"}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
