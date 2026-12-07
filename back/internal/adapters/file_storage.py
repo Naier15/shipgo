@@ -1,12 +1,19 @@
-from internal.core.errors import StorageUnavailableError
+import logging
+
+from internal.core.errors import StorageUnavailableError, ValidationError
 from internal.interfaces.documents import FileStorageInterface
 from pkg.minio import Minio
 from pkg.minio.errors import is_storage_unavailable
+
+logger = logging.getLogger(__name__)
 
 
 class MinioFileStorage(FileStorageInterface):
     def __init__(self, minio: Minio):
         self._minio = minio
+
+    async def get(self, storage_path: str) -> tuple[bytes, str | None]:
+        return await self._run_storage(self._minio.get_file(storage_path))
 
     async def upload(
         self,
@@ -33,7 +40,10 @@ class MinioFileStorage(FileStorageInterface):
     async def _run_storage(awaitable):
         try:
             return await awaitable
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
         except Exception as exc:
             if is_storage_unavailable(exc):
+                logger.warning("storage unavailable: %s", exc)
                 raise StorageUnavailableError("Storage is temporarily unavailable") from exc
             raise

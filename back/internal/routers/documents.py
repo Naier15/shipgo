@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,13 +5,8 @@ from internal.core.di import get_document_repo, get_file_storage, get_service_re
 from internal.dto.document import DocumentR
 from internal.interfaces.documents import DocumentRepoInterface, FileInput, FileStorageInterface, ServiceRepoInterface
 from internal.middleware.auth import require_access_token
-from internal.core.errors import StorageUnavailableError, ValidationError
 from internal.usecases.documents import create_document, delete_document, get_document, update_document
-from pkg.minio import get_file
-from pkg.minio.errors import is_storage_unavailable
 from pkg.postgres import get_session
-
-logger = logging.getLogger(__name__)
 
 router_v1 = APIRouter(
     prefix="/v1/documents",
@@ -22,17 +15,10 @@ router_v1 = APIRouter(
 
 @router_v1.get("/files", status_code=status.HTTP_200_OK)
 async def get_file_(
-    storage_path: str
+    storage_path: str,
+    storage: FileStorageInterface = Depends(get_file_storage),
 ) -> Response:
-    try:
-        data, content_type = await get_file(storage_path)
-    except ValueError as exc:
-        raise ValidationError(str(exc)) from exc
-    except Exception as exc:
-        if is_storage_unavailable(exc):
-            logger.warning("storage unavailable while reading file: %s", exc)
-            raise StorageUnavailableError("Storage is temporarily unavailable") from exc
-        raise
+    data, content_type = await storage.get(storage_path)
     return Response(
         content=data,
         media_type=content_type or "application/octet-stream",

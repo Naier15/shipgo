@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from dotenv import load_dotenv
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_settings: Settings | None = None
 
-
-class Settings(BaseSettings):
+class Config(BaseSettings):
     """
     Поля читаются из переменных окружения (имена как в `.env`).
-    После `configure(path)` дополнительно подхватывается файл через `python-dotenv`.
+    `configure(path)` дополнительно подхватывает файл через `python-dotenv`.
     """
+
+    _instance: ClassVar[Config | None] = None
+    _env_path: ClassVar[str | None] = None
 
     model_config = SettingsConfigDict(
         extra="ignore",
@@ -118,19 +121,22 @@ class Settings(BaseSettings):
         scheme = "https" if self.ELASTIC_SECURE else "http"
         return f"{scheme}://{self.ELASTIC_HOST}:9200"
 
-Config = Settings
+    @classmethod
+    def configure(cls, env_path: str) -> None:
+        """Загрузить `.env` и собрать экземпляр настроек."""
+        load_dotenv(env_path)
+        cls._env_path = env_path
+        cls._instance = cls()
 
 
-def configure(env_path: str) -> None:
-    """Загрузить `.env` с диска и пересобрать Settings из актуального `os.environ`."""
-    global _settings
-    load_dotenv(env_path)
-    _settings = Settings()
+def get_config(env_path: str | None = None) -> Config:
+    """Экземпляр настроек. При первом вызове с `env_path` сам вызывает `configure`."""
+    if not Config._env_path:
+        if not env_path:
+            raise ValueError("get_config method requires env_path parameter.")
+        
+        Config.configure(env_path)
 
-
-def get_config() -> Settings:
-    """Экземпляр настроек (без вызова `configure` — только переменные окружения процесса)."""
-    global _settings
-    if _settings is None:
-        _settings = Settings()
-    return _settings
+    if not Config._instance:
+        Config._instance = Config()
+    return Config._instance

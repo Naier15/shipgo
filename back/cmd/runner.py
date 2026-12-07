@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from urllib.parse import quote_plus
 
 from cmd.env import resolve_configs_env_path
-from internal.core.config import configure, get_config
+from internal.core.config import get_config
 from pkg.logger import Logger
 from pkg.postgres import Postgres, get_session
 
@@ -22,8 +22,7 @@ def configure_database():
     Загрузить `configs/.env`, собрать DSN и вызвать `Postgres.configure`.
     Возвращает объект конфигурации (например для Elasticsearch).
     """
-    configure(resolve_configs_env_path())
-    config = get_config()
+    config = get_config(resolve_configs_env_path())
     Logger.configure(config.LOG_FILE, level=config.LOG_LEVEL)
     logger = Logger.get(__name__)
     logger.info("cmd configure database: host=%s db=%s", config.DB_HOST, config.DB_NAME)

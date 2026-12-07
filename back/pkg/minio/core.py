@@ -201,7 +201,3 @@ def get_minio(
             secure=secure
         )
     return Minio()
-
-
-async def get_file(storage_path: str) -> tuple[bytes, str | None]:
-    return await get_minio().get_file(storage_path)

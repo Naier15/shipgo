@@ -12,7 +12,7 @@ from elasticsearch import BadRequestError
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from internal.adapters.error_mapping import to_http_exception
-from internal.core.config import configure, get_config
+from internal.core.config import get_config
 from internal.core.errors import ApplicationError
 from internal.usecases.service_stats import fetch_service_stats
 from internal.routers import add_routes
@@ -142,7 +142,6 @@ async def _service_stats_metrics_loop() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Настройки окружения
-    configure(ENV_PATH)
     config = get_config()
     app.state.config = config
 
@@ -215,8 +214,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    configure(ENV_PATH)
-    config = get_config()
+    config = get_config(ENV_PATH)
 
     app = FastAPI(
         title="Shipgo",
