@@ -1,4 +1,4 @@
-from typing import ClassVar
+from typing import ClassVar, Optional
 
 from elasticsearch import AsyncElasticsearch
 
@@ -15,22 +15,19 @@ class Elastic(AsyncElasticsearch):
         cls._host = host
 
     def __init__(self) -> None:
-        if not self._host:
-            raise RuntimeError(
-                "Elasticsearch is not configured. Call Elastic.configure() on startup."
-            )
         super().__init__(hosts=[self._host])
 
-    @classmethod
-    async def close(cls) -> None:
-        if cls._instance is not None:
-            await AsyncElasticsearch.close(cls._instance)
-            cls._instance = None
+    async def close(self) -> None:
+        if Elastic._instance is not None:
+            await AsyncElasticsearch.close(Elastic._instance)
+            Elastic._instance = None
 
 
-def get_elastic() -> Elastic:
+def get_elastic(host: Optional[str] = None) -> Elastic:
     if not Elastic._host:
-        raise RuntimeError("Elasticsearch is not configured. Call Elastic.configure() on startup.")
+        if not host:
+            raise RuntimeError("Elasticsearch is not configured. host parameter is required.")
+        Elastic.configure(host)
     if Elastic._instance is None:
         Elastic._instance = Elastic()
     return Elastic._instance

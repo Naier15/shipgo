@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, TypedDict
+from typing import Any, ClassVar, Optional, TypedDict
 
 from dadata import DadataAsync
 
@@ -16,14 +16,14 @@ class Organisation(TypedDict):
     phone: str | None
 
 
-def _text(value: object) -> str | None:
+def to_str(value: object) -> str | None:
     if value is None:
         return None
     text = str(value).strip()
     return text or None
 
 
-def _organisation(suggestion: dict[str, Any]) -> Organisation:
+def to_organisation(suggestion: dict[str, Any]) -> Organisation:
     data = suggestion.get("data") or {}
     name = data.get("name") or {}
     address = data.get("address") or {}
@@ -31,18 +31,18 @@ def _organisation(suggestion: dict[str, Any]) -> Organisation:
     phone = None
     if isinstance(phones, list) and phones:
         first = phones[0] or {}
-        phone = _text(first.get("value") or first.get("unrestricted_value"))
+        phone = to_str(first.get("value") or first.get("unrestricted_value"))
     return {
-        "title": _text(name.get("short_with_opf") or suggestion.get("value")),
-        "inn": _text(data.get("inn")),
-        "kpp": _text(data.get("kpp")),
-        "orgn": _text(data.get("ogrn")),
-        "address": _text(address.get("unrestricted_value") or address.get("value")),
+        "title": to_str(name.get("short_with_opf") or suggestion.get("value")),
+        "inn": to_str(data.get("inn")),
+        "kpp": to_str(data.get("kpp")),
+        "orgn": to_str(data.get("ogrn")),
+        "address": to_str(address.get("unrestricted_value") or address.get("value")),
         "phone": phone,
     }
 
 
-def _is_primorsky(suggestion: dict[str, Any]) -> bool:
+def is_primorsky(suggestion: dict[str, Any]) -> bool:
     data = suggestion.get("data") or {}
     address = data.get("address") or {}
     address_data = address.get("data") or {}
@@ -65,13 +65,11 @@ class DadataClient:
         cls._secret = secret.strip()
 
     def __init__(self) -> None:
-        if not self._token:
-            raise RuntimeError("Dadata is not configured. Call DadataClient.configure() on startup.")
         self._client = DadataAsync(self._token, self._secret or None)
 
     @staticmethod
-    def _primorsky_parties(suggestions: list[dict[str, Any]]) -> list[Organisation]:
-        return [_organisation(item) for item in suggestions if _is_primorsky(item)]
+    def primorsky_parties(suggestions: list[dict[str, Any]]) -> list[Organisation]:
+        return [to_organisation(item) for item in suggestions if is_primorsky(item)]
 
     async def get_organisation_by_inn(self, inn: str) -> list[Organisation]:
         """Организации с этим ИНН, зарегистрированные в Приморском крае."""
@@ -83,7 +81,7 @@ class DadataClient:
             query,
             locations=[{"kladr_id": PRIMORSKY_KLADR_ID}],
         )
-        return self._primorsky_parties(suggestions)
+        return self.primorsky_parties(suggestions)
 
     async def get_organisation_by_name(self, name: str) -> list[Organisation]:
         """Организации с таким названием, зарегистрированные в Приморском крае."""
@@ -95,21 +93,20 @@ class DadataClient:
             query,
             locations=[{"kladr_id": PRIMORSKY_KLADR_ID}],
         )
-        return self._primorsky_parties(suggestions)
+        return self.primorsky_parties(suggestions)
 
     async def close(self) -> None:
         await self._client.close()
-
-    @classmethod
-    async def close_instance(cls) -> None:
-        if cls._instance is not None:
-            await cls._instance.close()
-            cls._instance = None
+        DadataClient._instance = None
 
 
-def get_dadata() -> DadataClient:
-    if not DadataClient._token:
-        raise RuntimeError("Dadata is not configured. Call DadataClient.configure() on startup.")
+def get_dadata(token: Optional[str] = None, secret: Optional[str] = None) -> DadataClient:
+    if not (DadataClient._token and DadataClient._secret):
+        if not token:
+            raise RuntimeError("Dadata is not configured. token parameter is required.")
+        if not secret:
+            raise RuntimeError("Dadata is not configured. secret parameter is required.")
+        DadataClient.configure(token=token, secret=secret)
     if DadataClient._instance is None:
         DadataClient._instance = DadataClient()
     return DadataClient._instance

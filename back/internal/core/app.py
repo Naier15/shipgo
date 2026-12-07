@@ -16,7 +16,7 @@ from internal.core.config import configure, get_config
 from internal.core.errors import ApplicationError
 from internal.usecases.service_stats import fetch_service_stats
 from internal.routers import add_routes
-from pkg.elasticsearch import Elastic, SERVICES_INDEX, get_elastic
+from pkg.elasticsearch import SERVICES_INDEX, get_elastic
 from pkg.logger import Logger
 from pkg.metrics import (
     init_build_info,
@@ -28,7 +28,7 @@ from pkg.metrics import (
 )
 from pkg.minio import Minio, get_minio
 from pkg.postgres import Postgres
-from pkg.dadata import DadataClient, get_dadata
+from pkg.dadata import get_dadata
 
 
 ENV_PATH = "/configs/.env"
@@ -178,14 +178,13 @@ async def lifespan(app: FastAPI):
     await minio.check_bucket("feedback")
     logger.info("minio buckets verified")
 
-    DadataClient.configure(token=config.DADATA_TOKEN, secret=config.DADATA_SECRET)
+    dadata = get_dadata(config.DADATA_TOKEN, config.DADATA_SECRET)
     logger.info("dadata configured")
 
     # Поиск
-    Elastic.configure(config.elastic_url)
-    es = get_elastic()
+    elastic = get_elastic(config.elastic_url)
     try:
-        await es.indices.create(
+        await elastic.indices.create(
             index=SERVICES_INDEX,
             settings=ELASTIC_INDEX["settings"],
             mappings=ELASTIC_INDEX["mappings"],
@@ -211,8 +210,8 @@ async def lifespan(app: FastAPI):
 
     logger.info("application shutdown started")
     await Postgres.close()
-    await Elastic.close()
-    await DadataClient.close_instance()
+    await elastic.close()
+    await dadata.close()
     logger.info("application shutdown completed")
 
 

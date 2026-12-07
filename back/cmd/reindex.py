@@ -5,7 +5,7 @@ from time import perf_counter
 from cmd.runner import configure_database, postgres_session
 from internal.adapters.search import SearchAdapter
 from internal.adapters.service import Service as ServiceAdapter
-from pkg.elasticsearch import Elastic, get_elastic
+from pkg.elasticsearch import get_elastic
 from pkg.metrics import observe_cli_job
 
 logger = logging.getLogger(__name__)
@@ -20,8 +20,7 @@ async def main() -> None:
 
     logger.info("reindex started")
 
-    Elastic.configure(config.elastic_url)
-    elastic = get_elastic()
+    elastic = get_elastic(config.elastic_url)
 
     try:
         async with postgres_session() as session:
@@ -33,7 +32,7 @@ async def main() -> None:
             print(f"Indexed {indexed} service(s).")
             success = True
     finally:
-        await Elastic.close()
+        await elastic.close()
         logger.info("reindex elastic connection closed")
         observe_cli_job(
             "reindex",
