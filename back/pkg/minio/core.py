@@ -178,7 +178,28 @@ class Minio:
                 return data, content_type
 
 
-def get_minio() -> Minio:
+def get_minio(
+    endpoint: str | None = None,
+    access_key: str | None = None, 
+    secret_key: str | None = None,
+    secure: bool = False,
+) -> Minio:
+    if not (Minio._endpoint and Minio._access_key and Minio._secret_key):
+        if not endpoint:
+            raise RuntimeError("Minio is not configured. endpoint parameter is required.")
+
+        if not access_key:
+            raise RuntimeError("Minio is not configured. access_key parameter is required.")
+
+        if not secret_key:
+            raise RuntimeError("Minio is not configured. secret_key parameter is required.")
+    
+        Minio.configure(
+            endpoint=endpoint,
+            access_key=access_key,
+            secret_key=secret_key,
+            secure=secure
+        )
     return Minio()
 
 

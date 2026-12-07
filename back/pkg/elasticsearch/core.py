@@ -1,4 +1,4 @@
-from typing import ClassVar, Optional
+from typing import ClassVar
 
 from elasticsearch import AsyncElasticsearch
 
@@ -23,7 +23,7 @@ class Elastic(AsyncElasticsearch):
             Elastic._instance = None
 
 
-def get_elastic(host: Optional[str] = None) -> Elastic:
+def get_elastic(host: str | None = None) -> Elastic:
     if not Elastic._host:
         if not host:
             raise RuntimeError("Elasticsearch is not configured. host parameter is required.")

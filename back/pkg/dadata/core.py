@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, Optional, TypedDict
+from typing import Any, ClassVar, TypedDict
 
 from dadata import DadataAsync
 
@@ -100,7 +100,7 @@ class DadataClient:
         DadataClient._instance = None
 
 
-def get_dadata(token: Optional[str] = None, secret: Optional[str] = None) -> DadataClient:
+def get_dadata(token: str | None = None, secret: str | None = None) -> DadataClient:
     if not (DadataClient._token and DadataClient._secret):
         if not token:
             raise RuntimeError("Dadata is not configured. token parameter is required.")

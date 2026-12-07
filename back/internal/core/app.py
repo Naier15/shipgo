@@ -26,7 +26,7 @@ from pkg.metrics import (
     set_http_inflight,
     set_service_stats,
 )
-from pkg.minio import Minio, get_minio
+from pkg.minio import get_minio
 from pkg.postgres import Postgres
 from pkg.dadata import get_dadata
 
@@ -166,13 +166,12 @@ async def lifespan(app: FastAPI):
     elif config.MINIO_URL.startswith("https://"):
         minio_secure = True
 
-    Minio.configure(
+    minio = get_minio(
         endpoint=config.MINIO_URL,
         access_key=config.MINIO_ACCESS_KEY,
         secret_key=config.MINIO_SECRET_KEY,
-        secure=minio_secure,
+        secure=minio_secure
     )
-    minio = get_minio()
     await minio.check_bucket("services")
     await minio.check_bucket("suppliers")
     await minio.check_bucket("feedback")
