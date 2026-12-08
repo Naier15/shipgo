@@ -7,27 +7,15 @@ from urllib.parse import quote_plus
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from dotenv import load_dotenv
-
 from alembic import context
 
-try:
-    from internal.core.config import resolve_configs_env_path
-
-    load_dotenv(resolve_configs_env_path())
-except (FileNotFoundError, ImportError):
-    pass
-
-from internal.core.config import get_config
+from internal.core.config import get_config, resolve_configs_env_path
 from internal.models.base import Base
 from internal.models import *
 
 
-# this is the Alembic Config object, which provides
-# access to the values within the .ini file in use.
 config = context.config
-my_config = get_config()
+my_config = get_config(resolve_configs_env_path())
 
 section = config.config_ini_section
 config.set_section_option(section, "DB_HOST", my_config.DB_HOST)
