@@ -1,18 +1,29 @@
 import asyncio
 import logging
 from time import perf_counter
+from urllib.parse import quote_plus
 
-from cmd.runner import configure_database, postgres_session
 from internal.adapters.search import SearchAdapter
 from internal.adapters.service import Service as ServiceAdapter
+from internal.core.config import get_config, resolve_configs_env_path
 from pkg.elasticsearch import get_elastic
 from pkg.metrics import observe_cli_job
+from pkg.postgres import postgres_session, Postgres
+from pkg.logger.core import Logger
 
 logger = logging.getLogger(__name__)
 
 
 async def main() -> None:
-    config = configure_database()
+    config = get_config(resolve_configs_env_path())
+    Logger.configure(config.LOG_FILE, level=config.LOG_LEVEL)
+    logger = Logger.get(__name__)
+    logger.info("cmd configure database: host=%s db=%s", config.DB_HOST, config.DB_NAME)
+    Postgres.configure(
+        f"postgresql+asyncpg://{config.DB_USER}:{quote_plus(config.DB_PASS)}"
+        f"@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}",
+    )
+
     t0 = perf_counter()
     success = False
     indexed = 0

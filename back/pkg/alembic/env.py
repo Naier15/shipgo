@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 from alembic import context
 
 try:
-    from cmd.env import resolve_configs_env_path
+    from internal.core.config import resolve_configs_env_path
 
     load_dotenv(resolve_configs_env_path())
 except (FileNotFoundError, ImportError):

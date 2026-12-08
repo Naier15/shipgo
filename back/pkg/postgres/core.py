@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from time import perf_counter
 
 from sqlalchemy import event
@@ -36,29 +37,30 @@ def _register_db_query_metrics(engine) -> None:
 
 
 class Postgres:
-    engine = None
-    session_factory = None
+
+    _url = None
+    _engine = None
+    _session_factory = None
 
     @classmethod
-    def configure(cls, url: str) -> None:
-        cls.engine = create_async_engine(url, echo=False)
-        _register_db_query_metrics(cls.engine)
-        cls.session_factory = async_sessionmaker(
-            cls.engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
+    def configure(cls, url: str | None = None) -> None:
+        if cls._session_factory is not None:
+            return
+            
+        if cls._url is None:
+            if url is None:
+                raise RuntimeError("Could not initialize postgres connection. url parameter is required.")
+            cls._url = url
+
+        cls._engine = create_async_engine(cls._url, echo=False)
+        _register_db_query_metrics(cls._engine)
+        cls._session_factory = async_sessionmaker(
+            cls._engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
         )
 
-    @classmethod
-    async def close(cls) -> None:
-        if cls.engine is not None:
-            await cls.engine.dispose()
-            cls.engine = None
-            cls.session_factory = None
-
-
+@asynccontextmanager
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    if Postgres.session_factory is None:
-        raise RuntimeError("Database is not initialized. Call Database.configure() on startup")
-    async with Postgres.session_factory() as session:
+    async with Postgres._session_factory() as session:
         try:
             yield session
         except Exception:
@@ -66,3 +68,8 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
             raise
         finally:
             await session.close()
+
+@asynccontextmanager
+async def postgres_session() -> AsyncGenerator[AsyncSession, None]:
+    async with get_session() as session:
+        yield session

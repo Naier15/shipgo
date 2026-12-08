@@ -12,7 +12,7 @@ from elasticsearch import BadRequestError
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from internal.adapters.error_mapping import to_http_exception
-from internal.core.config import get_config
+from internal.core.config import get_config, resolve_configs_env_path
 from internal.core.errors import ApplicationError
 from internal.usecases.service_stats import fetch_service_stats
 from internal.routers import add_routes
@@ -27,12 +27,11 @@ from pkg.metrics import (
     set_service_stats,
 )
 from pkg.minio import get_minio
-from pkg.postgres import Postgres
+from pkg.postgres import Postgres, postgres_session
 from pkg.dadata import get_dadata
 
 
-ENV_PATH = "/configs/.env"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 
 ELASTIC_INDEX = {
     "settings": {
@@ -123,11 +122,9 @@ _SERVICE_STATS_REFRESH_SECONDS = 30
 
 
 async def _refresh_service_stats_metrics() -> None:
-    if Postgres.session_factory is None:
-        return
-    async with Postgres.session_factory() as session:
+    async with postgres_session() as session:
         total, active, service_ids = await fetch_service_stats(session)
-    set_service_stats(total=total, active=active, service_ids=service_ids)
+        set_service_stats(total=total, active=active, service_ids=service_ids)
 
 
 async def _service_stats_metrics_loop() -> None:
@@ -207,14 +204,13 @@ async def lifespan(app: FastAPI):
             pass
 
     logger.info("application shutdown started")
-    await Postgres.close()
     await elastic.close()
     await dadata.close()
     logger.info("application shutdown completed")
 
 
 def create_app() -> FastAPI:
-    config = get_config(ENV_PATH)
+    config = get_config(resolve_configs_env_path())
 
     app = FastAPI(
         title="Shipgo",
