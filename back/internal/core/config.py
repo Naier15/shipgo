@@ -1,19 +1,22 @@
 """Настройки приложения: один источник правды через Pydantic Settings."""
 
 from __future__ import annotations
-
+from typing import ClassVar
 from dotenv import load_dotenv
+import os
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_settings: Settings | None = None
 
-
-class Settings(BaseSettings):
+class Config(BaseSettings):
     """
     Поля читаются из переменных окружения (имена как в `.env`).
-    После `configure(path)` дополнительно подхватывается файл через `python-dotenv`.
+    `configure(path)` дополнительно подхватывает файл через `python-dotenv`.
     """
+
+    _instance: ClassVar[Config | None] = None
+    _env_path: ClassVar[str | None] = None
 
     model_config = SettingsConfigDict(
         extra="ignore",
@@ -118,19 +121,49 @@ class Settings(BaseSettings):
         scheme = "https" if self.ELASTIC_SECURE else "http"
         return f"{scheme}://{self.ELASTIC_HOST}:9200"
 
-Config = Settings
+    @classmethod
+    def configure(cls, env_path: str) -> None:
+        """Загрузить `.env` и собрать экземпляр настроек."""
+        load_dotenv(env_path)
+        cls._env_path = env_path
+        cls._instance = cls()
 
 
-def configure(env_path: str) -> None:
-    """Загрузить `.env` с диска и пересобрать Settings из актуального `os.environ`."""
-    global _settings
-    load_dotenv(env_path)
-    _settings = Settings()
+def get_config(env_path: str | None = None) -> Config:
+    """Экземпляр настроек. При первом вызове с `env_path` сам вызывает `configure`."""
+    if not Config._env_path:
+        if not env_path:
+            raise ValueError("get_config method requires env_path parameter.")
+        
+        Config.configure(env_path)
+
+    if not Config._instance:
+        Config._instance = Config()
+    return Config._instance
 
 
-def get_config() -> Settings:
-    """Экземпляр настроек (без вызова `configure` — только переменные окружения процесса)."""
-    global _settings
-    if _settings is None:
-        _settings = Settings()
-    return _settings
+def resolve_configs_env_path() -> str:
+    """
+    Возвращает путь к первому существующему файлу из списка кандидатов.
+
+    Порядок:
+    1. `/configs/.env` — типичный mount в Docker Compose (`../configs:/configs`).
+    2. `<корень репозитория>/configs/.env` — относительно расположения `cmd/env.py` (два уровня вверх от `back/cmd/`).
+    3. `configs/.env` — относительно текущей рабочей директории (запуск из корня mono-repo).
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    repo_configs = os.path.join(here, "..", "..", "configs", ".env")
+    repo_configs = os.path.abspath(repo_configs)
+
+    candidates = [
+        "/configs/.env",
+        repo_configs,
+        "configs/.env",
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    raise FileNotFoundError(
+        "Не найден configs/.env. Ожидается один из путей: "
+        + ", ".join(candidates),
+    )

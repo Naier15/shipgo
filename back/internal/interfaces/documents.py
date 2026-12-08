@@ -32,6 +32,7 @@ class ServiceRepoInterface(Protocol):
 
 
 class FileStorageInterface(Protocol):
+    async def get(self, storage_path: str) -> tuple[bytes, str | None]: ...
     async def upload(
         self,
         *,
