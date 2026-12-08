@@ -59,7 +59,7 @@ class Postgres:
         )
 
 @asynccontextmanager
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
+async def postgres_session() -> AsyncGenerator[AsyncSession, None]:
     async with Postgres._session_factory() as session:
         try:
             yield session
@@ -69,7 +69,7 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
         finally:
             await session.close()
 
-@asynccontextmanager
-async def postgres_session() -> AsyncGenerator[AsyncSession, None]:
-    async with get_session() as session:
+
+async def get_session() -> AsyncGenerator[AsyncSession, None]:
+    async with postgres_session() as session:
         yield session
