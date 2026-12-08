@@ -95,6 +95,34 @@ class DadataClient:
         )
         return self.primorsky_parties(suggestions)
 
+    async def geolocate(
+        self,
+        lat: float,
+        lon: float,
+        radius_meters: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Ближайшие адреса по координатам."""
+        return await self._client.geolocate(
+            name="address",
+            lat=lat,
+            lon=lon,
+            radius_meters=radius_meters,
+        )
+
+    async def clean_address(self, source: str) -> dict[str, Any] | None:
+        """Стандартизованный адрес по свободной строке."""
+        query = source.strip()
+        if not query:
+            return None
+        return await self._client.clean("address", query)
+
+    async def get_address(self, query: str) -> list[dict[str, Any]]:
+        """Подсказки адресов по части строки."""
+        text = query.strip()
+        if not text:
+            return []
+        return await self._client.suggest("address", text)
+
     async def close(self) -> None:
         await self._client.close()
         DadataClient._instance = None
