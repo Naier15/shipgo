@@ -58,7 +58,6 @@ class Postgres:
             cls._engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
         )
 
-@asynccontextmanager
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
     async with Postgres._session_factory() as session:
         try:
