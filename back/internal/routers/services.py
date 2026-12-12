@@ -7,10 +7,10 @@ from internal.core.di import get_search_service, get_service_repo, get_supplier_
 from internal.interfaces.services import SearchInterface, ServiceRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.middleware.auth import (
-    is_admin_from_token,
+    is_admin,
     require_access_token,
-    require_admin_user_id,
-    require_current_user_id,
+    require_admin,
+    require_user_id,
 )
 from internal.usecases.services import (
     archive_service,
@@ -56,7 +56,7 @@ async def list_services_(
 @router_v1.get("/mine", response_model=list[ServiceR], status_code=status.HTTP_200_OK)
 async def list_admin_owned_services_(
     repo: ServiceRepoInterface = Depends(get_service_repo),
-    admin_id: int = Depends(require_admin_user_id),
+    admin_id: int = Depends(require_admin),
 ) -> list[ServiceR]:
     """Все неархивные услуги по всем supplier, привязанным к admin-аккаунту."""
     return await get_admin_owned_services(repo, user_id=admin_id)
@@ -109,8 +109,8 @@ async def create_services_(
     search: SearchInterface = Depends(get_search_service),
     suppliers: SupplierRepoInterface = Depends(get_supplier_repo),
     session: AsyncSession = Depends(get_session),
-    current_user_id: int = Depends(require_current_user_id),
-    is_admin: bool = Depends(is_admin_from_token),
+    current_user_id: int = Depends(require_user_id),
+    is_admin: bool = Depends(is_admin),
 ) -> int:
     return await create_service(
         service,
@@ -138,7 +138,7 @@ async def update_services_(
 @router_v1.post("/{service_id}/archive", status_code=status.HTTP_204_NO_CONTENT)
 async def archive_service_(
     service_id: int,
-    current_user_id: int = Depends(require_current_user_id),
+    current_user_id: int = Depends(require_user_id),
     repo: ServiceRepoInterface = Depends(get_service_repo),
     search: SearchInterface = Depends(get_search_service),
     session: AsyncSession = Depends(get_session),

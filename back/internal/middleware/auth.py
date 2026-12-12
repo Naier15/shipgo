@@ -8,7 +8,10 @@ bearer_scheme = HTTPBearer()
 optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def _parse_access_payload(token: str, config: Config) -> dict | None:
+def _parse_access_payload(
+    token: str, 
+    config: Config
+) -> dict | None:
     try:
         payload = decode_token(
             token,
@@ -43,19 +46,7 @@ def require_access_token(
     return payload
 
 
-def require_access_token_optional(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Security(optional_bearer_scheme),
-) -> dict | None:
-    """Валидный access-токен или None (просроченный Bearer не блокирует refresh по cookie)."""
-    if credentials is None:
-        return None
-
-    config: Config = request.app.state.config
-    return _parse_access_payload(credentials.credentials, config)
-
-
-def require_access_token_optional_including_expired(
+def require_access_expired_token(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Security(optional_bearer_scheme),
 ) -> dict | None:
@@ -81,7 +72,7 @@ def require_access_token_optional_including_expired(
     return payload
 
 
-def require_current_user_id(
+def require_user_id(
     payload: dict = Depends(require_access_token),
 ) -> int:
     """Идентификатор пользователя из access-токена (sub)."""
@@ -102,7 +93,7 @@ def require_current_user_id(
         ) from e
 
 
-def require_admin_user_id(
+def require_admin(
     payload: dict = Depends(require_access_token),
 ) -> int:
     """Текущий user id, только если в access-токене admin=true."""
@@ -128,7 +119,7 @@ def require_admin_user_id(
         ) from e
 
 
-def is_admin_from_token(
+def is_admin(
     payload: dict = Depends(require_access_token),
 ) -> bool:
     return bool(payload.get("admin"))

@@ -6,9 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from internal.core.di import get_supplier_repo
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.middleware.auth import (
-    is_admin_from_token,
-    require_admin_user_id,
-    require_current_user_id,
+    is_admin,
+    require_admin,
+    require_user_id,
 )
 from internal.usecases.suppliers import (
     create_supplier,
@@ -33,7 +33,7 @@ router_v1 = APIRouter(
 @router_v1.get("/me", response_model=SupplierR, status_code=status.HTTP_200_OK)
 async def get_my_supplier_(
     repo: SupplierRepoInterface = Depends(get_supplier_repo),
-    user_id: int = Depends(require_current_user_id),
+    user_id: int = Depends(require_user_id),
 ) -> SupplierR:
     return await get_my_supplier(user_id=user_id, repo=repo)
 
@@ -41,7 +41,7 @@ async def get_my_supplier_(
 @router_v1.get("", response_model=list[SupplierTitleR], status_code=status.HTTP_200_OK)
 async def list_suppliers_(
     repo: SupplierRepoInterface = Depends(get_supplier_repo),
-    _: int = Depends(require_admin_user_id),
+    _: int = Depends(require_admin),
 ) -> list[SupplierTitleR]:
     return await list_supplier_titles(repo=repo)
 
@@ -50,7 +50,7 @@ async def list_suppliers_(
 async def search_organisations_(
     inn: str | None = Query(default=None),
     org: str | None = Query(default=None),
-    _: int = Depends(require_current_user_id),
+    _: int = Depends(require_user_id),
 ) -> list[OrganisationR]:
     return await search_organisations(inn=inn, org=org)
 
@@ -59,8 +59,8 @@ async def search_organisations_(
 async def get_supplier_(
     supplier_id: int,
     repo: SupplierRepoInterface = Depends(get_supplier_repo),
-    user_id: int = Depends(require_current_user_id),
-    is_admin: bool = Depends(is_admin_from_token),
+    user_id: int = Depends(require_user_id),
+    is_admin: bool = Depends(is_admin),
 ) -> SupplierR:
     return await get_supplier(
         supplier_id=supplier_id,
@@ -75,7 +75,7 @@ async def create_supplier_(
     payload: SupplierC,
     repo: SupplierRepoInterface = Depends(get_supplier_repo),
     session: AsyncSession = Depends(get_session),
-    user_id: int = Depends(require_current_user_id),
+    user_id: int = Depends(require_user_id),
 ) -> int:
     return await create_supplier(payload, repo, session, user_id=user_id)
 
@@ -86,8 +86,8 @@ async def update_supplier_(
     payload: SupplierU,
     repo: SupplierRepoInterface = Depends(get_supplier_repo),
     session: AsyncSession = Depends(get_session),
-    user_id: int = Depends(require_current_user_id),
-    is_admin: bool = Depends(is_admin_from_token),
+    user_id: int = Depends(require_user_id),
+    is_admin: bool = Depends(is_admin),
 ) -> int:
     return await update_supplier(
         supplier_id,

@@ -7,7 +7,6 @@ from elastic_transport import (
 )
 
 from internal.core.errors import ForbiddenError, NotFoundError
-from internal.domain.services import can_archive_service, resolve_filter_category_ids
 from internal.dto.service import ServiceC, ServiceR, ServiceU
 from internal.interfaces.common import UnitOfWorkInterface
 from internal.interfaces.services import (
@@ -35,10 +34,11 @@ async def get_services(
     supplier_id: int | None = None,
     user_id: int | None = None,
 ) -> list[ServiceR]:
-    filter_category_ids = resolve_filter_category_ids(
-        category_id=category_id,
-        category_ids=category_ids,
-    )
+    filter_category_ids = category_ids
+
+    if filter_category_ids is None:
+        filter_category_ids = [category_id]
+
     services = await repo.get_some(
         skip=skip,
         limit=limit,
@@ -202,6 +202,10 @@ async def search_services(
             if service is not None and service.category_id in allowed_category_ids
         ]
     return [ServiceR.model_validate(s) for s in services if s is not None]
+
+
+def can_archive_service(*, supplier_user_id: int | None, user_id: int) -> bool:
+    return supplier_user_id is not None and supplier_user_id == user_id
 
 
 async def archive_service(

@@ -23,7 +23,7 @@ from internal.usecases.auth import logout as logout_user, refresh_tokens, refres
 from internal.core.errors import ApplicationError, ConflictError, UnauthorizedError, ValidationError
 from internal.middleware.auth import (
     require_access_token,
-    require_access_token_optional_including_expired,
+    require_access_expired_token,
 )
 from pkg.metrics import (
     record_auth_csrf_reject,
@@ -318,7 +318,7 @@ async def refresh_(
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
     csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
-    payload: dict | None = Depends(require_access_token_optional_including_expired),
+    payload: dict | None = Depends(require_access_expired_token),
 ) -> SessionR:
     session_data = None
     refresh_source = "none"
