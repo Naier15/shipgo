@@ -11,10 +11,3 @@ class DocumentR(BaseTable):
     storage_path: str
     created_at: datetime
     updated_at: datetime
-
-class DocumentC(BaseTable):
-    title: str
-    type: str
-    size: int
-    primary: bool = False
-    storage_path: str

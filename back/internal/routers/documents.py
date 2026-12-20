@@ -3,8 +3,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.core.di import get_document_repo, get_file_storage, get_service_repo
 from internal.dto.document import DocumentR
-from internal.interfaces import IFileController
-from internal.interfaces.documents import DocumentRepoInterface, FileInput, ServiceRepoInterface
+from internal.interfaces import (
+    IFileController, 
+    IServiceRepository, 
+    IDocumentRepository, 
+    IFile
+)
 from internal.middleware.auth import require_access_token
 from internal.usecases.documents import create_document, delete_document, get_document, update_document
 from pkg.postgres import get_session
@@ -29,7 +33,7 @@ async def get_file_(
 @router_v1.get("/{document_id}", response_model=DocumentR, status_code=status.HTTP_200_OK)
 async def get_document_(
     document_id: int,
-    documents: DocumentRepoInterface = Depends(get_document_repo),
+    documents: IDocumentRepository = Depends(get_document_repo),
 ) -> DocumentR:
     return await get_document(document_id, documents)
 
@@ -40,8 +44,8 @@ async def create_document_(
     title: str = Form(...),
     primary: bool = Form(False),
     file: UploadFile = File(...),
-    services: ServiceRepoInterface = Depends(get_service_repo),
-    documents: DocumentRepoInterface = Depends(get_document_repo),
+    services: IServiceRepository = Depends(get_service_repo),
+    documents: IDocumentRepository = Depends(get_document_repo),
     file_controller: IFileController = Depends(get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)
@@ -51,7 +55,7 @@ async def create_document_(
         service_id=service_id,
         title=title,
         primary=primary,
-        file=FileInput(
+        file=IFile(
             filename=file.filename or "",
             content_type=file.content_type,
             content=content,
@@ -69,14 +73,14 @@ async def update_document_(
     title: str | None = Form(None),
     primary: bool | None = Form(None),
     file: UploadFile | None = File(None),
-    documents: DocumentRepoInterface = Depends(get_document_repo),
+    documents: IDocumentRepository = Depends(get_document_repo),
     file_controller: IFileController = Depends(get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)
 ) -> int:
-    input_file: FileInput | None = None
+    input_file: IFile | None = None
     if file is not None:
-        input_file = FileInput(
+        input_file = IFile(
             filename=file.filename or "",
             content_type=file.content_type,
             content=await file.read(),
@@ -95,7 +99,7 @@ async def update_document_(
 @router_v1.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_document_(
     document_id: int,
-    documents: DocumentRepoInterface = Depends(get_document_repo),
+    documents: IDocumentRepository = Depends(get_document_repo),
     file_controller: IFileController = Depends(get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)

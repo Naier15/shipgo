@@ -9,7 +9,7 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 
 from internal.core.config import Config
-from internal.interfaces.auth import PasswordHasherInterface, SessionEntityInterface, TokenServiceInterface
+from internal.interfaces.auth import PasswordHasherInterface, ISession, TokenServiceInterface
 
 
 crypto = CryptContext(schemes=["sha256_crypt"], deprecated="auto")
@@ -147,5 +147,5 @@ def extract_refresh_subject(claims: dict) -> int:
     return int(user_id)
 
 
-def has_active_session(session: SessionEntityInterface, now_ts: int) -> bool:
+def has_active_session(session: ISession, now_ts: int) -> bool:
     return not session.revoked and session.expire_at >= now_ts

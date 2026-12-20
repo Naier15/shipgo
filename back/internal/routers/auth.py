@@ -14,8 +14,8 @@ from internal.core.di import (
     get_token_service,
     get_user_repo,
 )
-from internal.interfaces.auth import PasswordHasherInterface, SessionRepoInterface, TokenServiceInterface, UserRepoInterface
-from internal.interfaces.suppliers import SupplierRepoInterface
+from internal.interfaces.auth import PasswordHasherInterface, TokenServiceInterface
+from internal.interfaces import ISupplierRepository, IUserRepository, ISessionRepository
 from pkg.postgres import get_session
 from internal.dto.auth import CsrfR, SessionC, SessionR, SessionU, UserC
 from internal.usecases.auth import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
@@ -207,8 +207,8 @@ async def csrf_(request: Request, response: Response) -> CsrfR:
 async def signup_(
     payload: UserC,
     request: Request,
-    users: UserRepoInterface = Depends(get_user_repo),
-    suppliers: SupplierRepoInterface = Depends(get_supplier_repo),
+    users: IUserRepository = Depends(get_user_repo),
+    suppliers: ISupplierRepository = Depends(get_supplier_repo),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> int:
@@ -247,8 +247,8 @@ async def signin_(
     payload: SessionC, 
     response: Response,
     request: Request,
-    users: UserRepoInterface = Depends(get_user_repo),
-    sessions: SessionRepoInterface = Depends(get_session_repo),
+    users: IUserRepository = Depends(get_user_repo),
+    sessions: ISessionRepository = Depends(get_session_repo),
     tokens: TokenServiceInterface = Depends(get_token_service),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
@@ -309,8 +309,8 @@ async def signin_(
 async def refresh_(
     request: Request,
     response: Response,
-    users: UserRepoInterface = Depends(get_user_repo),
-    sessions: SessionRepoInterface = Depends(get_session_repo),
+    users: IUserRepository = Depends(get_user_repo),
+    sessions: ISessionRepository = Depends(get_session_repo),
     tokens: TokenServiceInterface = Depends(get_token_service),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
@@ -372,7 +372,7 @@ async def logout_(
     request: Request,
     response: Response,
     payload: dict = Depends(require_access_token),
-    sessions: SessionRepoInterface = Depends(get_session_repo),
+    sessions: ISessionRepository = Depends(get_session_repo),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),

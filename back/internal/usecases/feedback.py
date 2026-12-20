@@ -2,17 +2,21 @@ import os
 
 from internal.core.errors import ValidationError
 from internal.domain.documents import FEEDBACK_BUCKET, build_feedback_storage_object_name, extract_document_type
-from internal.interfaces import ITransactional, IFileController
-from internal.interfaces.documents import DocumentRepoInterface, FileInput
-from internal.interfaces.feedback import FeedbackRepoInterface
+from internal.interfaces import (
+    ITransactional, 
+    IFileController, 
+    IFeedbackRepository, 
+    IDocumentRepository,
+    IFile
+)
 
 
 async def submit_feedback(
     *,
     body: str,
-    files_with_titles: list[tuple[str, FileInput]],
-    feedback_repo: FeedbackRepoInterface,
-    documents: DocumentRepoInterface,
+    files_with_titles: list[tuple[str, IFile]],
+    feedback_repo: IFeedbackRepository,
+    documents: IDocumentRepository,
     file_controller: IFileController,
     transaction: ITransactional,
 ) -> int:

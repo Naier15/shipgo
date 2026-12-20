@@ -1,17 +1,19 @@
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.repositories import \
-    CategoryRepository, \
-    DocumentRepository, \
-    SessionRepository, \
-    ServiceRepository, \
-    FeedbackRepository, \
-    SupplierRepository, \
-    UserRepository
-from internal.controllers import \
-    FileController, \
-    SearchController
+from internal.repositories import (
+    CategoryRepository,
+    DocumentRepository,
+    SessionRepository,
+    ServiceRepository,
+    FeedbackRepository,
+    SupplierRepository,
+    UserRepository,
+)
+from internal.controllers import (
+    FileController,
+    SearchController,
+)
 from internal.domain.auth import DefaultPasswordHasher, JwtTokenService
 from pkg.elasticsearch import Elastic, get_elastic
 from pkg.minio import Minio, get_minio

@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from internal.core.errors import NotFoundError, ValidationError
 from internal.domain.documents import extract_document_type
-from internal.interfaces.documents import FileInput
+from internal.interfaces import IFile
 
 from internal.usecases.documents import (
     create_document,
@@ -13,7 +13,7 @@ from internal.usecases.documents import (
 
 
 def make_file_input(filename="report.pdf", content_type="application/pdf", content=b"data"):
-    return FileInput(filename=filename, content_type=content_type, content=content)
+    return IFile(filename=filename, content_type=content_type, content=content)
 
 
 def make_doc(id=1, service_id=10, storage_path="services/10/abc_report.pdf"):

@@ -1,19 +1,18 @@
-from __future__ import annotations
-from typing import Protocol
+from typing import Protocol, override
 
-class SupplierViewInterface(Protocol):
-    user_id: int | None
+from .base import ICRUD
+from .suppliers import ISupplier
 
 
-class ServiceEntityInterface(Protocol):
+class IService(Protocol):
     id: int
     title: str
     description: str | None
     category_id: int
-    supplier: SupplierViewInterface
+    supplier: ISupplier
 
-
-class ServiceRepoInterface(Protocol):
+class IServiceRepository(ICRUD[IService], Protocol):
+    @override
     async def get_some(
         self,
         skip: int = 0,
@@ -21,15 +20,10 @@ class ServiceRepoInterface(Protocol):
         category_ids: list[int] | None = None,
         supplier_id: int | None = None,
         user_id: int | None = None,
-    ) -> list[ServiceEntityInterface]: ...
-    async def get_with_relations(self, service_id: int) -> ServiceEntityInterface | None: ...
-    async def get(self, id: int) -> ServiceEntityInterface | None: ...
-    async def create(self, **kwargs) -> ServiceEntityInterface: ...
-    async def update(self, id: int, **kwargs) -> ServiceEntityInterface: ...
-    async def delete(self, id: int) -> bool: ...
+    ) -> list[IService]: ...
+    async def get_with_relations(self, service_id: int) -> IService | None: ...
 
-
-class SearchInterface(Protocol):
-    async def index_service(self, service_id: int, title: str, description: str | None) -> None: ...
-    async def delete_service(self, service_id: int) -> None: ...
-    async def search_services(self, q: str, skip: int, limit: int) -> list[int]: ...
+class ISearchable(Protocol):
+    async def index(self, service_id: int, title: str, description: str | None) -> None: ...
+    async def delete(self, service_id: int) -> None: ...
+    async def search(self, q: str, skip: int, limit: int) -> list[int]: ...

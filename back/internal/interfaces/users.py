@@ -1,11 +1,14 @@
 from typing import Protocol
 
+from .base import ICRUD
 
-class UserEntityInterface(Protocol):
+
+class IUser(Protocol):
     id: int
+    email: str | None
     password: str | None
+    admin: bool
 
-
-class UserRepoInterface(Protocol):
-    async def get(self, id: int) -> UserEntityInterface | None: ...
-    async def update(self, id: int, **kwargs) -> UserEntityInterface: ...
+class IUserRepository(ICRUD[IUser], Protocol):
+    async def get_by_email(self, email: str) -> IUser | None: ...
+    async def get_by_phone(self, phone: str) -> IUser | None: ...

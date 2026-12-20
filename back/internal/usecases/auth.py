@@ -4,12 +4,14 @@ from internal.domain.auth import extract_refresh_subject, has_active_session
 from internal.dto.auth import SessionC, SessionInternalR, SessionU, UserC
 from internal.interfaces.auth import (
     PasswordHasherInterface,
-    SessionRepoInterface,
     TokenServiceInterface,
-    UserRepoInterface,
 )
-from internal.interfaces import ITransactional
-from internal.interfaces.suppliers import SupplierRepoInterface
+from internal.interfaces import (
+    ITransactional, 
+    ISupplierRepository,
+    IUserRepository,
+    ISessionRepository,
+)
 from internal.usecases.suppliers import create_stub_supplier_for_user
 from pkg.clock import Clock
 
@@ -25,8 +27,8 @@ def _normalize_phone(phone: str | None) -> str | None:
 
 async def signup(
     payload: UserC,
-    users: UserRepoInterface,
-    suppliers: SupplierRepoInterface,
+    users: IUserRepository,
+    suppliers: ISupplierRepository,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,
 ) -> int:
@@ -54,8 +56,8 @@ async def signup(
 
 async def signin(
     payload: SessionC,
-    users: UserRepoInterface,
-    sessions: SessionRepoInterface,
+    users: IUserRepository,
+    sessions: ISessionRepository,
     tokens: TokenServiceInterface,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,
@@ -103,7 +105,7 @@ async def signin(
 async def logout(
     user_id: int,
     refresh_token_plain: str | None,
-    sessions: SessionRepoInterface,
+    sessions: ISessionRepository,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,
 ) -> None:
@@ -129,8 +131,8 @@ async def logout(
 
 async def refresh_tokens(
     payload: SessionU,
-    users: UserRepoInterface,
-    sessions: SessionRepoInterface,
+    users: IUserRepository,
+    sessions: ISessionRepository,
     tokens: TokenServiceInterface,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,
@@ -192,8 +194,8 @@ async def refresh_tokens(
 
 async def refresh_tokens_by_user_id(
     user_id: int,
-    users: UserRepoInterface,
-    sessions: SessionRepoInterface,
+    users: IUserRepository,
+    sessions: ISessionRepository,
     tokens: TokenServiceInterface,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,

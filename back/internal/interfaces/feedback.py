@@ -1,5 +1,10 @@
-from typing import Any, Protocol
+from typing import Protocol
+
+from .base import ICRUD
 
 
-class FeedbackRepoInterface(Protocol):
-    async def create(self, **kwargs: Any) -> Any: ...
+class IFeedback(Protocol):
+    id: int
+
+class IFeedbackRepository(ICRUD[IFeedback], Protocol):
+    pass

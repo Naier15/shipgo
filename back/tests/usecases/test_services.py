@@ -40,7 +40,7 @@ async def test_create_service_happy_path(session, elastic):
     suppliers = AsyncMock()
     suppliers.get_by_user_id = AsyncMock(return_value=MagicMock(id=1))
     search = AsyncMock()
-    search.index_service = AsyncMock()
+    search.index = AsyncMock()
 
     result = await create_service(
         ServiceC(title="Title", description="Desc", category_id=1),
@@ -54,7 +54,7 @@ async def test_create_service_happy_path(session, elastic):
     assert result == 5
     suppliers.get_by_user_id.assert_awaited_once_with(10)
     repo.create.assert_awaited_once()
-    search.index_service.assert_awaited_once_with(5, "Title", "Desc")
+    search.index.assert_awaited_once_with(5, "Title", "Desc")
     session.commit.assert_awaited_once()
 
 
@@ -66,8 +66,8 @@ async def test_create_service_db_commit_fails_rollback_elastic(session, elastic)
     suppliers = AsyncMock()
     suppliers.get_by_user_id = AsyncMock(return_value=MagicMock(id=1))
     search = AsyncMock()
-    search.index_service = AsyncMock()
-    search.delete_service = AsyncMock()
+    search.index = AsyncMock()
+    search.delete = AsyncMock()
 
     with pytest.raises(Exception, match="db error"):
         await create_service(
@@ -79,7 +79,7 @@ async def test_create_service_db_commit_fails_rollback_elastic(session, elastic)
             suppliers=suppliers,
         )
 
-    search.delete_service.assert_awaited_once_with(3)
+    search.delete.assert_awaited_once_with(3)
 
 
 # ---------------------------------------------------------------------------
@@ -94,12 +94,12 @@ async def test_update_service_happy_path(session, elastic):
     repo.get = AsyncMock(return_value=old)
     repo.update = AsyncMock(return_value=updated)
     search = AsyncMock()
-    search.index_service = AsyncMock()
+    search.index = AsyncMock()
 
     result = await update_service(2, ServiceU(title="New"), repo, search, session)
 
     assert result == 2
-    search.index_service.assert_awaited_once_with(2, "New", "NewDesc")
+    search.index.assert_awaited_once_with(2, "New", "NewDesc")
     session.commit.assert_awaited_once()
 
 
@@ -123,13 +123,13 @@ async def test_update_service_db_commit_fails_restores_old_elastic(session, elas
     repo.get = AsyncMock(return_value=old)
     repo.update = AsyncMock(return_value=updated)
     search = AsyncMock()
-    search.index_service = AsyncMock()
+    search.index = AsyncMock()
 
     with pytest.raises(Exception, match="db fail"):
         await update_service(7, ServiceU(title="NewTitle"), repo, search, session)
 
     # Should have been called twice: once with new data, once to restore old
-    calls = search.index_service.await_args_list
+    calls = search.index.await_args_list
     assert len(calls) == 2
     # Second call restores old data
     assert calls[1].args == (7, "OldTitle", "OldDesc")
@@ -144,18 +144,18 @@ async def test_search_services_returns_matched(session, elastic):
     repo = AsyncMock()
     repo.get_with_relations = AsyncMock(return_value=svc)
     search = AsyncMock()
-    search.search_services = AsyncMock(return_value=[1])
+    search.search = AsyncMock(return_value=[1])
 
     with patch("internal.usecases.services.ServiceR.model_validate", return_value=MagicMock()):
         results = await search_services("query", repo, search)
-
+ 
     assert len(results) == 1
 
 
 async def test_search_services_empty_es_result_skips_db(session, elastic):
     repo = AsyncMock()
     search = AsyncMock()
-    search.search_services = AsyncMock(return_value=[])
+    search.search = AsyncMock(return_value=[])
     results = await search_services("query", repo, search)
 
     assert results == []
@@ -165,7 +165,7 @@ async def test_search_services_empty_es_result_skips_db(session, elastic):
 async def test_search_services_filters_none_db_results(session, elastic):
     repo = AsyncMock()
     search = AsyncMock()
-    search.search_services = AsyncMock(return_value=[1, 2])
+    search.search = AsyncMock(return_value=[1, 2])
     svc = make_service(id=1)
     repo.get_with_relations = AsyncMock(side_effect=[svc, None])
 
@@ -181,7 +181,7 @@ async def test_search_services_es_connection_error_falls_back_to_list(session, e
     repo = AsyncMock()
     repo.get_some = AsyncMock(return_value=[])
     search = AsyncMock()
-    search.search_services = AsyncMock(side_effect=EsConnectionError("elastic down"))
+    search.search = AsyncMock(side_effect=EsConnectionError("elastic down"))
 
     await search_services(
         "query",
@@ -192,7 +192,7 @@ async def test_search_services_es_connection_error_falls_back_to_list(session, e
         category_ids=[1, 2],
     )
 
-    search.search_services.assert_awaited_once_with("query", 5, 20)
+    search.search.assert_awaited_once_with("query", 5, 20)
     repo.get_some.assert_awaited_once_with(
         skip=5,
         limit=20,

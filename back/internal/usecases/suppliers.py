@@ -5,15 +5,17 @@ from internal.domain.suppliers import can_manage_supplier
 from internal.domain import User
 from internal.dto.supplier import OrganisationR, SupplierC, SupplierR, SupplierTitleR, SupplierU
 from pkg.dadata import get_dadata
-from internal.interfaces import ITransactional
-from internal.interfaces.suppliers import SupplierRepoInterface
+from internal.interfaces import (
+    ITransactional,
+    ISupplierRepository
+)
 
 logger = logging.getLogger(__name__)
 
 
 async def ensure_supplier_for_user(
     *,
-    repo: SupplierRepoInterface,
+    repo: ISupplierRepository,
     user_id: int,
 ):
     row = await repo.get_by_user_id(user_id)
@@ -25,7 +27,7 @@ async def ensure_supplier_for_user(
 async def get_my_supplier(
     *,
     user_id: int,
-    repo: SupplierRepoInterface,
+    repo: ISupplierRepository,
 ) -> SupplierR:
     row = await ensure_supplier_for_user(repo=repo, user_id=user_id)
     return SupplierR.model_validate(row)
@@ -33,7 +35,7 @@ async def get_my_supplier(
 
 async def list_supplier_titles(
     *,
-    repo: SupplierRepoInterface,
+    repo: ISupplierRepository,
 ) -> list[SupplierTitleR]:
     rows = await repo.list_titles()
     return [SupplierTitleR.model_validate(row) for row in rows]
@@ -65,7 +67,7 @@ async def search_organisations(
 async def get_supplier(
     *,
     supplier_id: int,
-    repo: SupplierRepoInterface,
+    repo: ISupplierRepository,
     user_id: int,
     is_admin: bool = False,
 ) -> SupplierR:
@@ -83,7 +85,7 @@ async def get_supplier(
 
 async def create_stub_supplier_for_user(
     *,
-    repo: SupplierRepoInterface,
+    repo: ISupplierRepository,
     user_id: int,
 ) -> None:
     """Черновик профиля поставщика при регистрации."""
@@ -92,7 +94,7 @@ async def create_stub_supplier_for_user(
 
 async def create_supplier(
     payload: SupplierC,
-    repo: SupplierRepoInterface,
+    repo: ISupplierRepository,
     transaction: ITransactional,
     *,
     user_id: int,
@@ -109,7 +111,7 @@ async def create_supplier(
 async def update_supplier(
     supplier_id: int,
     payload: SupplierU,
-    repo: SupplierRepoInterface,
+    repo: ISupplierRepository,
     transaction: ITransactional,
     *,
     user_id: int,

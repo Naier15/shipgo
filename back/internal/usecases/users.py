@@ -2,15 +2,14 @@ from internal.dto.user import PasswordU, UserR
 from internal.core.errors import ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
 from internal.domain.users import validate_password_change
 from internal.interfaces.auth import PasswordHasherInterface
-from internal.interfaces import ITransactional
-from internal.interfaces.users import UserRepoInterface
+from internal.interfaces import ITransactional, IUserRepository
 
 
 async def get_user(
     *,
     user_id: int,
     current_user_id: int,
-    users: UserRepoInterface,
+    users: IUserRepository,
 ) -> UserR:
     if user_id != current_user_id:
         raise ForbiddenError("Access denied")
@@ -26,7 +25,7 @@ async def change_password(
     *,
     payload: PasswordU,
     current_user_id: int,
-    users: UserRepoInterface,
+    users: IUserRepository,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,
 ) -> None:

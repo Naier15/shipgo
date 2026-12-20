@@ -6,16 +6,17 @@ from internal.domain.documents import (
     build_storage_object_name,
     extract_document_type,
 )
-from internal.interfaces import ITransactional, IFileController
-from internal.dto.document import DocumentR
-from internal.interfaces.documents import (
-    DocumentRepoInterface,
-    FileInput,
-    ServiceRepoInterface,
+from internal.interfaces import (
+    IServiceRepository, 
+    ITransactional, 
+    IFileController, 
+    IDocumentRepository,
+    IFile
 )
+from internal.dto.document import DocumentR
 
 
-async def get_document(document_id: int, documents: DocumentRepoInterface) -> DocumentR:
+async def get_document(document_id: int, documents: IDocumentRepository) -> DocumentR:
     doc = await documents.get(document_id)
     if doc is None:
         raise NotFoundError("Document not found")
@@ -27,9 +28,9 @@ async def create_document(
     service_id: int,
     title: str,
     primary: bool,
-    file: FileInput,
-    services: ServiceRepoInterface,
-    documents: DocumentRepoInterface,
+    file: IFile,
+    services: IServiceRepository,
+    documents: IDocumentRepository,
     file_controller: IFileController,
     transaction: ITransactional,
 ) -> int:
@@ -76,8 +77,8 @@ async def update_document(
     document_id: int,
     title: str | None,
     primary: bool | None,
-    file: FileInput | None,
-    documents: DocumentRepoInterface,
+    file: IFile | None,
+    documents: IDocumentRepository,
     file_controller: IFileController,
     transaction: ITransactional,
 ) -> int:
@@ -149,7 +150,7 @@ async def update_document(
 async def delete_document(
     *,
     document_id: int,
-    documents: DocumentRepoInterface,
+    documents: IDocumentRepository,
     file_controller: IFileController,
     transaction: ITransactional,
 ) -> None:

@@ -5,9 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.core.di import get_document_repo, get_feedback_repo, get_file_storage
-from internal.interfaces import IFileController
-from internal.interfaces.documents import DocumentRepoInterface, FileInput
-from internal.interfaces.feedback import FeedbackRepoInterface
+from internal.interfaces import (
+    IFileController, 
+    IFeedbackRepository, 
+    IDocumentRepository,
+    IFile
+)
 from internal.usecases.feedback import submit_feedback
 from pkg.metrics import observe_feedback_attachments, record_feedback_submission
 from pkg.postgres import get_session
@@ -23,8 +26,8 @@ router_v1 = APIRouter(
 @router_v1.post("", status_code=status.HTTP_201_CREATED)
 async def submit_feedback_(
     request: Request,
-    feedback_repo: FeedbackRepoInterface = Depends(get_feedback_repo),
-    documents: DocumentRepoInterface = Depends(get_document_repo),
+    feedback_repo: IFeedbackRepository = Depends(get_feedback_repo),
+    documents: IDocumentRepository = Depends(get_document_repo),
     file_controller: IFileController = Depends(get_file_storage),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, int]:
@@ -49,7 +52,7 @@ async def submit_feedback_(
 
     upload_items = form.getlist("files")
     logger.info("feedback received: attachments=%s", len(upload_items))
-    files_with_titles: list[tuple[str, FileInput]] = []
+    files_with_titles: list[tuple[str, IFile]] = []
     for index, upload in enumerate(upload_items):
         if not hasattr(upload, "read"):
             continue
@@ -60,7 +63,7 @@ async def submit_feedback_(
         files_with_titles.append(
             (
                 title,
-                FileInput(
+                IFile(
                     filename=filename,
                     content_type=content_type,
                     content=raw,

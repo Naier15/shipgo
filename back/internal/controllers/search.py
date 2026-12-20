@@ -22,7 +22,7 @@ class SearchController:
     def __init__(self, client: Elastic) -> None:
         self._client = client
 
-    async def index_service(self, service_id: int, title: str, description: str | None) -> None:
+    async def index(self, service_id: int, title: str, description: str | None) -> None:
         async with _elastic_operation("index"):
             await self._client.index(
                 index=SERVICES_INDEX,
@@ -34,7 +34,7 @@ class SearchController:
                 },
             )
 
-    async def delete_service(self, service_id: int) -> None:
+    async def delete(self, service_id: int) -> None:
         t0 = perf_counter()
         try:
             try:
@@ -47,7 +47,7 @@ class SearchController:
         finally:
             observe_elastic_operation_seconds("delete", perf_counter() - t0)
 
-    async def bulk_index_services(self, services) -> int:
+    async def bulk_index(self, services) -> int:
         async with _elastic_operation("bulk"):
             if not services:
                 return 0
@@ -58,7 +58,7 @@ class SearchController:
             res = await self._client.bulk(operations=operations)
             return sum(1 for item in res["items"] if "error" not in item.get("index", {}))
 
-    async def search_services(self, q: str, skip: int, limit: int) -> list[int]:
+    async def search(self, q: str, skip: int, limit: int) -> list[int]:
         async with _elastic_operation("search"):
             res = await self._client.search(
                 index=SERVICES_INDEX,

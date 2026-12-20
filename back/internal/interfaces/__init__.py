@@ -1,9 +1,23 @@
-from .base import ICRUD, ITransactional
-from .documents import IFileController
+from .auth import ISessionRepository
+from .base import ITransactional
+from .categories import ICategoryRepository
+from .documents import IDocumentRepository, IFileController, IFile
+from .feedback import IFeedbackRepository
+from .services import IServiceRepository, ISearchable
+from .suppliers import ISupplierRepository
+from .users import IUserRepository
 
 
 __all__ = [
-    "ICRUD",
+    "ISessionRepository",
     "ITransactional",
+    "ICategoryRepository",
+    "IDocumentRepository",
     "IFileController",
+    "IFile",
+    "IFeedbackRepository",
+    "IServiceRepository",
+    "ISearchable",
+    "ISupplierRepository",
+    "IUserRepository",
 ]

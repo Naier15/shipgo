@@ -8,12 +8,12 @@ from elastic_transport import (
 
 from internal.core.errors import ForbiddenError, NotFoundError
 from internal.dto.service import ServiceC, ServiceR, ServiceU
-from internal.interfaces import ITransactional
-from internal.interfaces.services import (
-    SearchInterface,
-    ServiceRepoInterface,
+from internal.interfaces import (
+    ITransactional, 
+    IServiceRepository, 
+    ISearchable,
+    ISupplierRepository
 )
-from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.usecases.suppliers import ensure_supplier_for_user
 from pkg.cache.lru import LruCache
 
@@ -26,7 +26,7 @@ _search_cache: LruCache[tuple, list[ServiceR]] = LruCache(maxsize=SEARCH_CACHE_S
 
 
 async def get_services(
-    repo: ServiceRepoInterface,
+    repo: IServiceRepository,
     skip: int = 0,
     limit: int = 10,
     category_id: int | None = None,
@@ -53,7 +53,7 @@ ADMIN_OWNED_SERVICES_LIMIT = 500
 
 
 async def get_admin_owned_services(
-    repo: ServiceRepoInterface,
+    repo: IServiceRepository,
     *,
     user_id: int,
 ) -> list[ServiceR]:
@@ -65,7 +65,7 @@ async def get_admin_owned_services(
     )
 
 
-async def get_service(service_id: int, repo: ServiceRepoInterface) -> ServiceR:
+async def get_service(service_id: int, repo: IServiceRepository) -> ServiceR:
     service = await repo.get_with_relations(service_id)
     if service is None:
         raise NotFoundError("Service not found")
@@ -74,12 +74,12 @@ async def get_service(service_id: int, repo: ServiceRepoInterface) -> ServiceR:
 
 async def create_service(
     payload: ServiceC,
-    repo: ServiceRepoInterface,
-    search: SearchInterface,
+    repo: IServiceRepository,
+    search: ISearchable,
     transaction: ITransactional,
     *,
     user_id: int,
-    suppliers: SupplierRepoInterface,
+    suppliers: ISupplierRepository,
     is_admin: bool = False,
 ) -> int:
     data = payload.model_dump()
@@ -98,11 +98,11 @@ async def create_service(
         **data,
         supplier_id=supplier.id,
     )
-    await search.index_service(service.id, service.title, service.description)
+    await search.index(service.id, service.title, service.description)
     try:
         await transaction.commit()
     except Exception:
-        await search.delete_service(service.id)
+        await search.delete(service.id)
         raise
 
     await clear_search_services_cache()
@@ -112,8 +112,8 @@ async def create_service(
 async def update_service(
     service_id: int,
     payload: ServiceU,
-    repo: ServiceRepoInterface,
-    search: SearchInterface,
+    repo: IServiceRepository,
+    search: ISearchable,
     transaction: ITransactional,
 ) -> int:
     old = await repo.get(service_id)
@@ -122,11 +122,11 @@ async def update_service(
 
     service = await repo.update(service_id, **payload.model_dump(exclude_unset=True))
 
-    await search.index_service(service.id, service.title, service.description)
+    await search.index(service.id, service.title, service.description)
     try:
         await transaction.commit()
     except Exception:
-        await search.index_service(old.id, old.title, old.description)
+        await search.index(old.id, old.title, old.description)
         raise
 
     await clear_search_services_cache()
@@ -149,8 +149,8 @@ def _clone_services(services: list[ServiceR]) -> list[ServiceR]:
 
 async def get_cached_search_services(
     q: str,
-    repo: ServiceRepoInterface,
-    search: SearchInterface,
+    repo: IServiceRepository,
+    search: ISearchable,
     skip: int = 0,
     limit: int = 10,
     category_ids: list[int] | None = None,
@@ -171,14 +171,14 @@ async def clear_search_services_cache() -> None:
 
 async def search_services(
     q: str,
-    repo: ServiceRepoInterface,
-    search: SearchInterface,
+    repo: IServiceRepository,
+    search: ISearchable,
     skip: int = 0,
     limit: int = 10,
     category_ids: list[int] | None = None,
 ) -> list[ServiceR]:
     try:
-        ids = await search.search_services(q, skip, limit)
+        ids = await search.search(q, skip, limit)
     except (EsConnectionError, EsConnectionTimeout) as exc:
         logger.warning(
             "elasticsearch unavailable, returning service list instead of search: %s",
@@ -210,8 +210,8 @@ def can_archive_service(*, supplier_user_id: int | None, user_id: int) -> bool:
 
 async def archive_service(
     service_id: int,
-    repo: ServiceRepoInterface,
-    search: SearchInterface,
+    repo: IServiceRepository,
+    search: ISearchable,
     transaction: ITransactional,
     *,
     user_id: int,
@@ -226,6 +226,6 @@ async def archive_service(
         raise ForbiddenError("You can only archive your own service")
 
     await repo.update(service_id, archive=datetime.now(timezone.utc))
-    await search.delete_service(service_id)
+    await search.delete(service_id)
     await transaction.commit()
     await clear_search_services_cache()
