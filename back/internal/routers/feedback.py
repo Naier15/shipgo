@@ -74,7 +74,7 @@ async def submit_feedback_(
             feedback_repo=feedback_repo,
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
     except Exception:
         record_feedback_submission(success=False, reason="internal")

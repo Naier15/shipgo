@@ -28,3 +28,7 @@ class ValidationError(ApplicationError):
 
 class StorageUnavailableError(ApplicationError):
     pass
+
+
+class ArgumentError(ApplicationError):
+    pass

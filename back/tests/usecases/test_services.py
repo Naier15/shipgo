@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from internal.core.errors import NotFoundError
 from internal.dto.service import ServiceC, ServiceU
-from pkg.cache.lru import AsyncLruCache
+from pkg.cache.lru import LruCache
 from internal.usecases.services import (
     SEARCH_CACHE_SIZE,
     ADMIN_OWNED_SERVICES_LIMIT,
@@ -215,7 +215,7 @@ async def clear_search_cache():
 
 
 async def test_async_lru_evicts_oldest():
-    cache: AsyncLruCache[str, int] = AsyncLruCache(maxsize=2)
+    cache: LruCache[str, int] = LruCache(maxsize=2)
     await cache.set("a", 1)
     await cache.set("b", 2)
     await cache.get("a")

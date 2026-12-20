@@ -2,12 +2,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from internal.adapters.base import BaseCRUD
+from internal.adapters import BaseRepository
 from internal.models.service import Service as ServiceModel
 from internal.models.supplier import Supplier as SupplierModel
 
 
-class Service(BaseCRUD[ServiceModel]):
+class Service(BaseRepository[ServiceModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, ServiceModel)
 

@@ -1,11 +1,11 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.adapters.base import BaseCRUD
+from internal.adapters.base import BaseRepository
 from internal.models.session import Session as SessionModel
 
 
-class Session(BaseCRUD[SessionModel]):
+class Session(BaseRepository[SessionModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, SessionModel)
 
@@ -35,4 +35,4 @@ class Session(BaseCRUD[SessionModel]):
             .where(SessionModel.user_id == user_id)
             .with_for_update()
         )
-        return list(result.scalars().all())
+        return list[SessionModel](result.scalars().all())

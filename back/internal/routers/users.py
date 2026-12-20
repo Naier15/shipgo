@@ -38,5 +38,5 @@ async def change_password_(
         current_user_id=current_user_id,
         users=users,
         hasher=hasher,
-        uow=session,
+        transaction=session,
     )

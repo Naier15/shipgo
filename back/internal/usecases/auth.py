@@ -1,24 +1,24 @@
+from internal.domain import User
 from internal.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
 from internal.domain.auth import extract_refresh_subject, has_active_session
 from internal.dto.auth import SessionC, SessionInternalR, SessionU, UserC
 from internal.interfaces.auth import (
-    ClockInterface,
     PasswordHasherInterface,
     SessionRepoInterface,
     TokenServiceInterface,
     UserRepoInterface,
 )
-from internal.interfaces.common import UnitOfWorkInterface
+from internal.interfaces import ITransactional
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.usecases.suppliers import create_stub_supplier_for_user
-from internal.utils import format_phone
+from pkg.clock import Clock
 
 
 def _normalize_phone(phone: str | None) -> str | None:
     if phone is None:
         return None
     try:
-        return format_phone(phone)
+        return User.normalize_phone(phone)
     except ValueError as exc:
         raise ValidationError("Invalid phone number") from exc
 
@@ -28,7 +28,7 @@ async def signup(
     users: UserRepoInterface,
     suppliers: SupplierRepoInterface,
     hasher: PasswordHasherInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> int:
     normalized_phone = _normalize_phone(payload.phone)
 
@@ -48,7 +48,7 @@ async def signup(
 
     await create_stub_supplier_for_user(repo=suppliers, user_id=new_user.id)
 
-    await uow.commit()
+    await transaction.commit()
     return new_user.id
 
 
@@ -58,7 +58,7 @@ async def signin(
     sessions: SessionRepoInterface,
     tokens: TokenServiceInterface,
     hasher: PasswordHasherInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> SessionInternalR:
     normalized_phone = _normalize_phone(payload.phone)
 
@@ -91,7 +91,7 @@ async def signin(
         expire_at=expires_at,
         refresh_token=hasher.hash_refresh_token(refresh_token),
     )
-    await uow.commit()
+    await transaction.commit()
 
     return SessionInternalR(
         access_token=access_token,
@@ -105,7 +105,7 @@ async def logout(
     refresh_token_plain: str | None,
     sessions: SessionRepoInterface,
     hasher: PasswordHasherInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> None:
     """Помечает сессию(и) пользователя как revoked по refresh-токену из cookie или все активные сессии."""
     if refresh_token_plain:
@@ -124,7 +124,7 @@ async def logout(
             if not s.revoked:
                 await sessions.update(s.id, revoked=True)
 
-    await uow.commit()
+    await transaction.commit()
 
 
 async def refresh_tokens(
@@ -133,8 +133,7 @@ async def refresh_tokens(
     sessions: SessionRepoInterface,
     tokens: TokenServiceInterface,
     hasher: PasswordHasherInterface,
-    clock: ClockInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> SessionInternalR:
     try:
         data = tokens.decode_token(payload.refresh_token)
@@ -158,8 +157,8 @@ async def refresh_tokens(
     if session_model.revoked:
         raise UnauthorizedError("Refresh token revoked")
 
-    now_ts = clock.now_ts()
-    if session_model.expire_at < now_ts:
+    now = Clock.now()
+    if session_model.expire_at < now:
         raise UnauthorizedError("Refresh token expired")
 
     user = await users.get(user_id)
@@ -182,7 +181,7 @@ async def refresh_tokens(
         expire_at=expires_at,
         revoked=False,
     )
-    await uow.commit()
+    await transaction.commit()
 
     return SessionInternalR(
         access_token=access_token,
@@ -197,17 +196,16 @@ async def refresh_tokens_by_user_id(
     sessions: SessionRepoInterface,
     tokens: TokenServiceInterface,
     hasher: PasswordHasherInterface,
-    clock: ClockInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> SessionInternalR:
-    now_ts = clock.now_ts()
+    now = Clock.now()
 
     user = await users.get(user_id)
     if user is None:
         raise NotFoundError("User not found")
 
     user_sessions = await sessions.get_active_by_user_id_for_update(user_id)
-    active_sessions = [s for s in user_sessions if has_active_session(s, now_ts)]
+    active_sessions = [s for s in user_sessions if has_active_session(s, now)]
     if not active_sessions:
         raise UnauthorizedError("No active session to refresh")
 
@@ -228,7 +226,7 @@ async def refresh_tokens_by_user_id(
         expire_at=expires_at,
         refresh_token=hasher.hash_refresh_token(new_refresh_token),
     )
-    await uow.commit()
+    await transaction.commit()
 
     return SessionInternalR(
         access_token=access_token,

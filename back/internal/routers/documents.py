@@ -58,7 +58,7 @@ async def create_document_(
         services=services,
         documents=documents,
         storage=storage,
-        uow=session,
+        transaction=session,
     )
 
 
@@ -87,7 +87,7 @@ async def update_document_(
         file=input_file,
         documents=documents,
         storage=storage,
-        uow=session,
+        transaction=session,
     )
 
 
@@ -103,5 +103,5 @@ async def delete_document_(
         document_id=document_id,
         documents=documents,
         storage=storage,
-        uow=session,
+        transaction=session,
     )

@@ -74,7 +74,7 @@ async def test_create_document_service_not_found_raises_404(deps):
             services=services,
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
 
 
@@ -91,7 +91,7 @@ async def test_create_document_invalid_extension_raises_422(deps):
             services=services,
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
 
 
@@ -106,7 +106,7 @@ async def test_create_document_empty_filename_raises_422(deps):
             services=services,
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
 
 
@@ -125,7 +125,7 @@ async def test_create_document_happy_path(deps):
         services=services,
         documents=documents,
         storage=storage,
-        uow=session,
+        transaction=session,
     )
 
     assert result == 7
@@ -150,7 +150,7 @@ async def test_create_document_db_fails_deletes_from_minio(deps):
             services=services,
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
 
     storage.delete_by_storage_path.assert_awaited_once_with("services/1/abc.pdf")
@@ -172,7 +172,7 @@ async def test_create_document_minio_cleanup_fails_silently_on_db_error(deps):
             services=services,
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
 
     storage.delete_by_storage_path.assert_awaited_once()
@@ -187,7 +187,13 @@ async def test_update_document_not_found_raises_404(deps):
     documents.get = AsyncMock(return_value=None)
     with pytest.raises(NotFoundError):
         await update_document(
-            document_id=99, title="New", primary=None, file=None, documents=documents, storage=storage, uow=session
+            document_id=99, 
+            title="New", 
+            primary=None, 
+            file=None, 
+            documents=documents, 
+            storage=storage, 
+            transaction=session
         )
 
 
@@ -196,7 +202,13 @@ async def test_update_document_nothing_to_update_raises_422(deps):
     documents.get = AsyncMock(return_value=make_doc())
     with pytest.raises(ValidationError):
         await update_document(
-            document_id=1, title=None, primary=None, file=None, documents=documents, storage=storage, uow=session
+            document_id=1, 
+            title=None, 
+            primary=None, 
+            file=None, 
+            documents=documents, 
+            storage=storage, 
+            transaction=session
         )
 
 
@@ -211,7 +223,7 @@ async def test_update_document_empty_filename_raises_422(deps):
             file=make_file_input(filename=""),
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
 
 
@@ -226,7 +238,7 @@ async def test_update_document_happy_path_no_file(deps):
         file=None,
         documents=documents,
         storage=storage,
-        uow=session,
+        transaction=session,
     )
 
     assert result == 1
@@ -250,7 +262,7 @@ async def test_update_document_happy_path_with_new_file_deletes_old(deps):
         file=make_file_input(filename="new.pdf"),
         documents=documents,
         storage=storage,
-        uow=session,
+        transaction=session,
     )
 
     assert result == 1
@@ -277,7 +289,7 @@ async def test_update_document_db_fails_deletes_new_file(deps):
             file=make_file_input(filename="new.pdf"),
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
 
     # New file removed as compensation; old file NOT deleted
@@ -300,7 +312,7 @@ async def test_update_document_db_fails_minio_cleanup_fails_silently(deps):
             file=make_file_input(filename="new.pdf"),
             documents=documents,
             storage=storage,
-            uow=session,
+            transaction=session,
         )
 
     storage.delete_by_storage_path.assert_awaited_once_with(new_path)
@@ -321,7 +333,7 @@ async def test_update_document_old_file_cleanup_fails_silently(deps):
         file=make_file_input(filename="new.pdf"),
         documents=documents,
         storage=storage,
-        uow=session,
+        transaction=session,
     )
 
     assert result == 1
@@ -353,6 +365,11 @@ async def test_delete_document_happy_path(session, minio):
     documents.get = AsyncMock(return_value=make_doc(id=1, storage_path="services/1/file.pdf"))
     documents.delete = AsyncMock(return_value=True)
     minio.delete_by_storage_path = AsyncMock()
-    await delete_document(document_id=1, documents=documents, storage=minio, uow=session)
+    await delete_document(
+        document_id=1, 
+        documents=documents, 
+        storage=minio, 
+        transaction=session
+    )
     session.commit.assert_awaited_once()
     minio.delete_by_storage_path.assert_awaited_once_with("services/1/file.pdf")

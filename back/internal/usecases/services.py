@@ -8,21 +8,21 @@ from elastic_transport import (
 
 from internal.core.errors import ForbiddenError, NotFoundError
 from internal.dto.service import ServiceC, ServiceR, ServiceU
-from internal.interfaces.common import UnitOfWorkInterface
+from internal.interfaces import ITransactional
 from internal.interfaces.services import (
     SearchInterface,
     ServiceRepoInterface,
 )
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.usecases.suppliers import ensure_supplier_for_user
-from pkg.cache.lru import AsyncLruCache
+from pkg.cache.lru import LruCache
 
 
 logger = logging.getLogger(__name__)
 
 SEARCH_CACHE_SIZE = 20
 
-_search_cache: AsyncLruCache[tuple, list[ServiceR]] = AsyncLruCache(maxsize=SEARCH_CACHE_SIZE)
+_search_cache: LruCache[tuple, list[ServiceR]] = LruCache(maxsize=SEARCH_CACHE_SIZE)
 
 
 async def get_services(
@@ -34,11 +34,11 @@ async def get_services(
     supplier_id: int | None = None,
     user_id: int | None = None,
 ) -> list[ServiceR]:
+    if category_id:
+        category_ids = [category_id]
+
     filter_category_ids = category_ids
-
-    if filter_category_ids is None:
-        filter_category_ids = [category_id]
-
+    
     services = await repo.get_some(
         skip=skip,
         limit=limit,
@@ -76,7 +76,7 @@ async def create_service(
     payload: ServiceC,
     repo: ServiceRepoInterface,
     search: SearchInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
     *,
     user_id: int,
     suppliers: SupplierRepoInterface,
@@ -100,7 +100,7 @@ async def create_service(
     )
     await search.index_service(service.id, service.title, service.description)
     try:
-        await uow.commit()
+        await transaction.commit()
     except Exception:
         await search.delete_service(service.id)
         raise
@@ -114,7 +114,7 @@ async def update_service(
     payload: ServiceU,
     repo: ServiceRepoInterface,
     search: SearchInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> int:
     old = await repo.get(service_id)
     if old is None:
@@ -124,7 +124,7 @@ async def update_service(
 
     await search.index_service(service.id, service.title, service.description)
     try:
-        await uow.commit()
+        await transaction.commit()
     except Exception:
         await search.index_service(old.id, old.title, old.description)
         raise
@@ -212,7 +212,7 @@ async def archive_service(
     service_id: int,
     repo: ServiceRepoInterface,
     search: SearchInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
     *,
     user_id: int,
 ) -> None:
@@ -227,5 +227,5 @@ async def archive_service(
 
     await repo.update(service_id, archive=datetime.now(timezone.utc))
     await search.delete_service(service_id)
-    await uow.commit()
+    await transaction.commit()
     await clear_search_services_cache()

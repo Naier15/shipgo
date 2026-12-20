@@ -6,7 +6,7 @@ from internal.domain.documents import (
     build_storage_object_name,
     extract_document_type,
 )
-from internal.interfaces.common import UnitOfWorkInterface
+from internal.interfaces import ITransactional
 from internal.dto.document import DocumentR
 from internal.interfaces.documents import (
     DocumentRepoInterface,
@@ -32,7 +32,7 @@ async def create_document(
     services: ServiceRepoInterface,
     documents: DocumentRepoInterface,
     storage: FileStorageInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> int:
     if not file.filename:
         raise ValidationError("File is required")
@@ -61,10 +61,10 @@ async def create_document(
             primary=primary,
             storage_path=upload["storage_path"],
         )
-        await uow.commit()
+        await transaction.commit()
         return doc.id
     except Exception:
-        await uow.rollback()
+        await transaction.rollback()
         try:
             await storage.delete_by_storage_path(str(upload["storage_path"]))
         except Exception:
@@ -80,7 +80,7 @@ async def update_document(
     file: FileInput | None,
     documents: DocumentRepoInterface,
     storage: FileStorageInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> int:
     doc = await documents.get(document_id)
     if doc is None:
@@ -127,9 +127,9 @@ async def update_document(
     try:
         updated = await documents.update(document_id, **updates)
         assert updated is not None
-        await uow.commit()
+        await transaction.commit()
     except Exception:
-        await uow.rollback()
+        await transaction.rollback()
         if uploaded_storage_path is not None:
             # Компенсация: новая версия файла в MinIO уже есть, но БД не сохранилась.
             try:
@@ -152,7 +152,7 @@ async def delete_document(
     document_id: int,
     documents: DocumentRepoInterface,
     storage: FileStorageInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> None:
     doc = await documents.get(document_id)
     if doc is None:
@@ -163,9 +163,9 @@ async def delete_document(
         deleted = await documents.delete(document_id)
         if not deleted:
             raise NotFoundError("Document not found")
-        await uow.commit()
+        await transaction.commit()
     except Exception:
-        await uow.rollback()
+        await transaction.rollback()
         raise
 
     try:

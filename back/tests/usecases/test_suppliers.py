@@ -23,7 +23,7 @@ async def test_create_supplier_formats_phone_and_sets_user_id(session):
     repo = AsyncMock()
     repo.create = AsyncMock(return_value=supplier)
 
-    with patch("internal.usecases.suppliers.normalize_phone", return_value="+79991234567") as mock_fmt:
+    with patch("internal.domain.User.normalize_phone", return_value="+79991234567") as mock_fmt:
         result = await create_supplier(SupplierC(title="LLC Test", phone="89991234567"), repo, session, user_id=10)
 
     assert result == 1
@@ -37,7 +37,7 @@ async def test_create_supplier_formats_phone_and_sets_user_id(session):
 async def test_create_supplier_none_phone_passed_through(session):
     repo = AsyncMock()
     repo.create = AsyncMock(return_value=make_supplier(id=2))
-    with patch("internal.usecases.suppliers.normalize_phone", return_value=None) as mock_fmt:
+    with patch("internal.domain.User.normalize_phone", return_value=None) as mock_fmt:
         await create_supplier(SupplierC(title="LLC Test", phone=None), repo, session, user_id=5)
 
     mock_fmt.assert_called_once_with(None)
@@ -63,7 +63,7 @@ async def test_update_supplier_happy_path(session):
     repo = AsyncMock()
     repo.get = AsyncMock(return_value=make_supplier(id=1, user_id=10))
     repo.update = AsyncMock(return_value=make_supplier(id=1, user_id=10))
-    with patch("internal.usecases.suppliers.normalize_phone", return_value="+79990000000"):
+    with patch("internal.domain.User.normalize_phone", return_value="+79990000000"):
         result = await update_supplier(
             1, SupplierU(title="New Name", phone="89990000000"), repo, session, user_id=10,
         )
@@ -76,7 +76,7 @@ async def test_update_supplier_admin_can_update_others(session):
     repo = AsyncMock()
     repo.get = AsyncMock(return_value=make_supplier(id=1, user_id=10))
     repo.update = AsyncMock(return_value=make_supplier(id=1, user_id=10))
-    with patch("internal.usecases.suppliers.normalize_phone", return_value=None):
+    with patch("internal.domain.User.normalize_phone", return_value=None):
         result = await update_supplier(
             1, SupplierU(title="By Admin"), repo, session, user_id=99, is_admin=True,
         )

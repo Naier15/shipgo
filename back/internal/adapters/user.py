@@ -1,10 +1,10 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from internal.adapters.base import BaseCRUD
+from internal.adapters.base import BaseRepository
 from internal.models.user import User as UserModel
 
 
-class User(BaseCRUD[UserModel]):
+class User(BaseRepository[UserModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, UserModel)
 

@@ -1,10 +1,11 @@
 import logging
 
 from internal.core.errors import ApplicationError, ForbiddenError, NotFoundError, ValidationError
-from internal.domain.suppliers import can_manage_supplier, normalize_phone
+from internal.domain.suppliers import can_manage_supplier
+from internal.domain import User
 from internal.dto.supplier import OrganisationR, SupplierC, SupplierR, SupplierTitleR, SupplierU
 from pkg.dadata import get_dadata
-from internal.interfaces.common import UnitOfWorkInterface
+from internal.interfaces import ITransactional
 from internal.interfaces.suppliers import SupplierRepoInterface
 
 logger = logging.getLogger(__name__)
@@ -92,16 +93,16 @@ async def create_stub_supplier_for_user(
 async def create_supplier(
     payload: SupplierC,
     repo: SupplierRepoInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
     *,
     user_id: int,
 ) -> int:
-    payload.phone = normalize_phone(payload.phone)
+    payload.phone = User.normalize_phone(payload.phone)
     supplier = await repo.create(
         user_id=user_id,
         **payload.model_dump(),
     )
-    await uow.commit()
+    await transaction.commit()
     return supplier.id
 
 
@@ -109,7 +110,7 @@ async def update_supplier(
     supplier_id: int,
     payload: SupplierU,
     repo: SupplierRepoInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
     *,
     user_id: int,
     is_admin: bool = False,
@@ -123,11 +124,11 @@ async def update_supplier(
         is_admin=is_admin,
     ):
         raise ForbiddenError("You can only update supplier you created")
-    payload.phone = normalize_phone(payload.phone)
+    payload.phone = User.normalize_phone(payload.phone)
     updated = await repo.update(
         supplier_id,
         **payload.model_dump(exclude_unset=True),
     )
     assert updated is not None
-    await uow.commit()
+    await transaction.commit()
     return updated.id

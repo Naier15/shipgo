@@ -15,7 +15,7 @@ from internal.core.di import (
     get_token_service,
     get_user_repo,
 )
-from internal.interfaces.auth import ClockInterface, PasswordHasherInterface, SessionRepoInterface, TokenServiceInterface, UserRepoInterface
+from internal.interfaces.auth import PasswordHasherInterface, SessionRepoInterface, TokenServiceInterface, UserRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 from pkg.postgres import get_session
 from internal.dto.auth import CsrfR, SessionC, SessionR, SessionU, UserC
@@ -33,7 +33,8 @@ from pkg.metrics import (
     record_auth_signin,
     record_auth_signup,
 )
-from internal.utils.turnstile import verify_turnstile_response
+from pkg.cloudflare import Cloudflare
+
 
 logger = logging.getLogger(__name__)
 
@@ -225,7 +226,7 @@ async def signup_(
             users=users,
             suppliers=suppliers,
             hasher=hasher,
-            uow=session,
+            transaction=session,
         )
     except ConflictError:
         record_auth_signup(success=False, reason="conflict")
@@ -273,7 +274,7 @@ async def signin_(
             )
         forwarded = request.headers.get("x-forwarded-for")
         remote_ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else None)
-        ok = await asyncio.to_thread(verify_turnstile_response, ts_secret, token, remote_ip)
+        ok = await asyncio.to_thread(Cloudflare.verify, ts_secret, token, remote_ip)
         if not ok:
             logger.warning("signin blocked: captcha verification failed")
             record_auth_signin(success=False, reason="captcha_failed")
@@ -289,7 +290,7 @@ async def signin_(
             sessions=sessions,
             tokens=tokens,
             hasher=hasher,
-            uow=session,
+            transaction=session,
         )
     except UnauthorizedError:
         record_auth_signin(success=False, reason="bad_credentials")
@@ -313,7 +314,6 @@ async def refresh_(
     sessions: SessionRepoInterface = Depends(get_session_repo),
     tokens: TokenServiceInterface = Depends(get_token_service),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
-    clock: ClockInterface = Depends(get_clock),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
@@ -333,8 +333,7 @@ async def refresh_(
                 sessions=sessions,
                 tokens=tokens,
                 hasher=hasher,
-                clock=clock,
-                uow=session,
+                transaction=session,
             )
         elif payload is not None:
             refresh_source = "access_token"
@@ -346,8 +345,7 @@ async def refresh_(
                 sessions=sessions,
                 tokens=tokens,
                 hasher=hasher,
-                clock=clock,
-                uow=session,
+                transaction=session,
             )
         else:
             record_auth_refresh(success=False, source="none")
@@ -391,7 +389,7 @@ async def logout_(
             refresh_token_plain=refresh_token_cookie,
             sessions=sessions,
             hasher=hasher,
-            uow=session,
+            transaction=session,
         )
         _clear_auth_cookies(response, request)
         record_auth_logout(success=True)

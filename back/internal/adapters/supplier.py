@@ -1,11 +1,11 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.adapters.base import BaseCRUD
+from internal.adapters.base import BaseRepository
 from internal.models.supplier import Supplier as SupplierModel
 
 
-class Supplier(BaseCRUD[SupplierModel]):
+class Supplier(BaseRepository[SupplierModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, SupplierModel)
 

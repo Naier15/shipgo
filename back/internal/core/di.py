@@ -1,7 +1,7 @@
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.adapters.category import Category as CategoryAdapter
+from internal.adapters import CategoryRepository
 from internal.adapters.document import Document as DocumentAdapter
 from internal.adapters.feedback import FeedbackRepository as FeedbackRepoAdapter
 from internal.adapters.file_storage import MinioFileStorage
@@ -17,34 +17,35 @@ from pkg.minio import Minio, get_minio
 from pkg.postgres import get_session
 
 
+# Services adapter
 def get_service_repo(session: AsyncSession = Depends(get_session)) -> ServiceAdapter:
     return ServiceAdapter(session)
 
-
+# Document adapter
 def get_document_repo(session: AsyncSession = Depends(get_session)) -> DocumentAdapter:
     return DocumentAdapter(session)
 
-
+# Feedback adapter
 def get_feedback_repo(session: AsyncSession = Depends(get_session)) -> FeedbackRepoAdapter:
     return FeedbackRepoAdapter(session)
 
-
+# Supplier adapter
 def get_supplier_repo(session: AsyncSession = Depends(get_session)) -> SupplierAdapter:
     return SupplierAdapter(session)
 
-
+# User adapter
 def get_user_repo(session: AsyncSession = Depends(get_session)) -> UserAdapter:
     return UserAdapter(session)
 
-
+# Session adapter
 def get_session_repo(session: AsyncSession = Depends(get_session)) -> SessionAdapter:
     return SessionAdapter(session)
 
+# Category repository
+def get_category_repo(session: AsyncSession = Depends(get_session)) -> CategoryRepository:
+    return CategoryRepository(session)
 
-def get_category_repo(session: AsyncSession = Depends(get_session)) -> CategoryAdapter:
-    return CategoryAdapter(session)
-
-
+# 
 def get_search_service(elastic: Elastic = Depends(get_elastic)) -> SearchAdapter:
     return SearchAdapter(elastic)
 

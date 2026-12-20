@@ -1,3 +1,3 @@
-from .lru import AsyncLruCache
+from .lru import LruCache
 
-__all__ = ["AsyncLruCache"]
+__all__ = ["LruCache"]

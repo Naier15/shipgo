@@ -147,6 +147,6 @@ async def archive_service_(
         service_id=service_id,
         repo=repo,
         search=search,
-        uow=session,
+        transaction=session,
         user_id=current_user_id,
     )

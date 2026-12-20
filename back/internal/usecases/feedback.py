@@ -2,7 +2,7 @@ import os
 
 from internal.core.errors import ValidationError
 from internal.domain.documents import FEEDBACK_BUCKET, build_feedback_storage_object_name, extract_document_type
-from internal.interfaces.common import UnitOfWorkInterface
+from internal.interfaces import ITransactional
 from internal.interfaces.documents import DocumentRepoInterface, FileInput, FileStorageInterface
 from internal.interfaces.feedback import FeedbackRepoInterface
 
@@ -14,7 +14,7 @@ async def submit_feedback(
     feedback_repo: FeedbackRepoInterface,
     documents: DocumentRepoInterface,
     storage: FileStorageInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> int:
     text = body.strip()
     if not text:
@@ -52,10 +52,10 @@ async def submit_feedback(
                 storage_path=path,
             )
 
-        await uow.commit()
+        await transaction.commit()
         return feedback_id
     except Exception:
-        await uow.rollback()
+        await transaction.rollback()
         for path in uploaded_paths:
             try:
                 await storage.delete_by_storage_path(path)

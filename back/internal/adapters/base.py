@@ -6,7 +6,16 @@ from internal.models.base import Base
 T = TypeVar("T", bound=Base)
 
 
-class BaseCRUD(Generic[T]):
+class BaseRepository(Generic[T]):
+    '''
+    Base class for all repositories, for example:
+    - get(id: int) -> T | None,
+    - get_some(skip: int = 0, limit: int = 10) -> list[T],
+    - get_all() -> list[T],
+    - create(**kwargs: Any) -> T,
+    - update(id: int, **kwargs: Any) -> T | None,
+    - delete(id: int) -> bool
+    '''
     def __init__(self, session: AsyncSession, model: type[T]):
         self.session = session
         self.model = model

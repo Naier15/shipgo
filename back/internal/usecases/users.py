@@ -2,7 +2,7 @@ from internal.dto.user import PasswordU, UserR
 from internal.core.errors import ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
 from internal.domain.users import validate_password_change
 from internal.interfaces.auth import PasswordHasherInterface
-from internal.interfaces.common import UnitOfWorkInterface
+from internal.interfaces import ITransactional
 from internal.interfaces.users import UserRepoInterface
 
 
@@ -28,7 +28,7 @@ async def change_password(
     current_user_id: int,
     users: UserRepoInterface,
     hasher: PasswordHasherInterface,
-    uow: UnitOfWorkInterface,
+    transaction: ITransactional,
 ) -> None:
     try:
         validate_password_change(payload.new_password, payload.new_password_confirm)
@@ -42,4 +42,4 @@ async def change_password(
         raise UnauthorizedError("Current password is incorrect")
 
     await users.update(current_user_id, password=hasher.hash_password(payload.new_password))
-    await uow.commit()
+    await transaction.commit()
