@@ -3,16 +3,16 @@ import logging
 from time import perf_counter
 from urllib.parse import quote_plus
 
-from internal.adapters.search import SearchAdapter
-from internal.adapters.service import Service as ServiceAdapter
+from internal.controllers import SearchController
+from internal.repositories import ServiceRepository
 from internal.core.config import get_config, resolve_configs_env_path
 from pkg.elasticsearch import get_elastic
 from pkg.metrics import observe_cli_job
 from pkg.postgres import postgres_session, Postgres
 from pkg.logger.core import Logger
 
-logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
 
 async def main() -> None:
     config = get_config(resolve_configs_env_path())
@@ -35,10 +35,10 @@ async def main() -> None:
 
     try:
         async with postgres_session() as session:
-            services = await ServiceAdapter(session).get_all_with_relations()
+            services = await ServiceRepository(session).get_all_with_relations()
             loaded = len(services)
             logger.info("loaded services for reindex: count=%s", loaded)
-            indexed = await SearchAdapter(elastic).bulk_index_services(services)
+            indexed = await SearchController(elastic).bulk_index_services(services)
             logger.info("reindex finished: indexed=%s", indexed)
             print(f"Indexed {indexed} service(s).")
             success = True

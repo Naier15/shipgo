@@ -73,7 +73,7 @@ async def test_create_document_service_not_found_raises_404(deps):
             file=make_file_input(),
             services=services,
             documents=documents,
-            storage=storage,
+            file_controller=storage,
             transaction=session,
         )
 
@@ -90,7 +90,7 @@ async def test_create_document_invalid_extension_raises_422(deps):
             file=make_file_input(filename="virus.exe"),
             services=services,
             documents=documents,
-            storage=storage,
+            file_controller=storage,
             transaction=session,
         )
 
@@ -105,7 +105,7 @@ async def test_create_document_empty_filename_raises_422(deps):
             file=make_file_input(filename=""),
             services=services,
             documents=documents,
-            storage=storage,
+            file_controller=storage,
             transaction=session,
         )
 
@@ -124,7 +124,7 @@ async def test_create_document_happy_path(deps):
         file=make_file_input(filename="report.pdf"),
         services=services,
         documents=documents,
-        storage=storage,
+        file_controller=storage,
         transaction=session,
     )
 
@@ -149,7 +149,7 @@ async def test_create_document_db_fails_deletes_from_minio(deps):
             file=make_file_input(filename="report.pdf"),
             services=services,
             documents=documents,
-            storage=storage,
+            file_controller=storage,
             transaction=session,
         )
 
@@ -171,7 +171,7 @@ async def test_create_document_minio_cleanup_fails_silently_on_db_error(deps):
             file=make_file_input(filename="report.pdf"),
             services=services,
             documents=documents,
-            storage=storage,
+            file_controller=storage,
             transaction=session,
         )
 
@@ -192,7 +192,7 @@ async def test_update_document_not_found_raises_404(deps):
             primary=None, 
             file=None, 
             documents=documents, 
-            storage=storage, 
+            file_controller=storage, 
             transaction=session
         )
 
@@ -207,7 +207,7 @@ async def test_update_document_nothing_to_update_raises_422(deps):
             primary=None, 
             file=None, 
             documents=documents, 
-            storage=storage, 
+            file_controller=storage, 
             transaction=session
         )
 
@@ -222,7 +222,7 @@ async def test_update_document_empty_filename_raises_422(deps):
             primary=None,
             file=make_file_input(filename=""),
             documents=documents,
-            storage=storage,
+            file_controller=storage,
             transaction=session,
         )
 
@@ -237,7 +237,7 @@ async def test_update_document_happy_path_no_file(deps):
         primary=True,
         file=None,
         documents=documents,
-        storage=storage,
+        file_controller=storage,
         transaction=session,
     )
 
@@ -261,7 +261,7 @@ async def test_update_document_happy_path_with_new_file_deletes_old(deps):
         primary=None,
         file=make_file_input(filename="new.pdf"),
         documents=documents,
-        storage=storage,
+        file_controller=storage,
         transaction=session,
     )
 
@@ -288,7 +288,7 @@ async def test_update_document_db_fails_deletes_new_file(deps):
             primary=None,
             file=make_file_input(filename="new.pdf"),
             documents=documents,
-            storage=storage,
+            file_controller=storage,
             transaction=session,
         )
 
@@ -311,7 +311,7 @@ async def test_update_document_db_fails_minio_cleanup_fails_silently(deps):
             primary=None,
             file=make_file_input(filename="new.pdf"),
             documents=documents,
-            storage=storage,
+            file_controller=storage,
             transaction=session,
         )
 
@@ -332,7 +332,7 @@ async def test_update_document_old_file_cleanup_fails_silently(deps):
         primary=None,
         file=make_file_input(filename="new.pdf"),
         documents=documents,
-        storage=storage,
+        file_controller=storage,
         transaction=session,
     )
 
@@ -368,7 +368,7 @@ async def test_delete_document_happy_path(session, minio):
     await delete_document(
         document_id=1, 
         documents=documents, 
-        storage=minio, 
+        file_controller=minio, 
         transaction=session
     )
     session.commit.assert_awaited_once()

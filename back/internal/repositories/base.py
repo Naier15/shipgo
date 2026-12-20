@@ -1,6 +1,7 @@
 from typing import Any, Generic, TypeVar
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from internal.models.base import Base
 
 T = TypeVar("T", bound=Base)

@@ -1,14 +1,14 @@
 import logging
 
 from internal.core.errors import StorageUnavailableError, ValidationError
-from internal.interfaces.documents import FileStorageInterface
+from internal.interfaces import IFileController
 from pkg.minio import Minio
 from pkg.minio.errors import is_storage_unavailable
 
 logger = logging.getLogger(__name__)
 
 
-class MinioFileStorage(FileStorageInterface):
+class FileController(IFileController):
     def __init__(self, minio: Minio):
         self._minio = minio
 

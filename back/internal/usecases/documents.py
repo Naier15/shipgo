@@ -6,12 +6,11 @@ from internal.domain.documents import (
     build_storage_object_name,
     extract_document_type,
 )
-from internal.interfaces import ITransactional
+from internal.interfaces import ITransactional, IFileController
 from internal.dto.document import DocumentR
 from internal.interfaces.documents import (
     DocumentRepoInterface,
     FileInput,
-    FileStorageInterface,
     ServiceRepoInterface,
 )
 
@@ -31,7 +30,7 @@ async def create_document(
     file: FileInput,
     services: ServiceRepoInterface,
     documents: DocumentRepoInterface,
-    storage: FileStorageInterface,
+    file_controller: IFileController,
     transaction: ITransactional,
 ) -> int:
     if not file.filename:
@@ -46,7 +45,7 @@ async def create_document(
     except ValueError as e:
         raise ValidationError(str(e)) from e
     object_name = build_storage_object_name(service_id, file.filename)
-    upload = await storage.upload(
+    upload = await file_controller.upload(
         bucket=DOCUMENTS_BUCKET,
         object_name=object_name,
         content=file.content,
@@ -66,7 +65,7 @@ async def create_document(
     except Exception:
         await transaction.rollback()
         try:
-            await storage.delete_by_storage_path(str(upload["storage_path"]))
+            await file_controller.delete_by_storage_path(str(upload["storage_path"]))
         except Exception:
             pass
         raise
@@ -79,7 +78,7 @@ async def update_document(
     primary: bool | None,
     file: FileInput | None,
     documents: DocumentRepoInterface,
-    storage: FileStorageInterface,
+    file_controller: IFileController,
     transaction: ITransactional,
 ) -> int:
     doc = await documents.get(document_id)
@@ -110,7 +109,7 @@ async def update_document(
             bucket = FEEDBACK_BUCKET
         else:
             raise ValidationError("Document has no service or feedback owner")
-        upload = await storage.upload(
+        upload = await file_controller.upload(
             bucket=bucket,
             object_name=object_name,
             content=file.content,
@@ -133,7 +132,7 @@ async def update_document(
         if uploaded_storage_path is not None:
             # Компенсация: новая версия файла в MinIO уже есть, но БД не сохранилась.
             try:
-                await storage.delete_by_storage_path(uploaded_storage_path)
+                await file_controller.delete_by_storage_path(uploaded_storage_path)
             except Exception:
                 pass
         raise
@@ -141,7 +140,7 @@ async def update_document(
     if uploaded_storage_path is not None:
         # После успешного обновления удаляем старую версию файла.
         try:
-            await storage.delete_by_storage_path(old_storage_path)
+            await file_controller.delete_by_storage_path(old_storage_path)
         except Exception:
             pass
     return updated.id
@@ -151,7 +150,7 @@ async def delete_document(
     *,
     document_id: int,
     documents: DocumentRepoInterface,
-    storage: FileStorageInterface,
+    file_controller: IFileController,
     transaction: ITransactional,
 ) -> None:
     doc = await documents.get(document_id)
@@ -169,7 +168,7 @@ async def delete_document(
         raise
 
     try:
-        await storage.delete_by_storage_path(storage_path)
+        await file_controller.delete_by_storage_path(storage_path)
     except Exception:
         # Файл уже может отсутствовать в хранилище. Блокируем только удаление из БД.
         pass

@@ -11,7 +11,7 @@ from elasticsearch import BadRequestError
 
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from internal.adapters.error_mapping import to_http_exception
+from internal.controllers.error_mapping import to_http_exception
 from internal.core.config import get_config, resolve_configs_env_path
 from internal.core.errors import ApplicationError
 from internal.usecases.service_stats import fetch_service_stats

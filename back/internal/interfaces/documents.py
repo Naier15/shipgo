@@ -31,7 +31,7 @@ class ServiceRepoInterface(Protocol):
     async def get(self, id: int) -> ServiceEntityInterface | None: ...
 
 
-class FileStorageInterface(Protocol):
+class IFileController(Protocol):
     async def get(self, storage_path: str) -> tuple[bytes, str | None]: ...
     async def upload(
         self,

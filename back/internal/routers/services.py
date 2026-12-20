@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.core.di import get_search_service, get_service_repo, get_supplier_repo
+from internal.core.di import get_search, get_service_repo, get_supplier_repo
 from internal.interfaces.services import SearchInterface, ServiceRepoInterface
 from internal.interfaces.suppliers import SupplierRepoInterface
 from internal.middleware.auth import (
@@ -69,7 +69,7 @@ async def search_services_(
     limit: int = 10,
     category_ids: list[int] | None = Query(default=None),
     repo: ServiceRepoInterface = Depends(get_service_repo),
-    search: SearchInterface = Depends(get_search_service),
+    search: SearchInterface = Depends(get_search),
 ) -> list[ServiceR]:
     return await get_cached_search_services(q, repo, search, skip, limit, category_ids)
 
@@ -106,7 +106,7 @@ async def record_service_full_info_(
 async def create_services_(
     service: ServiceC,
     repo: ServiceRepoInterface = Depends(get_service_repo),
-    search: SearchInterface = Depends(get_search_service),
+    search: SearchInterface = Depends(get_search),
     suppliers: SupplierRepoInterface = Depends(get_supplier_repo),
     session: AsyncSession = Depends(get_session),
     current_user_id: int = Depends(require_user_id),
@@ -128,7 +128,7 @@ async def update_services_(
     service_id: int,
     service: ServiceU,
     repo: ServiceRepoInterface = Depends(get_service_repo),
-    search: SearchInterface = Depends(get_search_service),
+    search: SearchInterface = Depends(get_search),
     session: AsyncSession = Depends(get_session),
     _: dict = Depends(require_access_token),
 ) -> int:
@@ -140,7 +140,7 @@ async def archive_service_(
     service_id: int,
     current_user_id: int = Depends(require_user_id),
     repo: ServiceRepoInterface = Depends(get_service_repo),
-    search: SearchInterface = Depends(get_search_service),
+    search: SearchInterface = Depends(get_search),
     session: AsyncSession = Depends(get_session),
 ) -> None:
     await archive_service(

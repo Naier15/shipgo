@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.core.di import get_document_repo, get_feedback_repo, get_file_storage
-from internal.interfaces.documents import DocumentRepoInterface, FileInput, FileStorageInterface
+from internal.interfaces import IFileController
+from internal.interfaces.documents import DocumentRepoInterface, FileInput
 from internal.interfaces.feedback import FeedbackRepoInterface
 from internal.usecases.feedback import submit_feedback
 from pkg.metrics import observe_feedback_attachments, record_feedback_submission
@@ -24,7 +25,7 @@ async def submit_feedback_(
     request: Request,
     feedback_repo: FeedbackRepoInterface = Depends(get_feedback_repo),
     documents: DocumentRepoInterface = Depends(get_document_repo),
-    storage: FileStorageInterface = Depends(get_file_storage),
+    file_controller: IFileController = Depends(get_file_storage),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, int]:
     """Публичная отправка обращения со страницы «О нас» (текст + вложения в MinIO)."""
@@ -73,7 +74,7 @@ async def submit_feedback_(
             files_with_titles=files_with_titles,
             feedback_repo=feedback_repo,
             documents=documents,
-            storage=storage,
+            storage=file_controller,
             transaction=session,
         )
     except Exception:

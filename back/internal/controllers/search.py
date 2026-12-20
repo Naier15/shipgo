@@ -1,6 +1,5 @@
 from contextlib import asynccontextmanager
 from time import perf_counter
-
 from elasticsearch import NotFoundError
 
 from pkg.elasticsearch import SERVICES_INDEX, Elastic
@@ -19,7 +18,7 @@ async def _elastic_operation(operation: str):
         observe_elastic_operation_seconds(operation, perf_counter() - t0)
 
 
-class SearchAdapter:
+class SearchController:
     def __init__(self, client: Elastic) -> None:
         self._client = client
 

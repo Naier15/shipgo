@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.adapters import BaseRepository
+from .base import BaseRepository
 from internal.models import Category
 
 

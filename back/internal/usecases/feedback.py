@@ -2,8 +2,8 @@ import os
 
 from internal.core.errors import ValidationError
 from internal.domain.documents import FEEDBACK_BUCKET, build_feedback_storage_object_name, extract_document_type
-from internal.interfaces import ITransactional
-from internal.interfaces.documents import DocumentRepoInterface, FileInput, FileStorageInterface
+from internal.interfaces import ITransactional, IFileController
+from internal.interfaces.documents import DocumentRepoInterface, FileInput
 from internal.interfaces.feedback import FeedbackRepoInterface
 
 
@@ -13,7 +13,7 @@ async def submit_feedback(
     files_with_titles: list[tuple[str, FileInput]],
     feedback_repo: FeedbackRepoInterface,
     documents: DocumentRepoInterface,
-    storage: FileStorageInterface,
+    file_controller: IFileController,
     transaction: ITransactional,
 ) -> int:
     text = body.strip()
@@ -34,7 +34,7 @@ async def submit_feedback(
                 raise ValidationError(str(e)) from e
             display_title = title.strip() or os.path.basename(file_input.filename)
             object_name = build_feedback_storage_object_name(feedback_id, file_input.filename)
-            upload = await storage.upload(
+            upload = await file_controller.upload(
                 bucket=FEEDBACK_BUCKET,
                 object_name=object_name,
                 content=file_input.content,
@@ -58,7 +58,7 @@ async def submit_feedback(
         await transaction.rollback()
         for path in uploaded_paths:
             try:
-                await storage.delete_by_storage_path(path)
+                await file_controller.delete_by_storage_path(path)
             except Exception:
                 pass
         raise

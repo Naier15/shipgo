@@ -3,7 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.core.di import get_document_repo, get_file_storage, get_service_repo
 from internal.dto.document import DocumentR
-from internal.interfaces.documents import DocumentRepoInterface, FileInput, FileStorageInterface, ServiceRepoInterface
+from internal.interfaces import IFileController
+from internal.interfaces.documents import DocumentRepoInterface, FileInput, ServiceRepoInterface
 from internal.middleware.auth import require_access_token
 from internal.usecases.documents import create_document, delete_document, get_document, update_document
 from pkg.postgres import get_session
@@ -16,9 +17,9 @@ router_v1 = APIRouter(
 @router_v1.get("/files", status_code=status.HTTP_200_OK)
 async def get_file_(
     storage_path: str,
-    storage: FileStorageInterface = Depends(get_file_storage),
+    file_controller: IFileController = Depends(get_file_storage),
 ) -> Response:
-    data, content_type = await storage.get(storage_path)
+    data, content_type = await file_controller.get(storage_path)
     return Response(
         content=data,
         media_type=content_type or "application/octet-stream",
@@ -41,7 +42,7 @@ async def create_document_(
     file: UploadFile = File(...),
     services: ServiceRepoInterface = Depends(get_service_repo),
     documents: DocumentRepoInterface = Depends(get_document_repo),
-    storage: FileStorageInterface = Depends(get_file_storage),
+    file_controller: IFileController = Depends(get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)
 ) -> int:
@@ -57,7 +58,7 @@ async def create_document_(
         ),
         services=services,
         documents=documents,
-        storage=storage,
+        storage=file_controller,
         transaction=session,
     )
 
@@ -69,7 +70,7 @@ async def update_document_(
     primary: bool | None = Form(None),
     file: UploadFile | None = File(None),
     documents: DocumentRepoInterface = Depends(get_document_repo),
-    storage: FileStorageInterface = Depends(get_file_storage),
+    file_controller: IFileController = Depends(get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)
 ) -> int:
@@ -86,7 +87,7 @@ async def update_document_(
         primary=primary,
         file=input_file,
         documents=documents,
-        storage=storage,
+        storage=file_controller,
         transaction=session,
     )
 
@@ -95,13 +96,13 @@ async def update_document_(
 async def delete_document_(
     document_id: int,
     documents: DocumentRepoInterface = Depends(get_document_repo),
-    storage: FileStorageInterface = Depends(get_file_storage),
+    file_controller: IFileController = Depends(get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)
 ) -> None:
     await delete_document(
         document_id=document_id,
         documents=documents,
-        storage=storage,
+        storage=file_controller,
         transaction=session,
     )
