@@ -37,8 +37,8 @@ async def change_password(
     user = await users.get(current_user_id)
     if user is None:
         raise NotFoundError("User not found")
-    if not user.password or not hasher.verify_password(payload.current_password, user.password):
+    if not user.password or not hasher.verify(payload.current_password, user.password):
         raise UnauthorizedError("Current password is incorrect")
 
-    await users.update(current_user_id, password=hasher.hash_password(payload.new_password))
+    await users.update(current_user_id, password=hasher.hash(payload.new_password))
     await transaction.commit()

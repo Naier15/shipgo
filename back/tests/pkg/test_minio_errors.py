@@ -1,7 +1,7 @@
 from botocore.exceptions import EndpointConnectionError
 
 from internal.core.errors import StorageUnavailableError
-from internal.controllers.error_mapping import to_http_exception
+from internal.services.error_mapping import to_http_exception
 from pkg.minio.errors import is_storage_unavailable
 
 

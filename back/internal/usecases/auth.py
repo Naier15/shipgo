@@ -45,7 +45,7 @@ async def signup(
         middle_name=payload.middle_name,
         phone=normalized_phone,
         email=payload.email,
-        password=hasher.hash_password(payload.password),
+        password=hasher.hash(payload.password),
     )
 
     await create_stub_supplier_for_user(repo=suppliers, user_id=new_user.id)
@@ -71,7 +71,7 @@ async def signin(
     else:
         user = None
 
-    if user is None or not user.password or not hasher.verify_password(payload.password, user.password):
+    if user is None or not user.password or not hasher.verify(payload.password, user.password):
         raise UnauthorizedError("Incorrect credentials")
 
     for s in await sessions.get_active_by_user_id_for_update(user.id):
@@ -83,12 +83,14 @@ async def signin(
         email=user.email,
         admin=bool(getattr(user, "admin", False)),
     )
-    expires_at = tokens.get_refresh_expire_at_ts()
+    expires_at = tokens.decode_token(refresh_token).get("exp")
+    if not expires_at or not isinstance(expires_at, int):
+        raise UnauthorizedError("Invalid refresh token")
 
     await sessions.create(
         user_id=user.id,
         expire_at=expires_at,
-        refresh_token=hasher.hash_refresh_token(refresh_token),
+        refresh_token=hasher.encode(refresh_token),
     )
     await transaction.commit()
 
@@ -108,7 +110,7 @@ async def logout(
 ) -> None:
     """Помечает сессию(и) пользователя как revoked по refresh-токену из cookie или все активные сессии."""
     if refresh_token_plain:
-        token_hash = hasher.hash_refresh_token(refresh_token_plain)
+        token_hash = hasher.encode(refresh_token_plain)
         row = await sessions.get_by_refresh_token_hash(token_hash)
         if row is not None:
             if row.user_id != user_id:
@@ -144,7 +146,7 @@ async def refresh_tokens(
     except ValueError as e:
         raise UnauthorizedError(str(e)) from e
 
-    token_hash = hasher.hash_refresh_token(payload.refresh_token)
+    token_hash = hasher.encode(payload.refresh_token)
     session_model = await sessions.get_by_refresh_token_hash_for_update(token_hash)
 
     if session_model is None:
@@ -169,11 +171,13 @@ async def refresh_tokens(
         email=user.email,
         admin=bool(getattr(user, "admin", False)),
     )
-    expires_at = tokens.get_refresh_expire_at_ts()
+    expires_at = tokens.decode_token(new_refresh_token).get("exp")
+    if not expires_at or not isinstance(expires_at, int):
+        raise UnauthorizedError("Invalid refresh token")
 
     await sessions.update(
         session_model.id,
-        refresh_token=hasher.hash_refresh_token(new_refresh_token),
+        refresh_token=hasher.encode(new_refresh_token),
         expire_at=expires_at,
         revoked=False,
     )
@@ -213,11 +217,14 @@ async def refresh_tokens_by_user_id(
         email=user.email,
         admin=bool(getattr(user, "admin", False)),
     )
-    expires_at = tokens.get_refresh_expire_at_ts()
+    expires_at = tokens.decode_token(new_refresh_token).get("exp")
+    if not expires_at or not isinstance(expires_at, int):
+        raise UnauthorizedError("Invalid refresh token")
+
     await sessions.create(
         user_id=user.id,
         expire_at=expires_at,
-        refresh_token=hasher.hash_refresh_token(new_refresh_token),
+        refresh_token=hasher.encode(new_refresh_token),
     )
     await transaction.commit()
 

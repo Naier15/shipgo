@@ -8,7 +8,7 @@ from pkg.minio.errors import is_storage_unavailable
 logger = logging.getLogger(__name__)
 
 
-class FileController(IFileController):
+class FileService(IFileController):
     def __init__(self, minio: Minio):
         self._minio = minio
 

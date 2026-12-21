@@ -18,7 +18,7 @@ async def _elastic_operation(operation: str):
         observe_elastic_operation_seconds(operation, perf_counter() - t0)
 
 
-class SearchController:
+class SearchService:
     def __init__(self, client: Elastic) -> None:
         self._client = client
 

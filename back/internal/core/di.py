@@ -10,11 +10,12 @@ from internal.repositories import (
     SupplierRepository,
     UserRepository,
 )
-from internal.controllers import (
-    FileController,
-    SearchController,
+from internal.services import (
+    FileService,
+    SearchService,
+    JwtTokenService,
+    Hasher,
 )
-from internal.domain.auth import DefaultPasswordHasher, JwtTokenService
 from pkg.elasticsearch import Elastic, get_elastic
 from pkg.minio import Minio, get_minio
 from pkg.postgres import get_session
@@ -43,18 +44,15 @@ def get_category_repo(session: AsyncSession = Depends(get_session)) -> CategoryR
     return CategoryRepository(session)
 
 
-# Controllers
-def get_search(elastic: Elastic = Depends(get_elastic)) -> SearchController:
-    return SearchController(elastic)
-
-def get_file_storage(minio: Minio = Depends(get_minio)) -> FileController:
-    return FileController(minio)
-
-
-# TODO: Entity or infrastructure service?
-def get_password_hasher() -> DefaultPasswordHasher:
-    return DefaultPasswordHasher()
-
 # Services
+def get_search(elastic: Elastic = Depends(get_elastic)) -> SearchService:
+    return SearchService(elastic)
+
+def get_file_storage(minio: Minio = Depends(get_minio)) -> FileService:
+    return FileService(minio)
+
+def get_hasher() -> Hasher:
+    return Hasher()
+
 def get_token_service(request: Request) -> JwtTokenService:
     return JwtTokenService(request.app.state.config)

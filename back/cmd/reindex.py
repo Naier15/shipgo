@@ -3,7 +3,7 @@ import logging
 from time import perf_counter
 from urllib.parse import quote_plus
 
-from internal.controllers import SearchController
+from internal.services import SearchService
 from internal.repositories import ServiceRepository
 from internal.core.config import get_config, resolve_configs_env_path
 from pkg.elasticsearch import get_elastic
@@ -38,7 +38,7 @@ async def main() -> None:
             services = await ServiceRepository(session).get_all_with_relations()
             loaded = len(services)
             logger.info("loaded services for reindex: count=%s", loaded)
-            indexed = await SearchController(elastic).bulk_index_services(services)
+            indexed = await SearchService(elastic).bulk_index_services(services)
             logger.info("reindex finished: indexed=%s", indexed)
             print(f"Indexed {indexed} service(s).")
             success = True

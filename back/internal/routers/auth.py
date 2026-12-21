@@ -8,14 +8,19 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.core.di import (
-    get_password_hasher,
+    get_hasher,
     get_session_repo,
     get_supplier_repo,
     get_token_service,
     get_user_repo,
 )
-from internal.interfaces.auth import PasswordHasherInterface
-from internal.interfaces import ISupplierRepository, IUserRepository, ISessionRepository, ITokenService
+from internal.interfaces import (
+    ISupplierRepository, 
+    IUserRepository, 
+    ISessionRepository, 
+    ITokenService, 
+    IHasher,
+)
 from pkg.postgres import get_session
 from internal.dto.auth import CsrfR, SessionC, SessionR, SessionU, UserC
 from internal.usecases.auth import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
@@ -209,7 +214,7 @@ async def signup_(
     request: Request,
     users: IUserRepository = Depends(get_user_repo),
     suppliers: ISupplierRepository = Depends(get_supplier_repo),
-    hasher: PasswordHasherInterface = Depends(get_password_hasher),
+    hasher: IHasher = Depends(get_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> int:
     if not (payload.email or payload.phone):
@@ -250,7 +255,7 @@ async def signin_(
     users: IUserRepository = Depends(get_user_repo),
     sessions: ISessionRepository = Depends(get_session_repo),
     tokens: ITokenService = Depends(get_token_service),
-    hasher: PasswordHasherInterface = Depends(get_password_hasher),
+    hasher: IHasher = Depends(get_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> SessionR:
     if not (payload.email or payload.phone):
@@ -312,7 +317,7 @@ async def refresh_(
     users: IUserRepository = Depends(get_user_repo),
     sessions: ISessionRepository = Depends(get_session_repo),
     tokens: ITokenService = Depends(get_token_service),
-    hasher: PasswordHasherInterface = Depends(get_password_hasher),
+    hasher: IHasher = Depends(get_hasher),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
@@ -373,7 +378,7 @@ async def logout_(
     response: Response,
     payload: dict = Depends(require_access_token),
     sessions: ISessionRepository = Depends(get_session_repo),
-    hasher: PasswordHasherInterface = Depends(get_password_hasher),
+    hasher: IHasher = Depends(get_hasher),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),

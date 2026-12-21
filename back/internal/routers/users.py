@@ -1,9 +1,8 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.core.di import get_password_hasher, get_user_repo
-from internal.interfaces.auth import PasswordHasherInterface
-from internal.interfaces import IUserRepository
+from internal.core.di import get_hasher, get_user_repo
+from internal.interfaces import IUserRepository, IHasher
 from internal.dto.user import PasswordU, UserR
 from internal.middleware.auth import require_user_id
 from internal.usecases.users import change_password, get_user
@@ -30,7 +29,7 @@ async def change_password_(
     payload: PasswordU,
     current_user_id: int = Depends(require_user_id),
     users: IUserRepository = Depends(get_user_repo),
-    hasher: PasswordHasherInterface = Depends(get_password_hasher),
+    hasher: IHasher = Depends(get_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> None:
     await change_password(
