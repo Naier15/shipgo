@@ -9,7 +9,8 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 
 from internal.core.config import Config
-from internal.interfaces.auth import PasswordHasherInterface, ISession, TokenServiceInterface
+from internal.interfaces.auth import PasswordHasherInterface, ISession
+from internal.interfaces import ITokenService
 
 
 crypto = CryptContext(schemes=["sha256_crypt"], deprecated="auto")
@@ -45,41 +46,37 @@ def get_token_expire_at_ts(expires_min: int) -> int:
     return int(expire_at.replace(tzinfo=timezone.utc).timestamp())
 
 
-def create_access_token(
+def create_tokens(
     *,
     subject: str | int,
     secret: str,
     algorithm: str,
-    expires_min: int,
+    access_expires_min: int,
+    refresh_expires_min: int,
     extra: dict[str, Any] | None = None,
-) -> str:
-    expire_at = datetime.now(timezone.utc) + timedelta(minutes=expires_min)
-    payload: dict[str, Any] = {"sub": str(subject), "exp": expire_at, "type": "access"}
-    if extra:
-        payload.update(extra)
-
-    return jwt.encode(payload, secret, algorithm=algorithm)
-
-
-def create_refresh_token(
-    *,
-    subject: str | int,
-    secret: str,
-    algorithm: str,
-    expires_min: int,
-    extra: dict[str, Any] | None = None,
-) -> str:
-    expire_at = datetime.now(timezone.utc) + timedelta(minutes=expires_min)
-    payload: dict[str, Any] = {
-        "sub": str(subject),
-        "exp": expire_at,
-        "type": "refresh",
-        "jti": secrets.token_urlsafe(16),
+) -> tuple[str, str]:
+    access_expire_at = datetime.now(timezone.utc) + timedelta(minutes=access_expires_min)
+    refresh_expire_at = datetime.now(timezone.utc) + timedelta(minutes=refresh_expires_min)
+    
+    access_payload = {
+        "sub": str(subject), 
+        "exp": access_expire_at, 
+        "type": "access"
     }
     if extra:
-        payload.update(extra)
+        access_payload.update(extra)
 
-    return jwt.encode(payload, secret, algorithm=algorithm)
+    access_token = jwt.encode(access_payload, secret, algorithm=algorithm)
+
+    refresh_payload = {
+        "sub": str(subject), 
+        "exp": refresh_expire_at, 
+        "type": "refresh",
+        "jti": secrets.token_urlsafe(16)
+    }
+
+    refresh_token = jwt.encode(refresh_payload, secret, algorithm=algorithm)
+    return access_token, refresh_token
 
 
 def decode_token(
@@ -100,28 +97,26 @@ def decode_token(
         raise ValueError("Invalid token") from e
 
 
-class JwtTokenService(TokenServiceInterface):
+class JwtTokenService(ITokenService):
     def __init__(self, config: Config):
         self._config = config
 
-    def create_access_token(self, *, subject: int, email: str | None, admin: bool = False) -> str:
+    def create_tokens(self, 
+        *, 
+        subject: int, 
+        email: str | None, 
+        admin: bool = False
+    ) -> tuple[str, str]:
         extra: dict[str, Any] = {"admin": bool(admin)}
         if email:
             extra["email"] = email
-        return create_access_token(
+        return create_tokens(
             subject=subject,
             secret=self._config.JWT_SECRET,
             algorithm=self._config.JWT_ALGORITHM,
-            expires_min=self._config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
+            access_expires_min=self._config.JWT_ACCESS_TOKEN_EXPIRES_MIN,
+            refresh_expires_min=self._config.JWT_REFRESH_TOKEN_EXPIRES_MIN,
             extra=extra,
-        )
-
-    def create_refresh_token(self, *, subject: int) -> str:
-        return create_refresh_token(
-            subject=subject,
-            secret=self._config.JWT_SECRET,
-            algorithm=self._config.JWT_ALGORITHM,
-            expires_min=self._config.JWT_REFRESH_TOKEN_EXPIRES_MIN,
         )
 
     def decode_token(self, token: str) -> dict:

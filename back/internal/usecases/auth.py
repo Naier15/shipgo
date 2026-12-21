@@ -4,13 +4,13 @@ from internal.domain.auth import extract_refresh_subject, has_active_session
 from internal.dto.auth import SessionC, SessionInternalR, SessionU, UserC
 from internal.interfaces.auth import (
     PasswordHasherInterface,
-    TokenServiceInterface,
 )
 from internal.interfaces import (
     ITransactional, 
     ISupplierRepository,
     IUserRepository,
     ISessionRepository,
+    ITokenService,
 )
 from internal.usecases.suppliers import create_stub_supplier_for_user
 from pkg.clock import Clock
@@ -58,7 +58,7 @@ async def signin(
     payload: SessionC,
     users: IUserRepository,
     sessions: ISessionRepository,
-    tokens: TokenServiceInterface,
+    tokens: ITokenService,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,
 ) -> SessionInternalR:
@@ -78,13 +78,10 @@ async def signin(
         if not s.revoked:
             await sessions.update(s.id, revoked=True)
 
-    access_token = tokens.create_access_token(
+    access_token, refresh_token = tokens.create_tokens(
         subject=user.id,
         email=user.email,
         admin=bool(getattr(user, "admin", False)),
-    )
-    refresh_token = tokens.create_refresh_token(
-        subject=user.id,
     )
     expires_at = tokens.get_refresh_expire_at_ts()
 
@@ -133,7 +130,7 @@ async def refresh_tokens(
     payload: SessionU,
     users: IUserRepository,
     sessions: ISessionRepository,
-    tokens: TokenServiceInterface,
+    tokens: ITokenService,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,
 ) -> SessionInternalR:
@@ -167,13 +164,10 @@ async def refresh_tokens(
     if user is None:
         raise NotFoundError("User not found")
 
-    access_token = tokens.create_access_token(
+    access_token, new_refresh_token = tokens.create_tokens(
         subject=user.id,
         email=user.email,
         admin=bool(getattr(user, "admin", False)),
-    )
-    new_refresh_token = tokens.create_refresh_token(
-        subject=user.id,
     )
     expires_at = tokens.get_refresh_expire_at_ts()
 
@@ -196,7 +190,7 @@ async def refresh_tokens_by_user_id(
     user_id: int,
     users: IUserRepository,
     sessions: ISessionRepository,
-    tokens: TokenServiceInterface,
+    tokens: ITokenService,
     hasher: PasswordHasherInterface,
     transaction: ITransactional,
 ) -> SessionInternalR:
@@ -214,13 +208,10 @@ async def refresh_tokens_by_user_id(
     for s in active_sessions:
         await sessions.update(s.id, revoked=True)
 
-    access_token = tokens.create_access_token(
+    access_token, new_refresh_token = tokens.create_tokens(
         subject=user.id,
         email=user.email,
         admin=bool(getattr(user, "admin", False)),
-    )
-    new_refresh_token = tokens.create_refresh_token(
-        subject=user.id,
     )
     expires_at = tokens.get_refresh_expire_at_ts()
     await sessions.create(

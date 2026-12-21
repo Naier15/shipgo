@@ -14,8 +14,8 @@ from internal.core.di import (
     get_token_service,
     get_user_repo,
 )
-from internal.interfaces.auth import PasswordHasherInterface, TokenServiceInterface
-from internal.interfaces import ISupplierRepository, IUserRepository, ISessionRepository
+from internal.interfaces.auth import PasswordHasherInterface
+from internal.interfaces import ISupplierRepository, IUserRepository, ISessionRepository, ITokenService
 from pkg.postgres import get_session
 from internal.dto.auth import CsrfR, SessionC, SessionR, SessionU, UserC
 from internal.usecases.auth import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
@@ -249,7 +249,7 @@ async def signin_(
     request: Request,
     users: IUserRepository = Depends(get_user_repo),
     sessions: ISessionRepository = Depends(get_session_repo),
-    tokens: TokenServiceInterface = Depends(get_token_service),
+    tokens: ITokenService = Depends(get_token_service),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> SessionR:
@@ -311,7 +311,7 @@ async def refresh_(
     response: Response,
     users: IUserRepository = Depends(get_user_repo),
     sessions: ISessionRepository = Depends(get_session_repo),
-    tokens: TokenServiceInterface = Depends(get_token_service),
+    tokens: ITokenService = Depends(get_token_service),
     hasher: PasswordHasherInterface = Depends(get_password_hasher),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),

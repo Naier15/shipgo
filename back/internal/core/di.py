@@ -55,6 +55,6 @@ def get_file_storage(minio: Minio = Depends(get_minio)) -> FileController:
 def get_password_hasher() -> DefaultPasswordHasher:
     return DefaultPasswordHasher()
 
-# TODO: Entity or infrastructure service?
+# Services
 def get_token_service(request: Request) -> JwtTokenService:
     return JwtTokenService(request.app.state.config)
