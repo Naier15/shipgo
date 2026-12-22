@@ -40,5 +40,5 @@ async def change_password(
     if not user.password or not hasher.verify(payload.current_password, user.password):
         raise UnauthorizedError("Current password is incorrect")
 
-    await users.update(current_user_id, password=hasher.hash(payload.new_password))
+    await users.edit(current_user_id, password=hasher.hash(payload.new_password))
     await transaction.commit()

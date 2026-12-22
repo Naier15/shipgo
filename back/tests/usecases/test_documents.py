@@ -230,7 +230,7 @@ async def test_update_document_empty_filename_raises_422(deps):
 async def test_update_document_happy_path_no_file(deps):
     session, documents, _, storage = deps
     documents.get = AsyncMock(return_value=make_doc(id=1))
-    documents.update = AsyncMock(return_value=make_doc(id=1))
+    documents.edit = AsyncMock(return_value=make_doc(id=1))
     result = await update_document(
         document_id=1,
         title="New Title",
@@ -253,7 +253,7 @@ async def test_update_document_happy_path_with_new_file_deletes_old(deps):
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path=new_path))
     storage.delete_by_storage_path = AsyncMock()
     documents.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
-    documents.update = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=new_path))
+    documents.edit = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=new_path))
 
     result = await update_document(
         document_id=1,
@@ -279,7 +279,7 @@ async def test_update_document_db_fails_deletes_new_file(deps):
     storage.delete_by_storage_path = AsyncMock()
     session.commit.side_effect = Exception("db fail")
     documents.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
-    documents.update = AsyncMock(return_value=MagicMock(id=1))
+    documents.edit = AsyncMock(return_value=MagicMock(id=1))
 
     with pytest.raises(Exception, match="db fail"):
         await update_document(
@@ -303,7 +303,7 @@ async def test_update_document_db_fails_minio_cleanup_fails_silently(deps):
     storage.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
     session.commit.side_effect = Exception("db fail")
     documents.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path="services/10/old.pdf"))
-    documents.update = AsyncMock(return_value=MagicMock(id=1))
+    documents.edit = AsyncMock(return_value=MagicMock(id=1))
     with pytest.raises(Exception, match="db fail"):
         await update_document(
             document_id=1,
@@ -325,7 +325,7 @@ async def test_update_document_old_file_cleanup_fails_silently(deps):
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path=new_path))
     storage.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
     documents.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
-    documents.update = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=new_path))
+    documents.edit = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=new_path))
     result = await update_document(
         document_id=1,
         title=None,
@@ -363,7 +363,7 @@ async def test_get_document_not_found_raises_404(session):
 async def test_delete_document_happy_path(session, minio):
     documents = AsyncMock()
     documents.get = AsyncMock(return_value=make_doc(id=1, storage_path="services/1/file.pdf"))
-    documents.delete = AsyncMock(return_value=True)
+    documents.drop = AsyncMock(return_value=True)
     minio.delete_by_storage_path = AsyncMock()
     await delete_document(
         document_id=1, 

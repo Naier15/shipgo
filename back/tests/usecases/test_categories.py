@@ -57,7 +57,7 @@ async def test_create_category_commits_and_returns_id(session):
 
 async def test_update_category_happy_path(session):
     repo = AsyncMock()
-    repo.update = AsyncMock(return_value=make_category(id=3))
+    repo.edit = AsyncMock(return_value=make_category(id=3))
     result = await update_category(3, CategoryCU(title="Updated"), repo, session)
 
     assert result == 3
@@ -66,7 +66,7 @@ async def test_update_category_happy_path(session):
 
 async def test_update_category_not_found_raises_404(session):
     repo = AsyncMock()
-    repo.update = AsyncMock(return_value=None)
+    repo.edit = AsyncMock(return_value=None)
     with pytest.raises(NotFoundError) as exc_info:
         await update_category(99, CategoryCU(title="X"), repo, session)
 

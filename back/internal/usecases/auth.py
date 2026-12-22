@@ -76,7 +76,7 @@ async def signin(
 
     for s in await sessions.get_active_by_user_id_for_update(user.id):
         if not s.revoked:
-            await sessions.update(s.id, revoked=True)
+            await sessions.edit(s.id, revoked=True)
 
     access_token, refresh_token = tokens.create_tokens(
         subject=user.id,
@@ -115,15 +115,15 @@ async def logout(
         if row is not None:
             if row.user_id != user_id:
                 raise ForbiddenError("Refresh session does not belong to this user")
-            await sessions.update(row.id, revoked=True)
+            await sessions.edit(row.id, revoked=True)
         else:
             for s in await sessions.get_by_user_id(user_id):
                 if not s.revoked:
-                    await sessions.update(s.id, revoked=True)
+                    await sessions.edit(s.id, revoked=True)
     else:
         for s in await sessions.get_by_user_id(user_id):
             if not s.revoked:
-                await sessions.update(s.id, revoked=True)
+                await sessions.edit(s.id, revoked=True)
 
     await transaction.commit()
 
@@ -175,7 +175,7 @@ async def refresh_tokens(
     if not expires_at or not isinstance(expires_at, int):
         raise UnauthorizedError("Invalid refresh token")
 
-    await sessions.update(
+    await sessions.edit(
         session_model.id,
         refresh_token=hasher.encode(new_refresh_token),
         expire_at=expires_at,
@@ -210,7 +210,7 @@ async def refresh_tokens_by_user_id(
         raise UnauthorizedError("No active session to refresh")
 
     for s in active_sessions:
-        await sessions.update(s.id, revoked=True)
+        await sessions.edit(s.id, revoked=True)
 
     access_token, new_refresh_token = tokens.create_tokens(
         subject=user.id,

@@ -120,7 +120,7 @@ async def update_service(
     if old is None:
         raise NotFoundError("Service not found")
 
-    service = await repo.update(service_id, **payload.model_dump(exclude_unset=True))
+    service = await repo.edit(service_id, **payload.model_dump(exclude_unset=True))
 
     await search.index(service.id, service.title, service.description)
     try:
@@ -225,7 +225,7 @@ async def archive_service(
     ):
         raise ForbiddenError("You can only archive your own service")
 
-    await repo.update(service_id, archive=datetime.now(timezone.utc))
+    await repo.edit(service_id, archive=datetime.now(timezone.utc))
     await search.delete(service_id)
     await transaction.commit()
     await clear_search_services_cache()

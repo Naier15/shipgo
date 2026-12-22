@@ -92,7 +92,7 @@ async def test_update_service_happy_path(session, elastic):
 
     repo = AsyncMock()
     repo.get = AsyncMock(return_value=old)
-    repo.update = AsyncMock(return_value=updated)
+    repo.edit = AsyncMock(return_value=updated)
     search = AsyncMock()
     search.index = AsyncMock()
 
@@ -121,7 +121,7 @@ async def test_update_service_db_commit_fails_restores_old_elastic(session, elas
 
     repo = AsyncMock()
     repo.get = AsyncMock(return_value=old)
-    repo.update = AsyncMock(return_value=updated)
+    repo.edit = AsyncMock(return_value=updated)
     search = AsyncMock()
     search.index = AsyncMock()
 

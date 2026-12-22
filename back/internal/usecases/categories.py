@@ -39,7 +39,7 @@ async def update_category(
     repo: ICategoryRepository,
     transaction: ITransactional,
 ) -> int:
-    category = await repo.update(category_id, **payload.model_dump(exclude_unset=True))
+    category = await repo.edit(category_id, **payload.model_dump(exclude_unset=True))
     if category is None:
         raise NotFoundError("Category not found")
     await transaction.commit()

@@ -14,8 +14,8 @@ class BaseRepository(Generic[T]):
     - get_some(skip: int = 0, limit: int = 10) -> list[T],
     - get_all() -> list[T],
     - add(**kwargs: Any) -> T,
-    - update(id: int, **kwargs: Any) -> T | None,
-    - delete(id: int) -> bool
+    - edit(id: int, **kwargs: Any) -> T | None,
+    - drop(id: int) -> bool
     '''
     def __init__(self, session: AsyncSession, model: type[T]):
         self.session = session
@@ -47,7 +47,7 @@ class BaseRepository(Generic[T]):
         await self.session.refresh(instance)
         return instance
 
-    async def update(self, id: int, **kwargs: Any) -> T | None:
+    async def edit(self, id: int, **kwargs: Any) -> T | None:
         instance = await self.get(id)
         if instance is None:
             return None
@@ -58,10 +58,10 @@ class BaseRepository(Generic[T]):
         await self.session.refresh(instance)
         return instance
 
-    async def delete(self, id: int) -> bool:
+    async def drop(self, id: int) -> bool:
         instance = await self.get(id)
         if instance is None:
             return False
-        await self.session.delete(instance)
+        await self.session.drop(instance)
         await self.session.flush()
         return True

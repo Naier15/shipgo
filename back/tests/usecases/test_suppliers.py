@@ -62,7 +62,7 @@ async def test_update_supplier_auth_errors(session, get_result, call_user_id, ex
 async def test_update_supplier_happy_path(session):
     repo = AsyncMock()
     repo.get = AsyncMock(return_value=make_supplier(id=1, user_id=10))
-    repo.update = AsyncMock(return_value=make_supplier(id=1, user_id=10))
+    repo.edit = AsyncMock(return_value=make_supplier(id=1, user_id=10))
     with patch("internal.domain.User.normalize_phone", return_value="+79990000000"):
         result = await update_supplier(
             1, SupplierU(title="New Name", phone="89990000000"), repo, session, user_id=10,
@@ -75,7 +75,7 @@ async def test_update_supplier_happy_path(session):
 async def test_update_supplier_admin_can_update_others(session):
     repo = AsyncMock()
     repo.get = AsyncMock(return_value=make_supplier(id=1, user_id=10))
-    repo.update = AsyncMock(return_value=make_supplier(id=1, user_id=10))
+    repo.edit = AsyncMock(return_value=make_supplier(id=1, user_id=10))
     with patch("internal.domain.User.normalize_phone", return_value=None):
         result = await update_supplier(
             1, SupplierU(title="By Admin"), repo, session, user_id=99, is_admin=True,

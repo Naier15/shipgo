@@ -127,7 +127,7 @@ async def update_supplier(
     ):
         raise ForbiddenError("You can only update supplier you created")
     payload.phone = User.normalize_phone(payload.phone)
-    updated = await repo.update(
+    updated = await repo.edit(
         supplier_id,
         **payload.model_dump(exclude_unset=True),
     )

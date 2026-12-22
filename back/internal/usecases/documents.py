@@ -125,7 +125,7 @@ async def update_document(
         raise ValidationError("Nothing to update")
 
     try:
-        updated = await documents.update(document_id, **updates)
+        updated = await documents.edit(document_id, **updates)
         assert updated is not None
         await transaction.commit()
     except Exception:
@@ -160,7 +160,7 @@ async def delete_document(
 
     storage_path = doc.storage_path
     try:
-        deleted = await documents.delete(document_id)
+        deleted = await documents.drop(document_id)
         if not deleted:
             raise NotFoundError("Document not found")
         await transaction.commit()
