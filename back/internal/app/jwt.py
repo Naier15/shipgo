@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from jose import JWTError, jwt
 
-from internal.app.config import Config
+from .config import Config
 from internal.interfaces import ITokenService
 
 

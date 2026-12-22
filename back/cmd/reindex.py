@@ -3,9 +3,8 @@ import logging
 from time import perf_counter
 from urllib.parse import quote_plus
 
-from internal.services import SearchService
+from internal.app import SearchService, get_config
 from internal.repositories import ServiceRepository
-from internal.app.config import get_config, resolve_configs_env_path
 from pkg.elasticsearch import get_elastic
 from pkg.metrics import observe_cli_job
 from pkg.postgres import postgres_session, Postgres
@@ -15,7 +14,7 @@ from pkg.logger import Logger
 logger = logging.getLogger(__name__)
 
 async def main() -> None:
-    config = get_config(resolve_configs_env_path())
+    config = get_config()
     Logger.configure(config.LOG_FILE, level=config.LOG_LEVEL)
     logger = Logger.get(__name__)
     logger.info("cmd configure database: host=%s db=%s", config.DB_HOST, config.DB_NAME)

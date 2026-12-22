@@ -1,7 +1,7 @@
 from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from internal.services import JwtTokenService
+from internal.app.jwt import JwtTokenService
 from internal.app.config import Config
 
 bearer_scheme = HTTPBearer()

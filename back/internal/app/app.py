@@ -10,9 +10,8 @@ from fastapi.responses import JSONResponse
 from elasticsearch import BadRequestError
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from internal.services.error_mapping import to_http_exception
-from internal.app.config import get_config, resolve_configs_env_path
-from internal.app.errors import ApplicationError
+from .config import get_config
+from .errors import ApplicationError, to_http_exception
 from internal.usecases.service_stats import fetch_service_stats
 from internal.routers import add_routes
 from pkg.elasticsearch import SERVICES_INDEX, get_elastic
@@ -135,11 +134,77 @@ async def _service_stats_metrics_loop() -> None:
         await asyncio.sleep(_SERVICE_STATS_REFRESH_SECONDS)
 
 
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Shipgo",
+        version=APP_VERSION,
+        lifespan=lifespan,
+    )
+    app.state.config = get_config()
+
+    @app.middleware("http")
+    async def request_logging_middleware(request: Request, call_next):
+        request_id = request.headers.get("x-request-id") or str(uuid4())
+        token = Logger.set_request_id(request_id)
+        started_at = perf_counter()
+        response = None
+        set_http_inflight(1)
+        if request.url.path == "/v1/feedback" and request.method == "POST":
+            cl = request.headers.get("content-length")
+            if cl and cl.isdigit():
+                observe_http_feedback_request_bytes(int(cl))
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception("request failed: %s %s", request.method, request.url.path)
+            raise
+        finally:
+            elapsed_ms = (perf_counter() - started_at) * 1000
+            if response is not None and request.url.path == "/v1/feedback" and request.method == "POST":
+                rc = response.headers.get("content-length")
+                if rc and rc.isdigit():
+                    observe_http_feedback_response_bytes(int(rc))
+            logger.info(
+                "request handled: method=%s path=%s status=%s duration_ms=%.2f",
+                request.method,
+                request.url.path,
+                response.status_code if response is not None else "error",
+                elapsed_ms,
+            )
+            set_http_inflight(-1)
+            Logger.clear_request_id(token)
+
+        response.headers["x-request-id"] = request_id
+        return response
+
+    @app.exception_handler(ApplicationError)
+    async def application_error_handler(_: Request, exc: ApplicationError) -> JSONResponse:
+        record_application_error(type(exc).__name__)
+        http_exc = to_http_exception(exc)
+        return JSONResponse(
+            status_code=http_exc.status_code,
+            content={"detail": http_exc.detail},
+            headers=http_exc.headers,
+        )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=app.state.config.cors_origins,
+        allow_origin_regex=app.state.config.CORS_ORIGIN_REGEX,
+        allow_credentials=True,
+        allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+        allow_headers=['*'],
+    )
+
+    add_routes(app)
+    Instrumentator().instrument(app).expose(app)
+    return app
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Настройки окружения
-    config = get_config()
-    app.state.config = config
+    config = app.state.config
 
     # Логгирование
     Logger.configure(config.LOG_FILE, level=config.LOG_LEVEL)
@@ -206,71 +271,3 @@ async def lifespan(app: FastAPI):
     await elastic.close()
     await dadata.close()
     logger.info("application shutdown completed")
-
-
-def create_app() -> FastAPI:
-    config = get_config(resolve_configs_env_path())
-
-    app = FastAPI(
-        title="Shipgo",
-        version=APP_VERSION,
-        lifespan=lifespan,
-    )
-
-    @app.middleware("http")
-    async def request_logging_middleware(request: Request, call_next):
-        request_id = request.headers.get("x-request-id") or str(uuid4())
-        token = Logger.set_request_id(request_id)
-        started_at = perf_counter()
-        response = None
-        set_http_inflight(1)
-        if request.url.path == "/v1/feedback" and request.method == "POST":
-            cl = request.headers.get("content-length")
-            if cl and cl.isdigit():
-                observe_http_feedback_request_bytes(int(cl))
-        try:
-            response = await call_next(request)
-        except Exception:
-            logger.exception("request failed: %s %s", request.method, request.url.path)
-            raise
-        finally:
-            elapsed_ms = (perf_counter() - started_at) * 1000
-            if response is not None and request.url.path == "/v1/feedback" and request.method == "POST":
-                rc = response.headers.get("content-length")
-                if rc and rc.isdigit():
-                    observe_http_feedback_response_bytes(int(rc))
-            logger.info(
-                "request handled: method=%s path=%s status=%s duration_ms=%.2f",
-                request.method,
-                request.url.path,
-                response.status_code if response is not None else "error",
-                elapsed_ms,
-            )
-            set_http_inflight(-1)
-            Logger.clear_request_id(token)
-
-        response.headers["x-request-id"] = request_id
-        return response
-
-    @app.exception_handler(ApplicationError)
-    async def application_error_handler(_: Request, exc: ApplicationError) -> JSONResponse:
-        record_application_error(type(exc).__name__)
-        http_exc = to_http_exception(exc)
-        return JSONResponse(
-            status_code=http_exc.status_code,
-            content={"detail": http_exc.detail},
-            headers=http_exc.headers,
-        )
-
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=config.cors_origins,
-        allow_origin_regex=config.CORS_ORIGIN_REGEX,
-        allow_credentials=True,
-        allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-        allow_headers=['*'],
-    )
-
-    add_routes(app)
-    Instrumentator().instrument(app).expose(app)
-    return app

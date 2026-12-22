@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import hashlib
 from typing import Self
 from passlib.context import CryptContext

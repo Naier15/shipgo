@@ -129,8 +129,9 @@ class Config(BaseSettings):
         cls._instance = cls()
 
 
-def get_config(env_path: str | None = None) -> Config:
+def get_config() -> Config:
     """Экземпляр настроек. При первом вызове с `env_path` сам вызывает `configure`."""
+    env_path = _resolve_configs_env_path()
     if not Config._env_path:
         if not env_path:
             raise ValueError("get_config method requires env_path parameter.")
@@ -142,7 +143,7 @@ def get_config(env_path: str | None = None) -> Config:
     return Config._instance
 
 
-def resolve_configs_env_path() -> str:
+def _resolve_configs_env_path() -> str:
     """
     Возвращает путь к первому существующему файлу из списка кандидатов.
 

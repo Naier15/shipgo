@@ -10,12 +10,10 @@ from internal.repositories import (
     SupplierRepository,
     UserRepository,
 )
-from internal.services import (
-    FileService,
-    SearchService,
-    JwtTokenService,
-    Hasher,
-)
+from .search import SearchService
+from .hasher import Hasher
+from .file import FileService
+from .jwt import JwtTokenService
 from pkg.elasticsearch import Elastic, get_elastic
 from pkg.minio import Minio, get_minio
 from pkg.postgres import get_session
