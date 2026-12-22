@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from jose import JWTError, jwt
 
-from internal.core.config import Config
+from internal.app.config import Config
 from internal.interfaces import ITokenService
 
 
@@ -46,14 +46,13 @@ class JwtTokenService(ITokenService):
         refresh_token = jwt.encode(refresh_payload, secret, algorithm=algorithm)
         return access_token, refresh_token
 
-
-
-    def decode_token(self, token: str) -> dict:
+    def decode_token(self, token: str, options: dict = {}) -> dict:
         try:
             return jwt.decode(
                 token,
                 self._config.JWT_SECRET,
                 algorithms=[self._config.JWT_ALGORITHM],
+                options=options
             )
         except JWTError as e:
             raise ValueError("Invalid token") from e

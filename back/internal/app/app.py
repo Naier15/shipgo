@@ -3,17 +3,16 @@ import asyncio
 from time import perf_counter
 from uuid import uuid4
 from urllib.parse import quote_plus
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-
 from elasticsearch import BadRequestError
-
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from internal.services.error_mapping import to_http_exception
-from internal.core.config import get_config, resolve_configs_env_path
-from internal.core.errors import ApplicationError
+from internal.app.config import get_config, resolve_configs_env_path
+from internal.app.errors import ApplicationError
 from internal.usecases.service_stats import fetch_service_stats
 from internal.routers import add_routes
 from pkg.elasticsearch import SERVICES_INDEX, get_elastic

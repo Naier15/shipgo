@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.core.di import get_document_repo, get_file_storage, get_service_repo
+from internal.app.di import get_document_repo, get_file_storage, get_service_repo
 from internal.dto.document import DocumentR
 from internal.interfaces import (
     IFileController, 

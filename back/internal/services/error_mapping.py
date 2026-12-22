@@ -1,6 +1,6 @@
 from fastapi import HTTPException, status
 
-from internal.core.errors import (
+from internal.app.errors import (
     ApplicationError,
     ConflictError,
     ForbiddenError,

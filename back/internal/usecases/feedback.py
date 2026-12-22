@@ -1,6 +1,6 @@
 import os
 
-from internal.core.errors import ValidationError
+from internal.app.errors import ValidationError
 from internal.domain.documents import FEEDBACK_BUCKET, build_feedback_storage_object_name, extract_document_type
 from internal.interfaces import (
     ITransactional, 

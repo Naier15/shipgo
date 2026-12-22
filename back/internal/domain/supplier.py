@@ -1,6 +1,3 @@
-from internal.domain.user import User
-
-
 VISIBLE_FIELD_KEYS = frozenset(
     {
         "title",

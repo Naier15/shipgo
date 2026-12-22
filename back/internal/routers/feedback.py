@@ -4,7 +4,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.core.di import get_document_repo, get_feedback_repo, get_file_storage
+from internal.app.di import get_document_repo, get_feedback_repo, get_file_storage
 from internal.interfaces import (
     IFileController, 
     IFeedbackRepository, 

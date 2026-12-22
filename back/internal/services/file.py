@@ -1,6 +1,6 @@
 import logging
 
-from internal.core.errors import StorageUnavailableError, ValidationError
+from internal.app.errors import StorageUnavailableError, ValidationError
 from internal.interfaces import IFileController
 from pkg.minio import Minio
 from pkg.minio.errors import is_storage_unavailable

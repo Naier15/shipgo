@@ -1,8 +1,7 @@
 from internal.dto.user import PasswordU, UserR
-from internal.core.errors import ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
+from internal.app.errors import ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
 from internal.domain.users import validate_password_change
-from internal.interfaces.auth import PasswordHasherInterface
-from internal.interfaces import ITransactional, IUserRepository
+from internal.interfaces import ITransactional, IUserRepository, IHasher
 
 
 async def get_user(
@@ -26,7 +25,7 @@ async def change_password(
     payload: PasswordU,
     current_user_id: int,
     users: IUserRepository,
-    hasher: PasswordHasherInterface,
+    hasher: IHasher,
     transaction: ITransactional,
 ) -> None:
     try:

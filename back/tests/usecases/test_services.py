@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from internal.core.errors import NotFoundError
+from internal.app.errors import NotFoundError
 from internal.dto.service import ServiceC, ServiceU
 from pkg.cache.lru import LruCache
 from internal.usecases.services import (

@@ -1,6 +1,6 @@
 import logging
 
-from internal.core.errors import ApplicationError, ForbiddenError, NotFoundError, ValidationError
+from internal.app.errors import ApplicationError, ForbiddenError, NotFoundError, ValidationError
 from internal.domain.suppliers import can_manage_supplier
 from internal.domain import User
 from internal.dto.supplier import OrganisationR, SupplierC, SupplierR, SupplierTitleR, SupplierU

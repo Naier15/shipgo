@@ -1,7 +1,7 @@
 import os
 from uuid import uuid4
 
-from internal.core.errors import ArgumentError
+from internal.app.errors import ArgumentError
 
 
 ALLOWED_TYPES = {"png", "jpg", "pdf"}

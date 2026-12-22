@@ -1,7 +1,7 @@
 import logging
 
 from internal.interfaces import ICategoryRepository, ITransactional
-from internal.core.errors import NotFoundError
+from internal.app.errors import NotFoundError
 from internal.dto.category import CategoryCU, CategoryR
 
 

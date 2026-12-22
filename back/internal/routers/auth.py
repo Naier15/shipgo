@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.core.di import (
+from internal.app.di import (
     get_hasher,
     get_session_repo,
     get_supplier_repo,
@@ -24,7 +24,7 @@ from internal.interfaces import (
 from pkg.postgres import get_session
 from internal.dto.auth import CsrfR, SessionC, SessionR, SessionU, UserC
 from internal.usecases.auth import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
-from internal.core.errors import ApplicationError, ConflictError, UnauthorizedError, ValidationError
+from internal.app.errors import ApplicationError, ConflictError, UnauthorizedError, ValidationError
 from internal.middleware.auth import (
     require_access_token,
     require_access_expired_token,

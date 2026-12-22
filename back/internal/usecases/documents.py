@@ -1,4 +1,4 @@
-from internal.core.errors import NotFoundError, ValidationError
+from internal.app.errors import NotFoundError, ValidationError
 from internal.domain.documents import (
     DOCUMENTS_BUCKET,
     FEEDBACK_BUCKET,

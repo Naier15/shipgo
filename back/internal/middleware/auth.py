@@ -1,8 +1,8 @@
 from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from internal.domain.auth import decode_token
-from internal.core.config import Config
+from internal.services import JwtTokenService
+from internal.app.config import Config
 
 bearer_scheme = HTTPBearer()
 optional_bearer_scheme = HTTPBearer(auto_error=False)
@@ -13,11 +13,7 @@ def _parse_access_payload(
     config: Config
 ) -> dict | None:
     try:
-        payload = decode_token(
-            token,
-            config.JWT_SECRET,
-            config.JWT_ALGORITHM,
-        )
+        payload = JwtTokenService(config).decode_token(token)
     except ValueError:
         return None
 
@@ -56,11 +52,9 @@ def require_access_expired_token(
 
     config: Config = request.app.state.config
     try:
-        payload = decode_token(
+        payload = JwtTokenService(config).decode_token(
             credentials.credentials,
-            config.JWT_SECRET,
-            config.JWT_ALGORITHM,
-            options={"verify_exp": False},
+            options={"verify_exp": False}
         )
     except ValueError:
         return None

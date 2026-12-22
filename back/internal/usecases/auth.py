@@ -1,11 +1,9 @@
 from internal.domain import User
-from internal.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
+from internal.app.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
 from internal.domain.auth import extract_refresh_subject, has_active_session
 from internal.dto.auth import SessionC, SessionInternalR, SessionU, UserC
-from internal.interfaces.auth import (
-    PasswordHasherInterface,
-)
 from internal.interfaces import (
+    IHasher,
     ITransactional, 
     ISupplierRepository,
     IUserRepository,
@@ -29,7 +27,7 @@ async def signup(
     payload: UserC,
     users: IUserRepository,
     suppliers: ISupplierRepository,
-    hasher: PasswordHasherInterface,
+    hasher: IHasher,
     transaction: ITransactional,
 ) -> int:
     normalized_phone = _normalize_phone(payload.phone)
@@ -59,7 +57,7 @@ async def signin(
     users: IUserRepository,
     sessions: ISessionRepository,
     tokens: ITokenService,
-    hasher: PasswordHasherInterface,
+    hasher: IHasher,
     transaction: ITransactional,
 ) -> SessionInternalR:
     normalized_phone = _normalize_phone(payload.phone)
@@ -105,7 +103,7 @@ async def logout(
     user_id: int,
     refresh_token_plain: str | None,
     sessions: ISessionRepository,
-    hasher: PasswordHasherInterface,
+    hasher: IHasher,
     transaction: ITransactional,
 ) -> None:
     """Помечает сессию(и) пользователя как revoked по refresh-токену из cookie или все активные сессии."""
@@ -133,7 +131,7 @@ async def refresh_tokens(
     users: IUserRepository,
     sessions: ISessionRepository,
     tokens: ITokenService,
-    hasher: PasswordHasherInterface,
+    hasher: IHasher,
     transaction: ITransactional,
 ) -> SessionInternalR:
     try:
@@ -195,7 +193,7 @@ async def refresh_tokens_by_user_id(
     users: IUserRepository,
     sessions: ISessionRepository,
     tokens: ITokenService,
-    hasher: PasswordHasherInterface,
+    hasher: IHasher,
     transaction: ITransactional,
 ) -> SessionInternalR:
     now = Clock.now()

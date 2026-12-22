@@ -5,11 +5,11 @@ from urllib.parse import quote_plus
 
 from internal.services import SearchService
 from internal.repositories import ServiceRepository
-from internal.core.config import get_config, resolve_configs_env_path
+from internal.app.config import get_config, resolve_configs_env_path
 from pkg.elasticsearch import get_elastic
 from pkg.metrics import observe_cli_job
 from pkg.postgres import postgres_session, Postgres
-from pkg.logger.core import Logger
+from pkg.logger import Logger
 
 
 logger = logging.getLogger(__name__)

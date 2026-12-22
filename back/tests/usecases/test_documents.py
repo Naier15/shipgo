@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from internal.core.errors import NotFoundError, ValidationError
+from internal.app.errors import NotFoundError, ValidationError
 from internal.domain.documents import extract_document_type
 from internal.interfaces import IFile
 

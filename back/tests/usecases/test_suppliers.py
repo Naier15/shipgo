@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from internal.core.errors import ForbiddenError, NotFoundError
+from internal.app.errors import ForbiddenError, NotFoundError
 from internal.dto.supplier import SupplierC, SupplierU
 from internal.usecases.suppliers import create_supplier, update_supplier
 

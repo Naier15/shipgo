@@ -9,7 +9,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 
-from internal.core.config import get_config, resolve_configs_env_path
+from internal.app.config import get_config, resolve_configs_env_path
 from internal.models.base import Base
 from internal.models import *
 

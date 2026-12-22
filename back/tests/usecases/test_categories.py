@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from internal.core.errors import NotFoundError
+from internal.app.errors import NotFoundError
 from internal.dto.category import CategoryCU
 from internal.usecases.categories import (
     create_category,

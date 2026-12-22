@@ -1,12 +1,11 @@
 import logging
 from datetime import datetime, timezone
-
 from elastic_transport import (
     ConnectionError as EsConnectionError,
     ConnectionTimeout as EsConnectionTimeout,
 )
 
-from internal.core.errors import ForbiddenError, NotFoundError
+from internal.app.errors import ForbiddenError, NotFoundError
 from internal.dto.service import ServiceC, ServiceR, ServiceU
 from internal.interfaces import (
     ITransactional, 

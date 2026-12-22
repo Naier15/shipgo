@@ -1,4 +1,4 @@
-from .auth import ISessionRepository, ITokenService, IHasher
+from .auth import ISessionRepository, ITokenService, IHasher, ISession
 from .base import ITransactional
 from .categories import ICategoryRepository
 from .documents import IDocumentRepository, IFileController, IFile
@@ -12,6 +12,7 @@ __all__ = [
     "ISessionRepository",
     "ITokenService",
     "IHasher",
+    "ISession",
     "ITransactional",
     "ICategoryRepository",
     "IDocumentRepository",
