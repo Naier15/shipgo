@@ -102,7 +102,7 @@ async def create_service(
     try:
         await transaction.commit()
     except Exception:
-        await search.delete(service.id)
+        await search.drop(service.id)
         raise
 
     await clear_search_services_cache()
@@ -226,6 +226,6 @@ async def archive_service(
         raise ForbiddenError("You can only archive your own service")
 
     await repo.edit(service_id, archive=datetime.now(timezone.utc))
-    await search.delete(service_id)
+    await search.drop(service_id)
     await transaction.commit()
     await clear_search_services_cache()

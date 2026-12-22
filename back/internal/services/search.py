@@ -34,7 +34,7 @@ class SearchService:
                 },
             )
 
-    async def delete(self, service_id: int) -> None:
+    async def drop(self, service_id: int) -> None:
         t0 = perf_counter()
         try:
             try:

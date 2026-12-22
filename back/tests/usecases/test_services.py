@@ -67,7 +67,7 @@ async def test_create_service_db_commit_fails_rollback_elastic(session, elastic)
     suppliers.get_by_user_id = AsyncMock(return_value=MagicMock(id=1))
     search = AsyncMock()
     search.index = AsyncMock()
-    search.delete = AsyncMock()
+    search.drop = AsyncMock()
 
     with pytest.raises(Exception, match="db error"):
         await create_service(
@@ -79,7 +79,7 @@ async def test_create_service_db_commit_fails_rollback_elastic(session, elastic)
             suppliers=suppliers,
         )
 
-    search.delete.assert_awaited_once_with(3)
+    search.drop.assert_awaited_once_with(3)
 
 
 # ---------------------------------------------------------------------------
