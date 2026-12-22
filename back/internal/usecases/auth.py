@@ -39,7 +39,7 @@ async def signup(
     if normalized_phone and await users.get_by_phone(normalized_phone):
         raise ConflictError("Phone already registered")
 
-    new_user = await users.create(
+    new_user = await users.add(
         surname=payload.surname,
         name=payload.name,
         middle_name=payload.middle_name,
@@ -87,7 +87,7 @@ async def signin(
     if not expires_at or not isinstance(expires_at, int):
         raise UnauthorizedError("Invalid refresh token")
 
-    await sessions.create(
+    await sessions.add(
         user_id=user.id,
         expire_at=expires_at,
         refresh_token=hasher.encode(refresh_token),
@@ -221,7 +221,7 @@ async def refresh_tokens_by_user_id(
     if not expires_at or not isinstance(expires_at, int):
         raise UnauthorizedError("Invalid refresh token")
 
-    await sessions.create(
+    await sessions.add(
         user_id=user.id,
         expire_at=expires_at,
         refresh_token=hasher.encode(new_refresh_token),

@@ -21,14 +21,14 @@ def make_supplier(id=1, user_id=10, phone=None):
 async def test_create_supplier_formats_phone_and_sets_user_id(session):
     supplier = make_supplier(id=1)
     repo = AsyncMock()
-    repo.create = AsyncMock(return_value=supplier)
+    repo.add = AsyncMock(return_value=supplier)
 
     with patch("internal.domain.User.normalize_phone", return_value="+79991234567") as mock_fmt:
         result = await create_supplier(SupplierC(title="LLC Test", phone="89991234567"), repo, session, user_id=10)
 
     assert result == 1
     mock_fmt.assert_called_once_with("89991234567")
-    call_kwargs = repo.create.call_args.kwargs
+    call_kwargs = repo.add.call_args.kwargs
     assert call_kwargs["user_id"] == 10
     assert call_kwargs["phone"] == "+79991234567"
     session.commit.assert_awaited_once()
@@ -36,7 +36,7 @@ async def test_create_supplier_formats_phone_and_sets_user_id(session):
 
 async def test_create_supplier_none_phone_passed_through(session):
     repo = AsyncMock()
-    repo.create = AsyncMock(return_value=make_supplier(id=2))
+    repo.add = AsyncMock(return_value=make_supplier(id=2))
     with patch("internal.domain.User.normalize_phone", return_value=None) as mock_fmt:
         await create_supplier(SupplierC(title="LLC Test", phone=None), repo, session, user_id=5)
 

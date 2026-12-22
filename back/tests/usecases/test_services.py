@@ -36,7 +36,7 @@ def make_service(id=1, title="Title", description="Desc", **kwargs):
 async def test_create_service_happy_path(session, elastic):
     mock_service = make_service(id=5)
     repo = AsyncMock()
-    repo.create = AsyncMock(return_value=mock_service)
+    repo.add = AsyncMock(return_value=mock_service)
     suppliers = AsyncMock()
     suppliers.get_by_user_id = AsyncMock(return_value=MagicMock(id=1))
     search = AsyncMock()
@@ -53,7 +53,7 @@ async def test_create_service_happy_path(session, elastic):
 
     assert result == 5
     suppliers.get_by_user_id.assert_awaited_once_with(10)
-    repo.create.assert_awaited_once()
+    repo.add.assert_awaited_once()
     search.index.assert_awaited_once_with(5, "Title", "Desc")
     session.commit.assert_awaited_once()
 
@@ -62,7 +62,7 @@ async def test_create_service_db_commit_fails_rollback_elastic(session, elastic)
     mock_service = make_service(id=3)
     session.commit.side_effect = Exception("db error")
     repo = AsyncMock()
-    repo.create = AsyncMock(return_value=mock_service)
+    repo.add = AsyncMock(return_value=mock_service)
     suppliers = AsyncMock()
     suppliers.get_by_user_id = AsyncMock(return_value=MagicMock(id=1))
     search = AsyncMock()

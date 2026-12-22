@@ -26,7 +26,7 @@ async def submit_feedback(
 
     uploaded_paths: list[str] = []
     try:
-        fb = await feedback_repo.create(body=text)
+        fb = await feedback_repo.add(body=text)
         feedback_id = fb.id
 
         for title, file_input in files_with_titles:
@@ -46,7 +46,7 @@ async def submit_feedback(
             )
             path = str(upload["storage_path"])
             uploaded_paths.append(path)
-            await documents.create(
+            await documents.add(
                 service_id=None,
                 feedback_id=feedback_id,
                 title=display_title,

@@ -53,7 +53,7 @@ async def create_document(
         content_type=file.content_type,
     )
     try:
-        doc = await documents.create(
+        doc = await documents.add(
             service_id=service_id,
             title=title,
             type=doc_type,

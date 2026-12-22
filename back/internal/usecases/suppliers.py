@@ -21,7 +21,7 @@ async def ensure_supplier_for_user(
     row = await repo.get_by_user_id(user_id)
     if row is not None:
         return row
-    return await repo.create(user_id=user_id, title="")
+    return await repo.add(user_id=user_id, title="")
 
 
 async def get_my_supplier(
@@ -100,7 +100,7 @@ async def create_supplier(
     user_id: int,
 ) -> int:
     payload.phone = User.normalize_phone(payload.phone)
-    supplier = await repo.create(
+    supplier = await repo.add(
         user_id=user_id,
         **payload.model_dump(),
     )

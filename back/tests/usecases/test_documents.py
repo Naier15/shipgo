@@ -115,7 +115,7 @@ async def test_create_document_happy_path(deps):
     doc = make_doc(id=7)
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path="services/1/abc_report.pdf", size=512))
     services.get = AsyncMock(return_value=MagicMock())
-    documents.create = AsyncMock(return_value=doc)
+    documents.add = AsyncMock(return_value=doc)
 
     result = await create_document(
         service_id=1,
@@ -139,7 +139,7 @@ async def test_create_document_db_fails_deletes_from_minio(deps):
     storage.delete_by_storage_path = AsyncMock()
     session.commit.side_effect = Exception("db error")
     services.get = AsyncMock(return_value=MagicMock())
-    documents.create = AsyncMock(return_value=MagicMock(id=1))
+    documents.add = AsyncMock(return_value=MagicMock(id=1))
 
     with pytest.raises(Exception, match="db error"):
         await create_document(
@@ -162,7 +162,7 @@ async def test_create_document_minio_cleanup_fails_silently_on_db_error(deps):
     storage.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
     session.commit.side_effect = Exception("db error")
     services.get = AsyncMock(return_value=MagicMock())
-    documents.create = AsyncMock(return_value=MagicMock(id=1))
+    documents.add = AsyncMock(return_value=MagicMock(id=1))
     with pytest.raises(Exception, match="db error"):
         await create_document(
             service_id=1,

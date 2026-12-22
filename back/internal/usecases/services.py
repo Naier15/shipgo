@@ -94,7 +94,7 @@ async def create_service(
     else:
         supplier = await ensure_supplier_for_user(repo=suppliers, user_id=user_id)
 
-    service = await repo.create(
+    service = await repo.add(
         **data,
         supplier_id=supplier.id,
     )

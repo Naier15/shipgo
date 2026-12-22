@@ -48,7 +48,7 @@ async def test_get_category_not_found_raises_404(session):
 
 async def test_create_category_commits_and_returns_id(session):
     repo = AsyncMock()
-    repo.create = AsyncMock(return_value=make_category(id=5))
+    repo.add = AsyncMock(return_value=make_category(id=5))
     result = await create_category(CategoryCU(title="New"), repo, session)
 
     assert result == 5

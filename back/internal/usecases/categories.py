@@ -28,7 +28,7 @@ async def create_category(
     repo: ICategoryRepository, 
     transaction: ITransactional
 ) -> int:
-    category = await repo.create(**payload.model_dump())
+    category = await repo.add(**payload.model_dump())
     await transaction.commit()
     return category.id
 

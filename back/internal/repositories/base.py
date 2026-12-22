@@ -13,7 +13,7 @@ class BaseRepository(Generic[T]):
     - get(id: int) -> T | None,
     - get_some(skip: int = 0, limit: int = 10) -> list[T],
     - get_all() -> list[T],
-    - create(**kwargs: Any) -> T,
+    - add(**kwargs: Any) -> T,
     - update(id: int, **kwargs: Any) -> T | None,
     - delete(id: int) -> bool
     '''
@@ -40,7 +40,7 @@ class BaseRepository(Generic[T]):
         )
         return list(result.scalars().all())
 
-    async def create(self, **kwargs: Any) -> T:
+    async def add(self, **kwargs: Any) -> T:
         instance = self.model(**kwargs)
         self.session.add(instance)
         await self.session.flush()
