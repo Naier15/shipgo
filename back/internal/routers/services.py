@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.app.di import get_search, get_service_repo, get_supplier_repo
+from internal.app import DIContainer as di
 from internal.interfaces import (
     IServiceRepository, 
     ISearchable,
@@ -44,7 +44,7 @@ async def list_services_(
     category_id: int | None = None,
     category_ids: list[int] | None = Query(default=None),
     supplier_id: int | None = None,
-    repo: IServiceRepository = Depends(get_service_repo),
+    repo: IServiceRepository = Depends(di.get_service_repo),
 ) -> list[ServiceR]:
     return await get_services(
         repo,
@@ -58,7 +58,7 @@ async def list_services_(
 
 @router_v1.get("/mine", response_model=list[ServiceR], status_code=status.HTTP_200_OK)
 async def list_admin_owned_services_(
-    repo: IServiceRepository = Depends(get_service_repo),
+    repo: IServiceRepository = Depends(di.get_service_repo),
     admin_id: int = Depends(require_admin),
 ) -> list[ServiceR]:
     """Все неархивные услуги по всем supplier, привязанным к admin-аккаунту."""
@@ -71,8 +71,8 @@ async def search_services_(
     skip: int = 0,
     limit: int = 10,
     category_ids: list[int] | None = Query(default=None),
-    repo: IServiceRepository = Depends(get_service_repo),
-    search: ISearchable = Depends(get_search),
+    repo: IServiceRepository = Depends(di.get_service_repo),
+    search: ISearchable = Depends(di.get_search),
 ) -> list[ServiceR]:
     return await get_cached_search_services(q, repo, search, skip, limit, category_ids)
 
@@ -80,7 +80,7 @@ async def search_services_(
 @router_v1.get("/{service_id}", response_model=ServiceR, status_code=status.HTTP_200_OK)
 async def get_service_(
     service_id: int,
-    repo: IServiceRepository = Depends(get_service_repo),
+    repo: IServiceRepository = Depends(di.get_service_repo),
 ) -> ServiceR:
     return await get_service(service_id, repo)
 
@@ -88,7 +88,7 @@ async def get_service_(
 @router_v1.post("/{service_id}/phone-reveal", status_code=status.HTTP_204_NO_CONTENT)
 async def record_phone_reveal_(
     service_id: int,
-    repo: IServiceRepository = Depends(get_service_repo),
+    repo: IServiceRepository = Depends(di.get_service_repo),
 ) -> None:
     """Публичная фиксация нажатия «Показать номер» (метрика Prometheus)."""
     await get_service(service_id, repo)
@@ -98,7 +98,7 @@ async def record_phone_reveal_(
 @router_v1.post("/{service_id}/full-info", status_code=status.HTTP_204_NO_CONTENT)
 async def record_service_full_info_(
     service_id: int,
-    repo: IServiceRepository = Depends(get_service_repo),
+    repo: IServiceRepository = Depends(di.get_service_repo),
 ) -> None:
     """Публичная фиксация нажатия «Полная информация» в модалке (метрика Prometheus)."""
     await get_service(service_id, repo)
@@ -108,9 +108,9 @@ async def record_service_full_info_(
 @router_v1.post("", response_model=int, status_code=status.HTTP_201_CREATED)
 async def create_services_(
     service: ServiceC,
-    repo: IServiceRepository = Depends(get_service_repo),
-    search: ISearchable = Depends(get_search),
-    suppliers: ISupplierRepository = Depends(get_supplier_repo),
+    repo: IServiceRepository = Depends(di.get_service_repo),
+    search: ISearchable = Depends(di.get_search),
+    suppliers: ISupplierRepository = Depends(di.get_supplier_repo),
     session: AsyncSession = Depends(get_session),
     current_user_id: int = Depends(require_user_id),
     is_admin: bool = Depends(is_admin),
@@ -130,8 +130,8 @@ async def create_services_(
 async def update_services_(
     service_id: int,
     service: ServiceU,
-    repo: IServiceRepository = Depends(get_service_repo),
-    search: ISearchable = Depends(get_search),
+    repo: IServiceRepository = Depends(di.get_service_repo),
+    search: ISearchable = Depends(di.get_search),
     session: AsyncSession = Depends(get_session),
     _: dict = Depends(require_access_token),
 ) -> int:
@@ -142,8 +142,8 @@ async def update_services_(
 async def archive_service_(
     service_id: int,
     current_user_id: int = Depends(require_user_id),
-    repo: IServiceRepository = Depends(get_service_repo),
-    search: ISearchable = Depends(get_search),
+    repo: IServiceRepository = Depends(di.get_service_repo),
+    search: ISearchable = Depends(di.get_search),
     session: AsyncSession = Depends(get_session),
 ) -> None:
     await archive_service(

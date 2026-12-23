@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.app.di import get_hasher, get_user_repo
+from internal.app import DIContainer as di
 from internal.interfaces import IUserRepository, IHasher
 from internal.dto.user import PasswordU, UserR
 from internal.middleware.auth import require_user_id
@@ -19,7 +19,7 @@ router_v1 = APIRouter(
 async def get_user_(
     user_id: int,
     current_user_id: int = Depends(require_user_id),
-    users: IUserRepository = Depends(get_user_repo),
+    users: IUserRepository = Depends(di.get_user_repo),
 ) -> UserR:
     return await get_user(user_id=user_id, current_user_id=current_user_id, users=users)
 
@@ -28,8 +28,8 @@ async def get_user_(
 async def change_password_(
     payload: PasswordU,
     current_user_id: int = Depends(require_user_id),
-    users: IUserRepository = Depends(get_user_repo),
-    hasher: IHasher = Depends(get_hasher),
+    users: IUserRepository = Depends(di.get_user_repo),
+    hasher: IHasher = Depends(di.get_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> None:
     await change_password(

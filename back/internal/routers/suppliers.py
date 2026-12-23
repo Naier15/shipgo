@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.app.di import get_supplier_repo
+from internal.app import DIContainer as di
 from internal.interfaces import ISupplierRepository
 from internal.middleware.auth import (
     is_admin,
@@ -32,7 +32,7 @@ router_v1 = APIRouter(
 
 @router_v1.get("/me", response_model=SupplierR, status_code=status.HTTP_200_OK)
 async def get_my_supplier_(
-    repo: ISupplierRepository = Depends(get_supplier_repo),
+    repo: ISupplierRepository = Depends(di.get_supplier_repo),
     user_id: int = Depends(require_user_id),
 ) -> SupplierR:
     return await get_my_supplier(user_id=user_id, repo=repo)
@@ -40,7 +40,7 @@ async def get_my_supplier_(
 
 @router_v1.get("", response_model=list[SupplierTitleR], status_code=status.HTTP_200_OK)
 async def list_suppliers_(
-    repo: ISupplierRepository = Depends(get_supplier_repo),
+    repo: ISupplierRepository = Depends(di.get_supplier_repo),
     _: int = Depends(require_admin),
 ) -> list[SupplierTitleR]:
     return await list_supplier_titles(repo=repo)
@@ -58,7 +58,7 @@ async def search_organisations_(
 @router_v1.get("/{supplier_id}", response_model=SupplierR, status_code=status.HTTP_200_OK)
 async def get_supplier_(
     supplier_id: int,
-    repo: ISupplierRepository = Depends(get_supplier_repo),
+    repo: ISupplierRepository = Depends(di.get_supplier_repo),
     user_id: int = Depends(require_user_id),
     is_admin: bool = Depends(is_admin),
 ) -> SupplierR:
@@ -73,7 +73,7 @@ async def get_supplier_(
 @router_v1.post("", response_model=int, status_code=status.HTTP_201_CREATED)
 async def create_supplier_(
     payload: SupplierC,
-    repo: ISupplierRepository = Depends(get_supplier_repo),
+    repo: ISupplierRepository = Depends(di.get_supplier_repo),
     session: AsyncSession = Depends(get_session),
     user_id: int = Depends(require_user_id),
 ) -> int:
@@ -84,7 +84,7 @@ async def create_supplier_(
 async def update_supplier_(
     supplier_id: int,
     payload: SupplierU,
-    repo: ISupplierRepository = Depends(get_supplier_repo),
+    repo: ISupplierRepository = Depends(di.get_supplier_repo),
     session: AsyncSession = Depends(get_session),
     user_id: int = Depends(require_user_id),
     is_admin: bool = Depends(is_admin),

@@ -8,9 +8,8 @@ from internal.dto.category import CategoryCU, CategoryR
 logger = logging.getLogger(__name__)
 
 
-async def get_categories(repo: ICategoryRepository) -> list[CategoryR]:
-    categories = await repo.get_all()
-    return [CategoryR.model_validate(c) for c in categories]
+async def get_categories(repo: ICategoryRepository) -> list:
+    return await repo.get_all()
 
 
 async def get_category(

@@ -4,7 +4,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.app.di import get_document_repo, get_feedback_repo, get_file_storage
+from internal.app import DIContainer as di
 from internal.interfaces import (
     IFileController, 
     IFeedbackRepository, 
@@ -26,9 +26,9 @@ router_v1 = APIRouter(
 @router_v1.post("", status_code=status.HTTP_201_CREATED)
 async def submit_feedback_(
     request: Request,
-    feedback_repo: IFeedbackRepository = Depends(get_feedback_repo),
-    documents: IDocumentRepository = Depends(get_document_repo),
-    file_controller: IFileController = Depends(get_file_storage),
+    feedback_repo: IFeedbackRepository = Depends(di.get_feedback_repo),
+    documents: IDocumentRepository = Depends(di.get_document_repo),
+    file_controller: IFileController = Depends(di.get_file_storage),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, int]:
     """Публичная отправка обращения со страницы «О нас» (текст + вложения в MinIO)."""

@@ -7,13 +7,7 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from internal.app.di import (
-    get_hasher,
-    get_session_repo,
-    get_supplier_repo,
-    get_token_service,
-    get_user_repo,
-)
+from internal.app import DIContainer as di
 from internal.interfaces import (
     ISupplierRepository, 
     IUserRepository, 
@@ -212,9 +206,9 @@ async def csrf_(request: Request, response: Response) -> CsrfR:
 async def signup_(
     payload: UserC,
     request: Request,
-    users: IUserRepository = Depends(get_user_repo),
-    suppliers: ISupplierRepository = Depends(get_supplier_repo),
-    hasher: IHasher = Depends(get_hasher),
+    users: IUserRepository = Depends(di.get_user_repo),
+    suppliers: ISupplierRepository = Depends(di.get_supplier_repo),
+    hasher: IHasher = Depends(di.get_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> int:
     if not (payload.email or payload.phone):
@@ -252,10 +246,10 @@ async def signin_(
     payload: SessionC, 
     response: Response,
     request: Request,
-    users: IUserRepository = Depends(get_user_repo),
-    sessions: ISessionRepository = Depends(get_session_repo),
-    tokens: ITokenService = Depends(get_token_service),
-    hasher: IHasher = Depends(get_hasher),
+    users: IUserRepository = Depends(di.get_user_repo),
+    sessions: ISessionRepository = Depends(di.get_session_repo),
+    tokens: ITokenService = Depends(di.get_token_service),
+    hasher: IHasher = Depends(di.get_hasher),
     session: AsyncSession = Depends(get_session),
 ) -> SessionR:
     if not (payload.email or payload.phone):
@@ -314,10 +308,10 @@ async def signin_(
 async def refresh_(
     request: Request,
     response: Response,
-    users: IUserRepository = Depends(get_user_repo),
-    sessions: ISessionRepository = Depends(get_session_repo),
-    tokens: ITokenService = Depends(get_token_service),
-    hasher: IHasher = Depends(get_hasher),
+    users: IUserRepository = Depends(di.get_user_repo),
+    sessions: ISessionRepository = Depends(di.get_session_repo),
+    tokens: ITokenService = Depends(di.get_token_service),
+    hasher: IHasher = Depends(di.get_hasher),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
@@ -377,8 +371,8 @@ async def logout_(
     request: Request,
     response: Response,
     payload: dict = Depends(require_access_token),
-    sessions: ISessionRepository = Depends(get_session_repo),
-    hasher: IHasher = Depends(get_hasher),
+    sessions: ISessionRepository = Depends(di.get_session_repo),
+    hasher: IHasher = Depends(di.get_hasher),
     session: AsyncSession = Depends(get_session),
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
