@@ -195,7 +195,7 @@ async def welcome(payload: dict = Depends(require_access_token)):
 
 
 @router_v1.get("/csrf", response_model=CsrfR, status_code=status.HTTP_200_OK)
-async def csrf_(request: Request, response: Response) -> CsrfR:
+async def csrf_(request: Request, response: Response):
     _verify_request_origin(request)
     csrf_token = secrets.token_urlsafe(48)
     _set_csrf_cookie(response, request, csrf_token)
@@ -210,7 +210,7 @@ async def signup_(
     suppliers: ISupplierRepository = Depends(di.get_supplier_repo),
     hasher: IHasher = Depends(di.get_hasher),
     session: AsyncSession = Depends(get_session),
-) -> int:
+):
     if not (payload.email or payload.phone):
         record_auth_signup(success=False, reason="missing_identifier")
         raise HTTPException(
@@ -251,7 +251,7 @@ async def signin_(
     tokens: ITokenService = Depends(di.get_token_service),
     hasher: IHasher = Depends(di.get_hasher),
     session: AsyncSession = Depends(get_session),
-) -> SessionR:
+):
     if not (payload.email or payload.phone):
         record_auth_signin(success=False, reason="missing_identifier")
         raise HTTPException(
@@ -317,7 +317,7 @@ async def refresh_(
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
     csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
     payload: dict | None = Depends(require_access_expired_token),
-) -> SessionR:
+):
     session_data = None
     refresh_source = "none"
     try:
@@ -377,7 +377,7 @@ async def logout_(
     refresh_token_cookie: str | None = Cookie(default=None, alias=REFRESH_TOKEN_COOKIE_NAME),
     csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE_NAME),
     csrf_header: str | None = Header(default=None, alias=CSRF_HEADER_NAME),
-) -> None:
+):
     try:
         _verify_csrf(request, csrf_cookie, csrf_header)
 

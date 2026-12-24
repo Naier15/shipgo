@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,8 +14,6 @@ from internal.usecases.categories import (
 )
 
 
-logger = logging.getLogger(__name__)
-
 router_v1 = APIRouter(
     prefix="/v1/categories", 
     tags=["Categories"]
@@ -26,7 +22,7 @@ router_v1 = APIRouter(
 @router_v1.get("", response_model=list[CategoryR])
 async def get_categories_(
     repo: ICategoryRepository = Depends(di.get_category_repo)
-) -> list[CategoryR]:
+):
     categories = await get_categories(repo)
     return [CategoryR.model_validate(c) for c in categories]
 
@@ -35,7 +31,7 @@ async def get_categories_(
 async def get_category_(
     category_id: int,
     repo: ICategoryRepository = Depends(di.get_category_repo),
-) -> CategoryR:
+):
     return await get_category(category_id, repo)
 
 
@@ -45,7 +41,7 @@ async def create_category_(
     repo: ICategoryRepository = Depends(di.get_category_repo),
     session: AsyncSession = Depends(get_session),
     _: dict = Depends(require_access_token),
-) -> CategoryR:
+):
     return await create_category(payload, repo, session)
 
 
@@ -56,5 +52,5 @@ async def update_category_(
     repo: ICategoryRepository = Depends(di.get_category_repo),
     session: AsyncSession = Depends(get_session),
     _: dict = Depends(require_access_token),
-) -> int:
+):
     return await update_category(category_id, payload, repo, session)

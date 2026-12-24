@@ -30,7 +30,7 @@ async def submit_feedback_(
     documents: IDocumentRepository = Depends(di.get_document_repo),
     file_controller: IFileController = Depends(di.get_file_storage),
     session: AsyncSession = Depends(get_session),
-) -> dict[str, int]:
+):
     """Публичная отправка обращения со страницы «О нас» (текст + вложения в MinIO)."""
     form = await request.form()
     message_val = form.get("message")

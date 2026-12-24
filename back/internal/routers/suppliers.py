@@ -34,7 +34,7 @@ router_v1 = APIRouter(
 async def get_my_supplier_(
     repo: ISupplierRepository = Depends(di.get_supplier_repo),
     user_id: int = Depends(require_user_id),
-) -> SupplierR:
+):
     return await get_my_supplier(user_id=user_id, repo=repo)
 
 
@@ -42,7 +42,7 @@ async def get_my_supplier_(
 async def list_suppliers_(
     repo: ISupplierRepository = Depends(di.get_supplier_repo),
     _: int = Depends(require_admin),
-) -> list[SupplierTitleR]:
+):
     return await list_supplier_titles(repo=repo)
 
 
@@ -51,7 +51,7 @@ async def search_organisations_(
     inn: str | None = Query(default=None),
     org: str | None = Query(default=None),
     _: int = Depends(require_user_id),
-) -> list[OrganisationR]:
+):
     return await search_organisations(inn=inn, org=org)
 
 
@@ -61,7 +61,7 @@ async def get_supplier_(
     repo: ISupplierRepository = Depends(di.get_supplier_repo),
     user_id: int = Depends(require_user_id),
     is_admin: bool = Depends(is_admin),
-) -> SupplierR:
+):
     return await get_supplier(
         supplier_id=supplier_id,
         repo=repo,
@@ -76,7 +76,7 @@ async def create_supplier_(
     repo: ISupplierRepository = Depends(di.get_supplier_repo),
     session: AsyncSession = Depends(get_session),
     user_id: int = Depends(require_user_id),
-) -> int:
+):
     return await create_supplier(payload, repo, session, user_id=user_id)
 
 
@@ -88,7 +88,7 @@ async def update_supplier_(
     session: AsyncSession = Depends(get_session),
     user_id: int = Depends(require_user_id),
     is_admin: bool = Depends(is_admin),
-) -> int:
+):
     return await update_supplier(
         supplier_id,
         payload,

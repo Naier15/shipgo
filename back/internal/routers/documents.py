@@ -13,6 +13,7 @@ from internal.middleware.auth import require_access_token
 from internal.usecases.documents import create_document, delete_document, get_document, update_document
 from pkg.postgres import get_session
 
+
 router_v1 = APIRouter(
     prefix="/v1/documents",
     tags=["Documents"],
@@ -22,7 +23,7 @@ router_v1 = APIRouter(
 async def get_file_(
     storage_path: str,
     file_controller: IFileController = Depends(di.get_file_storage),
-) -> Response:
+):
     data, content_type = await file_controller.get(storage_path)
     return Response(
         content=data,
@@ -34,7 +35,7 @@ async def get_file_(
 async def get_document_(
     document_id: int,
     documents: IDocumentRepository = Depends(di.get_document_repo),
-) -> DocumentR:
+):
     return await get_document(document_id, documents)
 
 
@@ -49,7 +50,7 @@ async def create_document_(
     file_controller: IFileController = Depends(di.get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)
-) -> int:
+):
     content = await file.read()
     return await create_document(
         service_id=service_id,
@@ -77,7 +78,7 @@ async def update_document_(
     file_controller: IFileController = Depends(di.get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)
-) -> int:
+):
     input_file: IFile | None = None
     if file is not None:
         input_file = IFile(
@@ -103,7 +104,7 @@ async def delete_document_(
     file_controller: IFileController = Depends(di.get_file_storage),
     session: AsyncSession = Depends(get_session),
     payload: dict = Depends(require_access_token)
-) -> None:
+):
     await delete_document(
         document_id=document_id,
         documents=documents,

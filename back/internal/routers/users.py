@@ -20,7 +20,7 @@ async def get_user_(
     user_id: int,
     current_user_id: int = Depends(require_user_id),
     users: IUserRepository = Depends(di.get_user_repo),
-) -> UserR:
+):
     return await get_user(user_id=user_id, current_user_id=current_user_id, users=users)
 
 
@@ -31,7 +31,7 @@ async def change_password_(
     users: IUserRepository = Depends(di.get_user_repo),
     hasher: IHasher = Depends(di.get_hasher),
     session: AsyncSession = Depends(get_session),
-) -> None:
+):
     await change_password(
         payload=payload,
         current_user_id=current_user_id,

@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,8 +27,6 @@ from pkg.postgres import get_session
 from internal.dto.service import ServiceC, ServiceR, ServiceU
 
 
-logger = logging.getLogger(__name__)
-
 router_v1 = APIRouter(
     prefix="/v1/services", 
     tags=["Services"]
@@ -45,7 +41,7 @@ async def list_services_(
     category_ids: list[int] | None = Query(default=None),
     supplier_id: int | None = None,
     repo: IServiceRepository = Depends(di.get_service_repo),
-) -> list[ServiceR]:
+):
     return await get_services(
         repo,
         skip=skip,
@@ -60,7 +56,7 @@ async def list_services_(
 async def list_admin_owned_services_(
     repo: IServiceRepository = Depends(di.get_service_repo),
     admin_id: int = Depends(require_admin),
-) -> list[ServiceR]:
+):
     """Все неархивные услуги по всем supplier, привязанным к admin-аккаунту."""
     return await get_admin_owned_services(repo, user_id=admin_id)
 
@@ -73,7 +69,7 @@ async def search_services_(
     category_ids: list[int] | None = Query(default=None),
     repo: IServiceRepository = Depends(di.get_service_repo),
     search: ISearchable = Depends(di.get_search),
-) -> list[ServiceR]:
+):
     return await get_cached_search_services(q, repo, search, skip, limit, category_ids)
 
 
@@ -81,7 +77,7 @@ async def search_services_(
 async def get_service_(
     service_id: int,
     repo: IServiceRepository = Depends(di.get_service_repo),
-) -> ServiceR:
+):
     return await get_service(service_id, repo)
 
 
@@ -89,7 +85,7 @@ async def get_service_(
 async def record_phone_reveal_(
     service_id: int,
     repo: IServiceRepository = Depends(di.get_service_repo),
-) -> None:
+):
     """Публичная фиксация нажатия «Показать номер» (метрика Prometheus)."""
     await get_service(service_id, repo)
     record_phone_reveal(service_id=service_id)
@@ -99,7 +95,7 @@ async def record_phone_reveal_(
 async def record_service_full_info_(
     service_id: int,
     repo: IServiceRepository = Depends(di.get_service_repo),
-) -> None:
+):
     """Публичная фиксация нажатия «Полная информация» в модалке (метрика Prometheus)."""
     await get_service(service_id, repo)
     record_service_full_info(service_id=service_id)
@@ -114,7 +110,7 @@ async def create_services_(
     session: AsyncSession = Depends(get_session),
     current_user_id: int = Depends(require_user_id),
     is_admin: bool = Depends(is_admin),
-) -> int:
+):
     return await create_service(
         service,
         repo,
@@ -134,7 +130,7 @@ async def update_services_(
     search: ISearchable = Depends(di.get_search),
     session: AsyncSession = Depends(get_session),
     _: dict = Depends(require_access_token),
-) -> int:
+):
     return await update_service(service_id, service, repo, search, session)
 
 
@@ -145,7 +141,7 @@ async def archive_service_(
     repo: IServiceRepository = Depends(di.get_service_repo),
     search: ISearchable = Depends(di.get_search),
     session: AsyncSession = Depends(get_session),
-) -> None:
+):
     await archive_service(
         service_id=service_id,
         repo=repo,
