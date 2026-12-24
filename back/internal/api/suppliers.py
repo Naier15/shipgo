@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from internal.app import DIContainer as di
 from internal.interfaces import ISupplierRepository
-from internal.middleware.auth import (
+from internal.app.middleware import (
     is_admin,
     require_admin,
     require_user_id,

@@ -9,7 +9,7 @@ from internal.interfaces import (
     IDocumentRepository, 
     IFile
 )
-from internal.middleware.auth import require_access_token
+from internal.app.middleware import require_access_token
 from internal.usecases.documents import create_document, delete_document, get_document, update_document
 from pkg.postgres import get_session
 

@@ -5,7 +5,7 @@ from internal.app import DIContainer as di
 from internal.interfaces import ICategoryRepository
 from pkg.postgres import get_session
 from internal.dto.category import CategoryCU, CategoryR
-from internal.middleware.auth import require_access_token
+from internal.app.middleware import require_access_token
 from internal.usecases.categories import (
     create_category,
     get_categories,

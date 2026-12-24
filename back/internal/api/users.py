@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from internal.app import DIContainer as di
 from internal.interfaces import IUserRepository, IHasher
 from internal.dto.user import PasswordU, UserR
-from internal.middleware.auth import require_user_id
+from internal.app.middleware import require_user_id
 from internal.usecases.users import change_password, get_user
 from pkg.postgres import get_session
 

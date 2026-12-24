@@ -16,7 +16,7 @@ from pkg.postgres import get_session
 from internal.dto.auth import CsrfR, SessionC, SessionR, SessionU, UserC
 from internal.usecases.auth import logout as logout_user, refresh_tokens, refresh_tokens_by_user_id, signin, signup
 from internal.app.errors import ApplicationError, ConflictError, UnauthorizedError, ValidationError
-from internal.middleware.auth import (
+from internal.app.middleware import (
     require_access_token,
     require_access_expired_token,
 )

@@ -7,7 +7,7 @@ from internal.interfaces import (
     ISearchable,
     ISupplierRepository
 )
-from internal.middleware.auth import (
+from internal.app.middleware import (
     is_admin,
     require_access_token,
     require_admin,
