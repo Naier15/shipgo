@@ -13,7 +13,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from .config import get_config
 from .errors import ApplicationError, to_http_exception
 from internal.usecases.service_stats import fetch_service_stats
-from internal.routers import add_routes
+from internal.api import add_routes
 from pkg.elasticsearch import SERVICES_INDEX, get_elastic
 from pkg.logger import Logger
 from pkg.metrics import (

@@ -1,7 +1,4 @@
-import asyncio
-import logging
-import re
-import secrets
+import asyncio, logging, re, secrets
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status

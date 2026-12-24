@@ -23,8 +23,7 @@ router_v1 = APIRouter(
 async def get_categories_(
     repo: ICategoryRepository = Depends(di.get_category_repo)
 ):
-    categories = await get_categories(repo)
-    return [CategoryR.model_validate(c) for c in categories]
+    return await get_categories(repo)
 
 
 @router_v1.get("/{category_id}", response_model=CategoryR)
