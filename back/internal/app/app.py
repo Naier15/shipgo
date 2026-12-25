@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from elasticsearch import BadRequestError
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from internal.repositories import ServiceRepository
 from .config import get_config
 from .errors import ApplicationError, to_http_exception
 from internal.usecases.service_stats import fetch_service_stats
@@ -121,7 +122,11 @@ _SERVICE_STATS_REFRESH_SECONDS = 30
 
 async def _refresh_service_stats_metrics() -> None:
     async with postgres_session() as session:
-        total, active, service_ids = await fetch_service_stats(session)
+        total, active = await fetch_service_stats(session)
+
+        services = await ServiceRepository(session).get_all()
+        service_ids = [service.id for service in services]
+
         set_service_stats(total=total, active=active, service_ids=service_ids)
 
 

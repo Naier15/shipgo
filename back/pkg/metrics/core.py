@@ -285,7 +285,7 @@ def record_service_full_info(*, service_id: int) -> None:
     _service_full_info.labels(service_id=str(service_id)).inc()
 
 
-def set_service_stats(*, total: int, active: int, service_ids: list[int]) -> None:
+def set_service_stats(*, total: int, active: int, service_ids: list) -> None:
     _services_total.set(total)
     _services_active_total.set(active)
     _service_registry._metrics.clear()
