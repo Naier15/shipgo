@@ -31,6 +31,7 @@ from pkg.dadata import get_dadata
 
 APP_VERSION = "1.1.0"
 
+_SERVICE_STATS_REFRESH_SECONDS = 30
 ELASTIC_INDEX = {
     "settings": {
         "analysis": {
@@ -115,9 +116,6 @@ ELASTIC_INDEX = {
 
 logger = Logger.get(__name__)
 
-_SERVICE_STATS_REFRESH_SECONDS = 30
-
-
 async def _refresh_service_stats_metrics() -> None:
     async with postgres_session() as session:
         services = ServiceRepository(session)
@@ -127,7 +125,6 @@ async def _refresh_service_stats_metrics() -> None:
 
         set_service_stats(total=total, active=active, service_ids=service_ids)
 
-
 async def _service_stats_metrics_loop() -> None:
     while True:
         try:
@@ -135,8 +132,6 @@ async def _service_stats_metrics_loop() -> None:
         except Exception:
             logger.exception("failed to refresh service stats metrics")
         await asyncio.sleep(_SERVICE_STATS_REFRESH_SECONDS)
-
-
 
 def create_app() -> FastAPI:
     app = FastAPI(
