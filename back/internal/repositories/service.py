@@ -1,3 +1,4 @@
+from typing import override
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -25,6 +26,7 @@ class ServiceRepository(BaseRepository[Service]):
         )
         return result.scalar_one_or_none()
 
+    @override
     async def get_some(
         self, 
         skip: int = 0, 

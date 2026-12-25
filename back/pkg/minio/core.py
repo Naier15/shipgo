@@ -187,11 +187,9 @@ def get_minio(
     if not (Minio._endpoint and Minio._access_key and Minio._secret_key):
         if not endpoint:
             raise RuntimeError("Minio is not configured. endpoint parameter is required.")
-
-        if not access_key:
+        elif not access_key:
             raise RuntimeError("Minio is not configured. access_key parameter is required.")
-
-        if not secret_key:
+        elif not secret_key:
             raise RuntimeError("Minio is not configured. secret_key parameter is required.")
     
         Minio.configure(
