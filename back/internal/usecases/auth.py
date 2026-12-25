@@ -76,7 +76,7 @@ async def signin(
         if not s.revoked:
             await sessions.edit(s.id, revoked=True)
 
-    access_token, refresh_token = tokens.create_tokens(
+    access_token, refresh_token = tokens.generate_tokens(
         subject=user.id,
         email=user.email,
         admin=bool(getattr(user, "admin", False)),
@@ -149,11 +149,9 @@ async def refresh_tokens(
 
     if session_model is None:
         raise UnauthorizedError("Session not found")
-
-    if session_model.user_id != user_id:
+    elif session_model.user_id != user_id:
         raise UnauthorizedError("Token/user mismatch")
-
-    if session_model.revoked:
+    elif session_model.revoked:
         raise UnauthorizedError("Refresh token revoked")
 
     now = Clock.now()
@@ -164,7 +162,7 @@ async def refresh_tokens(
     if user is None:
         raise NotFoundError("User not found")
 
-    access_token, new_refresh_token = tokens.create_tokens(
+    access_token, new_refresh_token = tokens.generate_tokens(
         subject=user.id,
         email=user.email,
         admin=bool(getattr(user, "admin", False)),
@@ -210,7 +208,7 @@ async def refresh_tokens_by_user_id(
     for s in active_sessions:
         await sessions.edit(s.id, revoked=True)
 
-    access_token, new_refresh_token = tokens.create_tokens(
+    access_token, new_refresh_token = tokens.generate_tokens(
         subject=user.id,
         email=user.email,
         admin=bool(getattr(user, "admin", False)),

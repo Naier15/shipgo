@@ -154,7 +154,7 @@ class Minio:
             async with session.client(**self._client_kwargs()) as s3:
                 await s3.delete_object(Bucket=bucket, Key=object_name)
 
-    async def delete_by_storage_path(self, storage_path: str) -> None:
+    async def drop(self, storage_path: str) -> None:
         parts = storage_path.split("/", 1)
         if len(parts) != 2:
             raise ValueError("Invalid storage_path format. Expected '<bucket>/<object_name>'.")

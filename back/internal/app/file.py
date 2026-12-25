@@ -13,7 +13,7 @@ class FileService(IFileController):
         self._minio = minio
 
     async def get(self, storage_path: str) -> tuple[bytes, str | None]:
-        return await self._run_storage(self._minio.get_file(storage_path))
+        return await self._go(self._minio.get_file(storage_path))
 
     async def upload(
         self,
@@ -24,7 +24,7 @@ class FileService(IFileController):
         content_type: str | None,
     ) -> dict[str, str | int]:
         """object_name — полный ключ объекта внутри bucket (например \"42/uuid_file.pdf\")."""
-        return await self._run_storage(
+        return await self._go(
             self._minio.put_object(
                 bucket=bucket,
                 key=object_name,
@@ -33,11 +33,11 @@ class FileService(IFileController):
             )
         )
 
-    async def delete_by_storage_path(self, storage_path: str) -> None:
-        await self._run_storage(self._minio.delete_by_storage_path(storage_path))
+    async def drop(self, storage_path: str) -> None:
+        await self._go(self._minio.drop(storage_path))
 
     @staticmethod
-    async def _run_storage(awaitable):
+    async def _go(awaitable):
         try:
             return await awaitable
         except ValueError as exc:

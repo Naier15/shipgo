@@ -62,7 +62,7 @@ async def submit_feedback(
         await transaction.rollback()
         for path in uploaded_paths:
             try:
-                await file_controller.delete_by_storage_path(path)
+                await file_controller.drop(path)
             except Exception:
                 pass
         raise

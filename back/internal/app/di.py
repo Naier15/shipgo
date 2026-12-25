@@ -57,7 +57,7 @@ class DIContainer:
         return SearchService(elastic)
 
     @staticmethod
-    def get_file_storage(minio: Minio = Depends(get_minio)) -> FileService:
+    def get_file_storage(minio = Depends(get_minio)) -> FileService:
         return FileService(minio)
 
     @staticmethod

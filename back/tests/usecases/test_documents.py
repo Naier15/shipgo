@@ -136,7 +136,7 @@ async def test_create_document_happy_path(deps):
 async def test_create_document_db_fails_deletes_from_minio(deps):
     session, documents, services, storage = deps
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path="services/1/abc.pdf"))
-    storage.delete_by_storage_path = AsyncMock()
+    storage.drop = AsyncMock()
     session.commit.side_effect = Exception("db error")
     services.get = AsyncMock(return_value=MagicMock())
     documents.add = AsyncMock(return_value=MagicMock(id=1))
@@ -153,13 +153,13 @@ async def test_create_document_db_fails_deletes_from_minio(deps):
             transaction=session,
         )
 
-    storage.delete_by_storage_path.assert_awaited_once_with("services/1/abc.pdf")
+    storage.drop.assert_awaited_once_with("services/1/abc.pdf")
 
 
 async def test_create_document_minio_cleanup_fails_silently_on_db_error(deps):
     session, documents, services, storage = deps
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path="services/1/abc.pdf"))
-    storage.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
+    storage.drop = AsyncMock(side_effect=Exception("minio down"))
     session.commit.side_effect = Exception("db error")
     services.get = AsyncMock(return_value=MagicMock())
     documents.add = AsyncMock(return_value=MagicMock(id=1))
@@ -175,7 +175,7 @@ async def test_create_document_minio_cleanup_fails_silently_on_db_error(deps):
             transaction=session,
         )
 
-    storage.delete_by_storage_path.assert_awaited_once()
+    storage.drop.assert_awaited_once()
 
 
 # ---------------------------------------------------------------------------
@@ -251,7 +251,7 @@ async def test_update_document_happy_path_with_new_file_deletes_old(deps):
     old_path = "services/10/old.pdf"
     new_path = "services/10/new.pdf"
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path=new_path))
-    storage.delete_by_storage_path = AsyncMock()
+    storage.drop = AsyncMock()
     documents.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
     documents.edit = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=new_path))
 
@@ -268,7 +268,7 @@ async def test_update_document_happy_path_with_new_file_deletes_old(deps):
     assert result == 1
     session.commit.assert_awaited_once()
     # Old file cleaned up after successful commit
-    storage.delete_by_storage_path.assert_awaited_once_with(old_path)
+    storage.drop.assert_awaited_once_with(old_path)
 
 
 async def test_update_document_db_fails_deletes_new_file(deps):
@@ -276,7 +276,7 @@ async def test_update_document_db_fails_deletes_new_file(deps):
     old_path = "services/10/old.pdf"
     new_path = "services/10/new.pdf"
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path=new_path))
-    storage.delete_by_storage_path = AsyncMock()
+    storage.drop = AsyncMock()
     session.commit.side_effect = Exception("db fail")
     documents.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
     documents.edit = AsyncMock(return_value=MagicMock(id=1))
@@ -293,14 +293,14 @@ async def test_update_document_db_fails_deletes_new_file(deps):
         )
 
     # New file removed as compensation; old file NOT deleted
-    storage.delete_by_storage_path.assert_awaited_once_with(new_path)
+    storage.drop.assert_awaited_once_with(new_path)
 
 
 async def test_update_document_db_fails_minio_cleanup_fails_silently(deps):
     session, documents, _, storage = deps
     new_path = "services/10/new.pdf"
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path=new_path))
-    storage.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
+    storage.drop = AsyncMock(side_effect=Exception("minio down"))
     session.commit.side_effect = Exception("db fail")
     documents.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path="services/10/old.pdf"))
     documents.edit = AsyncMock(return_value=MagicMock(id=1))
@@ -315,7 +315,7 @@ async def test_update_document_db_fails_minio_cleanup_fails_silently(deps):
             transaction=session,
         )
 
-    storage.delete_by_storage_path.assert_awaited_once_with(new_path)
+    storage.drop.assert_awaited_once_with(new_path)
 
 
 async def test_update_document_old_file_cleanup_fails_silently(deps):
@@ -323,7 +323,7 @@ async def test_update_document_old_file_cleanup_fails_silently(deps):
     old_path = "services/10/old.pdf"
     new_path = "services/10/new.pdf"
     storage.upload = AsyncMock(return_value=make_upload_result(storage_path=new_path))
-    storage.delete_by_storage_path = AsyncMock(side_effect=Exception("minio down"))
+    storage.drop = AsyncMock(side_effect=Exception("minio down"))
     documents.get = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=old_path))
     documents.edit = AsyncMock(return_value=make_doc(id=1, service_id=10, storage_path=new_path))
     result = await update_document(
@@ -337,7 +337,7 @@ async def test_update_document_old_file_cleanup_fails_silently(deps):
     )
 
     assert result == 1
-    storage.delete_by_storage_path.assert_awaited_once_with(old_path)
+    storage.drop.assert_awaited_once_with(old_path)
 
 
 # ---------------------------------------------------------------------------
@@ -364,7 +364,7 @@ async def test_delete_document_happy_path(session, minio):
     documents = AsyncMock()
     documents.get = AsyncMock(return_value=make_doc(id=1, storage_path="services/1/file.pdf"))
     documents.drop = AsyncMock(return_value=True)
-    minio.delete_by_storage_path = AsyncMock()
+    minio.drop = AsyncMock()
     await delete_document(
         document_id=1, 
         documents=documents, 
@@ -372,4 +372,4 @@ async def test_delete_document_happy_path(session, minio):
         transaction=session
     )
     session.commit.assert_awaited_once()
-    minio.delete_by_storage_path.assert_awaited_once_with("services/1/file.pdf")
+    minio.drop.assert_awaited_once_with("services/1/file.pdf")

@@ -11,7 +11,7 @@ class JwtTokenService(ITokenService):
     def __init__(self, config: Config):
         self._config = config
 
-    def create_tokens(self, 
+    def generate_tokens(self, 
         *, 
         subject: int, 
         email: str | None, 
