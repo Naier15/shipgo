@@ -22,7 +22,7 @@ class Service:
     def is_active(self) -> bool:
         """Источник: internal/adapters/service.py, get_with_relations и get_some
         (в выборку попадают строки с archive IS NULL);
-        internal/usecases/service_stats.py, fetch_service_stats;
+        internal/usecases/service_stats.py;
         internal/usecases/services.py, archive_service (архив — это момент времени).
         """
         return self.archive is None

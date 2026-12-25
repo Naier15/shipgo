@@ -1,5 +1,5 @@
 from typing import override
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -77,3 +77,12 @@ class ServiceRepository(BaseRepository[Service]):
             select(Service).where(Service.supplier_id == supplier_id)
         )
         return list(result.scalars().all())
+
+    async def get_stats(self) -> tuple[int, int]:
+        total = await self.session.scalar(
+            select(func.count()).select_from(Service)
+        ) or 0
+        active = await self.session.scalar(
+            select(func.count()).select_from(Service).where(Service.archive.is_(None))
+        ) or 0
+        return active, total

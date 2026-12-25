@@ -13,7 +13,6 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from internal.repositories import ServiceRepository
 from .config import get_config
 from .errors import ApplicationError, to_http_exception
-from internal.usecases.service_stats import fetch_service_stats
 from internal.api import add_routes
 from pkg.elasticsearch import SERVICES_INDEX, get_elastic
 from pkg.logger import Logger
@@ -114,7 +113,6 @@ ELASTIC_INDEX = {
     }
 }
 
-
 logger = Logger.get(__name__)
 
 _SERVICE_STATS_REFRESH_SECONDS = 30
@@ -122,9 +120,9 @@ _SERVICE_STATS_REFRESH_SECONDS = 30
 
 async def _refresh_service_stats_metrics() -> None:
     async with postgres_session() as session:
-        total, active = await fetch_service_stats(session)
-
-        services = await ServiceRepository(session).get_all()
+        services = ServiceRepository(session)
+        active, total = await services.get_stats()
+        services = await services.get_all()
         service_ids = [service.id for service in services]
 
         set_service_stats(total=total, active=active, service_ids=service_ids)
